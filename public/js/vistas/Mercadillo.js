@@ -23,24 +23,32 @@
 // Furnis fantasma de antes de la 1.10.0 (v1.10.1): el aviso ambar de arriba lo arma app.js
 // (props.avisoFantasmas) y «Publicado por» suma la etiqueta gris punteada «N fantasma» con los
 // lotes que dice /api/fantasmas (props.fantasmaIds).
+//
+// Kekos manuales (v2.1.0, maqueta aprobada el 19-10-2026): las columnas en orden contable
+// (Publicadas · Costo prom. · Precio de lista · Ganancia esp. · Caducidad · Publicado por, pedido
+// del dueño). En un keko manual no hay Caducidad (la app no sigue sus ofertas) y su espacio lo
+// toma «Publicado por» (decision 5A revisada): los cuatro numeros quedan alineados con los de
+// los kekos con Sniper. Su precio se cambia con un clic (lapiz; props.onCambiarPrecio abre
+// CambiarPrecioModal); en un keko con Sniper sigue el candado: el precio lo lleva el Sniper.
 
 import { h, useState, useMemo, useEffect } from '../core/react.js';
 import { fmtCr, fmtLg } from '../core/format.js';
 import { normalizar } from '../core/ui.js';
 import { Ico } from '../componentes/iconos.js';
 import { NombreFurni, EtiquetaCaducada, AYUDA_CADUCADA } from '../componentes/base.js';
-import { caducidadDeFila, unidadesCaducadas, textoTiempo, pronto, vence, DIAS_CADUCIDAD } from '../core/caducidad.js';
+import { caducidadDeFila, unidadesCaducadas, retirable, textoTiempo, pronto, vence, DIAS_CADUCIDAD } from '../core/caducidad.js';
 import { BloqueKeko, IndiceKekos, KekosVacios, Columnas, anchoMinimo, useAlineado, nombreBloque } from '../componentes/BloquesKeko.js';
 import { Barrera, Dibujar } from '../componentes/Barrera.js';
-import { agruparPorKeko, ambitoDe, claveKeko } from '../core/kekos.js';
+import { agruparPorKeko, ambitoDe, claveKeko, clavesSniper, enKekoManual } from '../core/kekos.js';
 import { resumenPublicado, precioMinimoSinPerder } from '../core/comision.js';
 import { EtiquetaFantasma } from '../componentes/Fantasmas.js';
 import { unidadesFantasma } from '../core/fantasmas.js';
 import { composicionMercadillo } from '../core/grupos.js';
 
 // Anchos de las columnas (null = Furni). Con sitio para todos, fijos: los bloques quedan
-// alineados entre si.
-var ANCHOS = [null, 176, 84, 124, 96, 104, 150, 188];
+// alineados entre si. En un keko manual no hay Caducidad: sus 124 px van a «Publicado por».
+var ANCHOS = [null, 84, 96, 176, 104, 124, 150, 188];
+var ANCHOS_MANUAL = [null, 84, 96, 176, 104, 274, 188];
 
 function rangoLista(r) {
   return r.listaMin === r.listaMax ? fmtLg(r.listaMin) + ' cr' : fmtLg(r.listaMin) + ' – ' + fmtLg(r.listaMax) + ' cr';
@@ -59,6 +67,20 @@ function PublicadoPor(props) {
     r.manual ? h('span', { className: 'tag tag-azul', title: r.manual + ' und publicadas por ti' }, h(Ico, { name: 'store', size: 11 }), 'Tú') : null,
     props.caducadas ? h(EtiquetaCaducada, { n: props.caducadas }) : null,
     props.fantasmas ? h(EtiquetaFantasma, { n: props.fantasmas }) : null);
+}
+
+// El precio de lista de una fila. En un keko manual se cambia con un clic (lapiz; la celda se
+// resalta al pasar el raton). En uno con Sniper, el candado: el precio lo lleva el Sniper.
+export function PrecioLista(props) {
+  if (props.manual) {
+    return h('button', { type: 'button', className: 'precio-ed mono', title: 'Cambiar el precio de lista (en ' + props.keko.nombre + ' lo llevas tú)',
+        onClick: function (e) { e.stopPropagation(); props.onCambiar(); } },
+      h('span', { className: 'lapiz' }, h(Ico, { name: 'edit', size: 12, sw: 2.2 })), props.texto);
+  }
+  return h('span', { className: 'precio-fijo', title: props.keko && props.keko.origen === 'sniper'
+      ? 'En ' + props.keko.nombre + ' el precio lo controla el Sniper: si lo cambias en Habbo (retirar y volver a publicar), el Sniper lo registra solo.'
+      : props.keko && props.keko.origen === 'sin' ? 'Lo que está sin keko no cambia de precio aquí: el precio solo se cambia en un keko manual.' : undefined },
+    h(Ico, { name: 'lock', size: 11, sw: 2.2 }), props.texto);
 }
 
 // «29 oct, 14:05» (el dia y la hora de tu reloj).
@@ -98,6 +120,10 @@ export function MercadilloView(props) {
   var sA = useState(props.enfocar || null); var abierto = sA[0]; var setAbierto = sA[1];
   useEffect(function () { if (props.enfocar) setAbierto(props.enfocar); }, [props.enfocar]);
   var usaKekos = !!(props.kekos && props.kekos.disponible);
+  // Los kekos de un Sniper (v2.1.0): los demas son manuales (sin caducidad, precio editable).
+  // Sin la lista de kekos, ninguno es manual y todo se ve como antes.
+  var sniper = clavesSniper(usaKekos ? props.kekos.kekos : null);
+  function esManual(k) { return enKekoManual({ keko: k.nombre }, sniper); }
   var alineado = useAlineado(anchoMinimo(ANCHOS));
   // La hora con la que se dice cuanto le queda a cada oferta: al minuto.
   var sAhora = useState(Date.now); var ahora = sAhora[0]; var setAhora = sAhora[1];
@@ -130,32 +156,30 @@ export function MercadilloView(props) {
   var visibles = filas.filter(function (x) { return !q || normalizar(x.f.nombre).indexOf(normalizar(q)) !== -1; });
   var agrupado = agruparPorKeko(visibles, usaKekos ? props.kekos.kekos : [], function (x) { return x.keko; });
 
-  function filasDe(x, k) {
+  function filasDe(x, k, manual) {
     var f = x.f; var r = x.r;
     var abiertoEste = abierto === x.clave || abierto === f.id;
     var minimo = precioMinimoSinPerder(r.costoPromedio);
     var realizada = x.vendidos.reduce(function (s, l) { return s + (l.ganancia_cr || 0); }, 0);
     var comisionPagada = x.vendidos.reduce(function (s, l) { return s + (l.comision_pagada_cr || 0) * l.cantidad; }, 0);
-    var caducadas = unidadesCaducadas(x.publicados, ahora);
+    var caducadas = unidadesCaducadas(x.publicados, ahora, sniper);
     var fantasmas = unidadesFantasma(x.publicados, props.fantasmaIds);
     var trs = [h('tr', { key: x.clave, className: 'fila' + (abiertoEste ? ' abierta' : ''), onClick: function () { setAbierto(abiertoEste ? null : x.clave); } },
       h('td', null, h(NombreFurni, { furni: f, ltds: r.ltds.slice().sort(function (a, b) { return a - b; }) })),
-      h('td', { className: 'r mono' },
-        h('span', { className: 'morado', style: { display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' } },
-          h(Ico, { name: 'lock', size: 11, sw: 2.2 }), rangoLista(r))),
       h('td', { className: 'r mono' }, r.unidades),
-      h('td', null, h(CeldaCaducidad, { lotes: x.publicados, ahora: ahora })),
       h('td', { className: 'r mono' }, r.costoPromedio === null ? '-' : fmtLg(r.costoPromedio)),
+      h('td', { className: 'r mono' }, h(PrecioLista, { texto: rangoLista(r), keko: k, manual: manual, onCambiar: function () { props.onCambiarPrecio(f, k.nombre); } })),
       h('td', { className: 'r mono ' + (r.ganancia > 0 ? 'pos' : r.ganancia < 0 ? 'neg' : ''), title: r.comision ? 'Ya descuenta ' + fmtCr(r.comision) + ' cr de comisión del mercadillo' : '' },
         (r.ganancia > 0 ? '+' : '') + fmtCr(r.ganancia)),
+      manual ? null : h('td', null, h(CeldaCaducidad, { lotes: x.publicados, ahora: ahora })),
       h('td', null, h(PublicadoPor, { r: r, caducadas: caducadas, fantasmas: fantasmas })),
       h('td', { className: 'r' },
         h('span', { style: { display: 'inline-flex', gap: 6 } },
           h('button', { className: 'btn btn-chico', title: 'Registrar la venta de unidades publicadas en este keko', onClick: function (e) { e.stopPropagation(); props.onVender(f, ambitoDe(k)); } }, h(Ico, { name: 'lock', size: 11 }), 'Vendido'),
-          r.manual || caducadas ? h('button', { className: 'btn btn-chico', title: r.manual ? 'Quitaste del mercadillo lo que publicaste tú en este keko (o lo del Sniper ya caducado): vuelve a Comprado'
+          r.manual || x.publicados.some(function (l) { return retirable(l, ahora); }) ? h('button', { className: 'btn btn-chico', title: r.manual ? 'Quitaste del mercadillo lo que publicaste tú en este keko (o lo del Sniper ya caducado): vuelve a Comprado'
             : 'Su oferta caducó: ya no está a la venta. Vuelve a Comprado', onClick: function (e) { e.stopPropagation(); props.onRetirar(f, ambitoDe(k)); } }, h(Ico, { name: 'undo', size: 12 }), 'Retirar') : null)))];
     if (abiertoEste) {
-      trs.push(h('tr', { key: x.clave + '-d' }, h('td', { colSpan: 8, className: 'detalle' },
+      trs.push(h('tr', { key: x.clave + '-d' }, h('td', { colSpan: manual ? 7 : 8, className: 'detalle' },
         h('div', { className: 'detalle-grid' },
           h(Dato, { l: 'Unidades publicadas', v: r.unidades, c: 'morado' }),
           h(Dato, { l: 'Precio de lista', v: rangoLista(r), c: 'morado' }),
@@ -168,8 +192,9 @@ export function MercadilloView(props) {
           comisionPagada > 0 ? h(Dato, { l: 'Comisión ya pagada en este keko', v: fmtCr(comisionPagada) + ' cr' }) : null,
           x.vendidos.length ? h(Dato, { l: 'Ganancia ya realizada en este keko', v: (realizada > 0 ? '+' : '') + fmtCr(realizada) + ' cr', c: realizada > 0 ? 'pos' : realizada < 0 ? 'neg' : '' }) : null),
         f.notas ? h('div', { className: 'suave', style: { fontSize: 12, marginBottom: 10 } }, 'Notas: ' + f.notas) : null,
-        h('div', { style: { display: 'flex', gap: 8 } },
-          h('button', { className: 'btn', onClick: function (e) { e.stopPropagation(); props.onVerLotes(f); } }, h(Ico, { name: 'box', size: 14 }), 'Ver lotes publicados')))));
+        h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+          h('button', { className: 'btn', onClick: function (e) { e.stopPropagation(); props.onVerLotes(f); } }, h(Ico, { name: 'box', size: 14 }), 'Ver lotes publicados'),
+          manual ? h('button', { className: 'btn btn-morado', onClick: function (e) { e.stopPropagation(); props.onCambiarPrecio(f, k.nombre); } }, h(Ico, { name: 'edit', size: 14 }), 'Cambiar precio') : null))));
     }
     return trs;
   }
@@ -177,19 +202,22 @@ export function MercadilloView(props) {
   // La tarjeta de un keko y, dentro, una barrera por furni: si uno trae un dato raro, solo
   // su fila lo dice; si falla la tarjeta, los demas kekos siguen.
   function bloqueDe(b) {
+    var manual = esManual(b.keko);
     return h(BloqueKeko, { key: b.keko.clave, keko: b.keko, resumen: resumenBloque(b.items), composicion: composicionMercadillo(b.items),
         textos: TEXTOS_COMPOSICION },
       h('table', { className: 'tabla' },
-        h(Columnas, { anchos: ANCHOS }),
+        h(Columnas, { anchos: manual ? ANCHOS_MANUAL : ANCHOS }),
         h('thead', null, h('tr', null,
-          h('th', null, 'Furni'), h('th', { className: 'r' }, 'Precio de lista'), h('th', { className: 'r' }, 'Publicadas'),
-          h('th', { title: 'Cuánto le falta a la oferta del Sniper más próxima a caducar (las ofertas duran ' + DIAS_CADUCIDAD + ' días). Lo que publicaste tú no lo sigue la app.' }, 'Caducidad'),
-          h('th', { className: 'r' }, 'Costo prom.'), h('th', { className: 'r' }, 'Ganancia esp.'), h('th', null, 'Publicado por'), h('th', null))),
+          h('th', null, 'Furni'), h('th', { className: 'r' }, 'Publicadas'), h('th', { className: 'r' }, 'Costo prom.'),
+          h('th', { className: 'r', title: manual ? 'Clic en un precio para cambiarlo: en ' + b.keko.nombre + ' los precios los llevas tú' : undefined }, 'Precio de lista'),
+          h('th', { className: 'r' }, 'Ganancia esp.'),
+          manual ? null : h('th', { title: 'Cuánto le falta a la oferta del Sniper más próxima a caducar (las ofertas duran ' + DIAS_CADUCIDAD + ' días). Lo que publicaste tú no lo sigue la app.' }, 'Caducidad'),
+          h('th', null, 'Publicado por'), h('th', null))),
         h('tbody', null, b.items.map(function (x) {
           var nombre = x.f && typeof x.f.nombre === 'string' ? x.f.nombre : 'este furni';
-          return h(Barrera, { key: x.clave, tipo: 'fila', columnas: 8, etiqueta: '«' + nombre + '»',
+          return h(Barrera, { key: x.clave, tipo: 'fila', columnas: manual ? 7 : 8, etiqueta: '«' + nombre + '»',
               donde: 'Mercadillo › ' + nombreBloque(b.keko) + ' › ' + nombre, onVerErrores: props.onVerErrores },
-            h(Dibujar, { dibujar: function () { return filasDe(x, b.keko); } }));
+            h(Dibujar, { dibujar: function () { return filasDe(x, b.keko, manual); } }));
         }))));
   }
 

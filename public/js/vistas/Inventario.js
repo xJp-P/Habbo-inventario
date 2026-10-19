@@ -57,6 +57,11 @@
 //
 // Furnis fantasma de antes de la 1.10.0 (v1.10.1): en Publicado, el aviso ambar de arriba (lo
 // arma app.js) y la etiqueta gris punteada «Fantasma» en esos lotes («N fantasma» en su furni).
+//
+// Kekos manuales (v2.1.0, maqueta del 19-10-2026): en Publicado, lo de un keko que no es de
+// ningun Sniper no lleva caducidad (ni «Caducada», ni «caduca en»: solo cuando se publico) y su
+// precio se cambia con el lapiz, en la fila del furni (props.onCambiarPrecioFurni) o en cada
+// lote (props.onCambiarPrecio). En un keko con Sniper y sin keko, todo como antes.
 
 import { h, useState, useMemo, useEffect } from '../core/react.js';
 import { API } from '../core/api.js';
@@ -64,10 +69,10 @@ import { fmtCr, fmtLg, fmtPct, fmtD, fmtHace } from '../core/format.js';
 import { normalizar, _submitGuard } from '../core/ui.js';
 import { Ico } from '../componentes/iconos.js';
 import { NombreFurni, IconoFurni, EtiquetaPublicado, EtiquetaCaducada, EtiquetaLtd, Confirmar, AYUDA_PUBLICADO, AYUDA_PUBLICADO_MANUAL, AYUDA_CADUCADA } from '../componentes/base.js';
-import { restante, caducada, retirable, unidadesCaducadas, textoTiempo, DIAS_CADUCIDAD } from '../core/caducidad.js';
+import { restante, caducada, caducadaVisible, retirable, unidadesCaducadas, textoTiempo, DIAS_CADUCIDAD } from '../core/caducidad.js';
 import { BloqueKeko, IndiceKekos, KekosVacios, Columnas, anchoMinimo, useAlineado, nombreBloque, AvatarKeko } from '../componentes/BloquesKeko.js';
 import { Barrera, Dibujar } from '../componentes/Barrera.js';
-import { agruparPorKeko, claveKeko } from '../core/kekos.js';
+import { agruparPorKeko, claveKeko, clavesSniper, enKekoManual } from '../core/kekos.js';
 import { ingresoNeto, calcularComision } from '../core/comision.js';
 import { ventaDelSniper, cuandoVenta, horaDe, diaDe, nombreVentaPendiente } from '../core/ventas.js';
 import { composicionLotes, agruparPorFurni, franjaPrecios, claveGrupo, leerAbiertos, guardarAbiertos, alternarAbierto } from '../core/grupos.js';
@@ -141,6 +146,12 @@ function LlegaronDelSniper(props) {
 // Columna "Venta c/u" (solo Publicado y Vendido): el precio de lista o lo que entro.
 function PrecioVenta(props) {
   var l = props.lote;
+  if (l.estado === 'publicado' && props.onCambiar) {
+    // En un keko manual el precio se cambia con un clic (v2.1.0): lapiz en vez del candado.
+    return h('button', { type: 'button', className: 'precio-ed mono', title: 'Cambiar el precio de lista (en ' + l.keko + ' lo llevas tú)',
+        onClick: function (e) { e.stopPropagation(); props.onCambiar(); } },
+      h('span', { className: 'lapiz' }, h(Ico, { name: 'edit', size: 12, sw: 2.2 })), fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ''));
+  }
   if (l.estado === 'publicado') {
     return h('span', { className: 'morado', style: { display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' } },
       h(Ico, { name: 'lock', size: 11, sw: 2.2 }), fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ''));
@@ -241,6 +252,8 @@ function diaLocal(iso) {
 // Bajo el nombre de un lote publicado: cuanto le queda a su oferta, o desde cuando caduco.
 function TextoCaducidad(props) {
   var l = props.lote;
+  // En un keko manual la app no sigue la caducidad (v2.1.0): solo cuando lo publicaste.
+  if (props.manual) return h('span', null, l.publicado_en ? 'Publicado ' + fmtHace(l.publicado_en) : 'Publicado');
   var r = restante(l, props.ahora);
   if (caducada(l, props.ahora)) {
     return h('span', { className: 'caduco', title: AYUDA_CADUCADA }, r === null ? 'Caducada (sin fecha de publicación)' : 'Caducó hace ' + textoTiempo(r));
@@ -261,7 +274,11 @@ function EncabezadoLote(props) {
     // Cuanto le queda a la oferta, o desde cuando caduco (decisiones 1 y 2 de la maqueta).
     var quien = l.publicado_por === 'manual' ? 'por ti' : 'por el Sniper';
     var r = restante(l, props.ahora);
-    if (caducada(l, props.ahora)) {
+    if (props.manual) {
+      // En un keko manual, sin caducidad (v2.1.0).
+      titulo = l.publicado_en ? 'Publicado ' + fmtHace(l.publicado_en) : 'Publicado';
+      sub = quien;
+    } else if (caducada(l, props.ahora)) {
       titulo = r === null ? 'Caducada (sin fecha)' : 'Caducó hace ' + textoTiempo(r);
       claseTitulo += ' caduco';
       sub = (diaLocal(l.publicado_en) ? 'publicado el ' + diaLocal(l.publicado_en) + ' ' : '') + quien;
@@ -320,7 +337,7 @@ function GrupoFurni(props) {
   if (filtro === 'vendido') sub = n + ' ventas · última ' + cuandoVendido(g.lotes[0]);
   else if (filtro === 'publicado') sub = n + ' lotes · ' + (g.listas.length > 1 ? g.listas.length + ' precios de lista' : 'todos a ' + fmtLg(g.listas[0]) + ' cr');
   else sub = n + ' lotes · ' + (g.compraMin === g.compraMax ? 'todos a ' + fmtLg(g.compraMin) + ' c/u' : 'de ' + fmtLg(g.compraMin) + ' a ' + fmtLg(g.compraMax) + ' c/u');
-  var nCaducadas = filtro === 'publicado' ? unidadesCaducadas(g.lotes, props.ahora) : 0;
+  var nCaducadas = filtro === 'publicado' ? unidadesCaducadas(g.lotes, props.ahora, props.sniper) : 0;
   var nFantasma = filtro === 'publicado' ? unidadesFantasma(g.lotes, props.fantasmaIds) : 0;
   var estado = filtro === 'comprado'
     ? (g.porRevisar ? h('span', { className: 'tag tag-ambar' }, h(Ico, { name: 'radar', size: 11 }), g.porRevisar + ' por revisar') : h('span', { className: 'tag tag-azul' }, 'Comprado'))
@@ -365,7 +382,11 @@ function GrupoFurni(props) {
       h('td', { className: 'r mono' }, h('b', null, fmtCr(g.unidades))),
       h('td', { className: 'r mono' }, fmtLg(redondo1(g.compraProm)), prom),
       h('td', { className: 'r mono' }, h('b', null, fmtCr(g.costo))),
-      conPrecio ? h('td', { className: 'r mono' }, filtro === 'publicado'
+      conPrecio ? h('td', { className: 'r mono' }, filtro === 'publicado' && props.manual
+        ? h('button', { type: 'button', className: 'precio-ed mono', title: 'Cambiar el precio de lista de este furni (en este keko lo llevas tú)',
+            onClick: function (e) { e.stopPropagation(); acc.cambiarPrecio(g); } },
+            h('span', { className: 'lapiz' }, h(Ico, { name: 'edit', size: 12, sw: 2.2 })), fmtLg(g.listas[0]) + (g.listas.length > 1 ? '–' + fmtLg(g.listas[g.listas.length - 1]) : ''))
+        : filtro === 'publicado'
         ? h('span', { className: 'morado', style: { display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' } },
             h(Ico, { name: 'lock', size: 11, sw: 2.2 }), fmtLg(g.listas[0]) + (g.listas.length > 1 ? '–' + fmtLg(g.listas[g.listas.length - 1]) : ''))
         : h('span', null, fmtLg(redondo1(g.ventaProm)), prom)) : null,
@@ -410,6 +431,9 @@ export function InventarioView(props) {
   useEffect(function () { setCerradosBusqueda([]); }, [q]);
   var usaKekos = !!(props.kekos && props.kekos.disponible);
   var listaKekos = usaKekos ? props.kekos.kekos : [];
+  // Los kekos de un Sniper (v2.1.0): en los demas (manuales) no se sigue la caducidad y el
+  // precio de lo publicado se cambia con el lapiz. Sin la lista de kekos, todo como antes.
+  var sniper = clavesSniper(usaKekos ? props.kekos.kekos : null);
   // Ventas por asignar: null sin la migracion 20261015000000 (no hay pestaña).
   var porAsignar = props.porAsignar && props.porAsignar.disponible ? props.porAsignar.ventas || [] : null;
   var enBandeja = filtro === 'por_asignar' && !!porAsignar;
@@ -486,6 +510,7 @@ export function InventarioView(props) {
     vender: function (g) { props.onVenderEnMano(g.lotes[0]); },
     vendido: function (g) { props.onVenderFurni(g.lotes[0]); },
     retirar: function (g) { props.onRetirarFurni(g.lotes[0]); },
+    cambiarPrecio: function (g) { props.onCambiarPrecioFurni(g.lotes[0]); },
   };
 
   // ── Furnis abiertos ──
@@ -566,6 +591,7 @@ export function InventarioView(props) {
     var abiertoEste = abierto === l.id;
     var publicado = l.estado === 'publicado';
     var manual = publicado && l.publicado_por === 'manual';
+    var enManual = publicado && enKekoManual(l, sniper);
     var clase = 'fila' + (abiertoEste ? ' abierta' : '') + (l.pendiente ? ' huerfana' : '') + (l.estado === 'vendido' ? ' vendida' : '') + (publicado ? ' publicada' : '')
       + (op.dentro ? ' lote' + (op.ultimo ? ' ultimo' : '') + (op.resaltado ? ' resalta' : '') : '');
     var g = l.ganancia_cr;
@@ -576,18 +602,18 @@ export function InventarioView(props) {
         onMouseLeave: op.onResaltar ? function () { op.onResaltar(null); } : undefined },
       h('td', { className: 'mono' + (op.dentro ? ' rama' : ''), style: { color: l.pendiente ? 'var(--yellow)' : 'var(--text3)' } }, l.id),
       h('td', null, op.dentro
-        ? h(EncabezadoLote, { lote: l, primero: op.primero, sniper: delSniper ? sniperDe(l.keko) : null, ahora: ahora })
+        ? h(EncabezadoLote, { lote: l, primero: op.primero, sniper: delSniper ? sniperDe(l.keko) : null, ahora: ahora, manual: enManual })
         : h(NombreFurni, { furni: l, sub: l.estado === 'vendido' && l.vendido_en ? 'vendida ' + cuandoVenta(l.vendido_en)
-          : publicado ? h(TextoCaducidad, { lote: l, ahora: ahora }) : null })),
+          : publicado ? h(TextoCaducidad, { lote: l, ahora: ahora, manual: enManual }) : null })),
       h('td', { className: 'r mono' }, l.cantidad),
       h('td', { className: 'r mono' }, l.moneda_compra === 'lingos' ? fmtLg(l.precio_compra) + ' L' : fmtLg(l.precio_compra)),
       h('td', { className: 'r mono' }, fmtCr(l.costo_total_cr)),
-      conPrecio ? h('td', { className: 'r mono' }, h(PrecioVenta, { lote: l })) : null,
+      conPrecio ? h('td', { className: 'r mono' }, h(PrecioVenta, { lote: l, onCambiar: enManual ? function () { props.onCambiarPrecio(l); } : null })) : null,
       conPrecio ? h('td', { className: 'r mono ' + (g > 0 ? 'pos' : g < 0 ? 'neg' : '') }, g === null ? '-' : (g > 0 ? '+' : '') + fmtCr(g)) : null,
       conPrecio ? h('td', { className: 'r mono ' + (g > 0 ? 'pos' : g < 0 ? 'neg' : '') }, l.margen === null ? '-' : fmtPct(l.margen)) : null,
       h('td', null, l.pendiente ? h('span', { className: 'tag tag-ambar' }, h(Ico, { name: 'radar', size: 11 }), 'Por revisar')
         : publicado ? h('span', { style: { display: 'inline-flex', gap: 4, flexWrap: 'wrap' } },
-            caducada(l, ahora) ? h(EtiquetaCaducada, {}) : h(EtiquetaPublicado, { manual: manual }),
+            caducadaVisible(l, ahora, sniper) ? h(EtiquetaCaducada, {}) : h(EtiquetaPublicado, { manual: manual }),
             props.fantasmaIds && props.fantasmaIds.has(Number(l.id)) ? h(EtiquetaFantasma, {}) : null)
         : delSniper ? h('span', { className: 'tag tag-sniper', title: 'Venta registrada por el Sniper' + (sniperDe(l.keko) ? ' (' + sniperDe(l.keko) + ')' : '') },
             h(Ico, { name: 'radar', size: 11 }), 'Vendido · Sniper')
@@ -675,7 +701,8 @@ export function InventarioView(props) {
             h(Dibujar, { dibujar: function () {
               return h(GrupoFurni, { grupo: gr, filtro: filtro, abierto: grupoAbierto(clave), animar: seAnima(clave), ahora: ahora,
                 onAlternar: function () { alternarGrupo(clave); }, filasLote: filasLote, columnas: columnas, anchos: ANCHOS[filtro],
-                acciones: accionesFurni, onVerErrores: props.onVerErrores, fantasmaIds: props.fantasmaIds });
+                acciones: accionesFurni, onVerErrores: props.onVerErrores, fantasmaIds: props.fantasmaIds,
+                sniper: sniper, manual: filtro === 'publicado' && enKekoManual({ keko: k.nombre }, sniper) });
             } }));
         }))));
   }
@@ -707,11 +734,11 @@ export function InventarioView(props) {
 
     // Hay ofertas caducadas a la vista: como se resuelven (maqueta del 08-10-2026; desde la
     // v1.10.1 aclara que «Expirado» de Habbo es solo un aviso: lo midio el Sniper).
-    filtro === 'publicado' && visibles.some(function (l) { return caducada(l, ahora); })
+    filtro === 'publicado' && visibles.some(function (l) { return caducadaVisible(l, ahora, sniper); })
       ? h('div', { className: 'aviso', style: { display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 12, fontSize: 12.5 } },
           h(Ico, { name: 'reloj', size: 15, color: 'var(--yellow)' }),
           h('div', null, h('b', null, 'Las ofertas caducan a los ' + DIAS_CADUCIDAD + ' días. '),
-            'Cuando una caduca, el furni vuelve a tu inventario de Habbo; la pestaña «Expirado» del Mercadillo de Habbo es solo un aviso y no hace falta tocarla. En un keko con Sniper vuelve solo a Comprado en cuanto el Sniper lo ve; en un keko sin Sniper, retíralo aquí.'))
+            'Cuando una caduca, el furni vuelve a tu inventario de Habbo; la pestaña «Expirado» del Mercadillo de Habbo es solo un aviso y no hace falta tocarla. En un keko con Sniper vuelve solo a Comprado en cuanto el Sniper lo ve; lo que está sin keko, retíralo aquí. En tus kekos manuales la app no sigue la caducidad.'))
       : null,
 
     enBandeja

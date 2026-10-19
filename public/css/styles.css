@@ -809,3 +809,30 @@ input[type=number]{-moz-appearance:textfield}
   .rz-mini{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rz-cifra-p{font-size:26px}
 }
+
+/* ═══ v2.1.0: kekos manuales en el Mercadillo ═══ */
+/* El precio de lista en un keko manual se cambia con un clic: lapiz en vez del candado y la
+   celda se resalta al pasar el raton (maqueta del 19-10-2026). En un keko con Sniper sigue el
+   candado, sin clic (el precio lo lleva el Sniper). */
+.precio-ed{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font:inherit;color:var(--purple);background:none;border:1px dashed transparent;border-radius:7px;padding:3px 7px;margin:-4px -8px -4px 0;cursor:pointer;transition:background .12s,border-color .12s}
+.precio-ed .lapiz{display:inline-flex;color:var(--text3);transition:color .12s}
+tr:hover>td>.precio-ed{border-color:var(--purple-bd)}
+.precio-ed:hover,.precio-ed:focus-visible{background:var(--purple-bg);border-color:var(--purple-bd);outline:none}
+.precio-ed:hover .lapiz,.precio-ed:focus-visible .lapiz,tr:hover>td>.precio-ed .lapiz{color:var(--purple)}
+.precio-fijo{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--purple);cursor:help}
+/* La ventana «Cambiar el precio de lista» */
+.cp-l{display:block;font-size:11px;color:var(--purple);margin-top:2px;font-weight:600}
+.cp-eco{font-size:12.5px;color:var(--text2);margin-top:6px}
+.cp-eco .cp-lg{color:var(--purple);font-weight:600}
+.cp-nota{font-size:12px;color:var(--text3);margin-top:6px;display:flex;gap:6px;align-items:center}
+.cp-tabla{width:100%;border-collapse:collapse;font-size:13px}
+.cp-tabla th{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.4px;text-align:right;padding:0 0 6px}
+.cp-tabla th:first-child{text-align:left}
+.cp-tabla td{padding:7px 0;border-top:1px solid var(--border);text-align:right;vertical-align:top}
+.cp-tabla td:first-child{text-align:left;color:var(--text2);padding-right:10px}
+.cp-tabla td.antes{color:var(--text3)}
+.cp-tabla td.antes .cp-l{color:var(--text3);font-weight:400}
+.cp-tabla td.flecha{color:var(--text3);width:26px;text-align:center}
+.cp-delta{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;margin-top:3px}
+.cp-delta.sube{background:var(--green-bg);color:var(--green)}
+.cp-delta.baja{background:var(--red-bg);color:var(--red)}

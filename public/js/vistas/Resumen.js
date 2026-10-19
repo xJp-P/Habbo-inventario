@@ -19,6 +19,7 @@ import { tablero, cifraDoble, kekosDelResumen, kekoVigente, leerPreferencias, gu
 import { Ico } from '../componentes/iconos.js';
 import { NombreFurni } from '../componentes/base.js';
 import { AvatarKeko } from '../componentes/BloquesKeko.js';
+import { clavesSniper } from '../core/kekos.js';
 import { Barrera, Dibujar } from '../componentes/Barrera.js';
 
 var TASA_HABBO = 50;
@@ -86,7 +87,9 @@ export function ResumenView(props) {
   var chips = kekosDelResumen(compras, listaKekos);
   var keko = kekoVigente(pref.keko, chips);
   var filas = filasHistorial(compras, porAsignar, props.furnis || []);
-  var t = tablero({ compras: compras, filas: filas, kekos: listaKekos, auditoria: props.auditoria, porAsignar: props.porAsignar, fantasmas: props.fantasmas },
+  // En un keko manual la app no sigue la caducidad (v2.1.0): ni en el ciclo ni en la bandeja.
+  var sniper = clavesSniper(props.kekos && props.kekos.disponible ? props.kekos.kekos || [] : null);
+  var t = tablero({ compras: compras, filas: filas, kekos: listaKekos, sniper: sniper, auditoria: props.auditoria, porAsignar: props.porAsignar, fantasmas: props.fantasmas },
     { keko: keko, periodo: pref.periodo }, ahora);
   var tp = textoPeriodo(pref.periodo, ahora);
   var mon = { tasa: tasa, moneda: pref.moneda };

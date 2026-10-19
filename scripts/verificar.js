@@ -702,6 +702,25 @@ async function main() {
     'en lingos no hay comision, y 9 cr no es «el mismo» precio que 9 L');
   ok('kekos manuales (logica): manual es el keko que no es de un Sniper (sin la lista de kekos, ninguno); su caducidad no se muestra ni avisa en el Resumen (retirar sigue igual); el plan de cambiar el precio: por precio y moneda, FIFO, divide el mas antiguo, antes → ahora con la comision, perdida con el minimo, el mismo precio no se guarda');
 
+  // La interfaz de los kekos manuales (v2.1.0): el orden contable de las columnas del Mercadillo
+  // (pedido del dueño) y los anchos que dejan alineados los cuatro numeros con los de un keko con
+  // Sniper (decision 5A revisada: el espacio de Caducidad lo toma «Publicado por»).
+  const mercJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Mercadillo.js'), 'utf8');
+  const anchosM = (nombre) => JSON.parse(mercJs.match(new RegExp('var ' + nombre + ' = (\\[[^\\]]*\\]);'))[1]);
+  const anS = anchosM('ANCHOS'), anM = anchosM('ANCHOS_MANUAL');
+  assert.deepEqual([anS.length, anM.length], [8, 7]);
+  assert.deepEqual(anM.slice(0, 5), anS.slice(0, 5), 'Furni y los cuatro numeros con los mismos anchos: quedan alineados');
+  assert.deepEqual([anM[5], anM[6]], [anS[5] + anS[6], anS[7]], 'el espacio de Caducidad lo toma «Publicado por»; las acciones, igual');
+  const theadM = mercJs.slice(mercJs.indexOf("h('thead'"), mercJs.indexOf("h('tbody'"));
+  const posM = ["'Furni'", "'Publicadas'", "'Costo prom.'", "'Precio de lista'", "'Ganancia esp.'", "'Caducidad'", "'Publicado por'"].map((t) => theadM.indexOf(t));
+  assert.ok(posM.every((x, i) => x > 0 && (i === 0 || x > posM[i - 1])), 'el orden: Publicadas, Costo prom., Precio de lista, Ganancia esp., Caducidad, Publicado por');
+  assert.match(theadM, /manual \? null : h\('th'.*'Caducidad'\)/, 'en un keko manual no hay Caducidad');
+  const appJsM = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
+  assert.ok(appJsM.includes("modal.tipo === 'cambiar-precio' ? h(CambiarPrecioModal") && /onCambiarPrecio: function \(f, keko\)/.test(appJsM) && /onCambiarPrecioFurni:/.test(appJsM),
+    'el lapiz abre la ventana desde el Mercadillo y desde Inventario › Publicado');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Resumen.js'), 'utf8'), /sniper: sniper/, 'el Resumen pasa los kekos de Sniper al tablero');
+  ok('kekos manuales (interfaz): el Mercadillo en orden contable; en un keko manual sin Caducidad, con los cuatro numeros alineados; la ventana del precio conectada al Mercadillo, a Publicado y al Resumen');
+
   // ── Notificaciones del sistema (electron/notificaciones.js, con piezas falsas) ──
   const notif = require('../electron/notificaciones');
   assert.equal(notif.APP_ID, paquete.build.appId, 'el AUMID de Windows es el appId que el instalador pone en el acceso directo');

@@ -49,6 +49,7 @@ import { VenderModal } from './modales/VenderModal.js';
 import { PublicarModal } from './modales/PublicarModal.js';
 import { VenderFurniModal } from './modales/VenderFurniModal.js';
 import { RetirarFurniModal } from './modales/RetirarFurniModal.js';
+import { CambiarPrecioModal } from './modales/CambiarPrecioModal.js';
 import { VentaManualModal } from './modales/VentaManualModal.js';
 import { NovedadesModal } from './componentes/NovedadesModal.js';
 import { novedadesAMostrar, previsualizacionPedida, CLAVE_VISTA } from './core/novedades.js';
@@ -369,6 +370,13 @@ function App() {
     var vigentesSniper = todos.reduce(function (s, c) { return s + (retirable(c, ahora) ? 0 : c.cantidad); }, 0);
     setModal({ tipo: 'retirar-furni', furni: f, lotes: lotes, unidadesSniper: vigentesSniper, ambito: ambito });
   }
+  // «Cambiar precio» (v2.1.0, migracion 20261018000000): lo publicado de un furni en un keko
+  // manual (Mercadillo o la fila del furni en Publicado) o un solo lote. La ventana elige el
+  // precio y cuantas; la base divide el lote si hace falta y se niega en un keko con Sniper.
+  function cambiarPrecioDe(f, keko, lote) {
+    if (!f || !keko) return;
+    setModal({ tipo: 'cambiar-precio', furni: f, keko: keko, lote: lote || null, lotes: lote ? [lote] : publicadosDe(f.id, false, { keko: keko }) });
+  }
   // Abre el Inventario en una pestana, filtrado por el nombre del furni.
   function verLotes(nombre, estado) { setFiltroFurni(nombre); setFiltroEstado(estado); setVista('inventario'); }
   // Desde el Resumen: si el furni esta publicado, al Mercadillo; si no, a sus lotes en mano.
@@ -462,6 +470,7 @@ function App() {
     // Desde el bloque de un keko: solo lo publicado en ese keko.
     onVender: venderFurniDeKeko,
     onRetirar: retirarFurniDeKeko,
+    onCambiarPrecio: function (f, keko) { cambiarPrecioDe(f, keko); },
   });
   else if (vista === 'inventario') contenido = h(InventarioView, {
     compras: datos.compras, pendientes: datos.pendientes, tasa: tasa, filtroFurni: filtroFurni, filtroEstado: filtroEstado, kekos: kekos, onVerErrores: abrirErrores,
@@ -494,6 +503,9 @@ function App() {
     // «Vendido» y «Retirar» de un furni en Publicado: como en el Mercadillo, en su keko.
     onVenderFurni: function (l) { var f = furniDe(l.furni_id); if (f) venderFurniDeKeko(f, ambitoDeLote(l)); },
     onRetirarFurni: function (l) { var f = furniDe(l.furni_id); if (f) retirarFurniDeKeko(f, ambitoDeLote(l)); },
+    // El lapiz del precio en un keko manual (v2.1.0): del furni en ese keko, o de un lote.
+    onCambiarPrecioFurni: function (l) { cambiarPrecioDe(furniDe(l.furni_id), l.keko); },
+    onCambiarPrecio: function (l) { cambiarPrecioDe(furniDe(l.furni_id), l.keko, l); },
     onCambio: cambio,
   });
   else if (vista === 'historial') contenido = h(HistorialView, {
@@ -567,6 +579,8 @@ function App() {
     modal && modal.tipo === 'ltd' ? h(LtdModal, { lote: modal.lote, onClose: function () { setModal(null); }, onGuardado: function (_r, msg) { cambio(msg); } }) : null,
     modal && modal.tipo === 'venta-manual' ? h(VentaManualModal, { furnis: datos.furnis || [], compras: datos.compras || [], furni: modal.furni, lote: modal.lote, ambito: modal.ambito, tasa: tasa, kekos: kekos, onClose: function () { setModal(null); }, onGuardado: function (_r, msg) { cambio(msg); } }) : null,
     modal && modal.tipo === 'vender-furni' ? h(VenderFurniModal, { furni: modal.furni, lotes: modal.lotes, ambito: modal.ambito, tasa: tasa, onClose: function () { setModal(null); }, onGuardado: function (_r, msg) { cambio(msg); } }) : null,
+    modal && modal.tipo === 'cambiar-precio' ? h(CambiarPrecioModal, { furni: modal.furni, keko: modal.keko, lote: modal.lote, lotes: modal.lotes, tasa: tasa,
+      onClose: function () { setModal(null); }, onGuardado: function (_r, msg) { cambio(msg); } }) : null,
     modal && modal.tipo === 'retirar-furni' ? h(RetirarFurniModal, { furni: modal.furni, lotes: modal.lotes, unidadesSniper: modal.unidadesSniper, ambito: modal.ambito, onClose: function () { setModal(null); }, onGuardado: function (_r, msg) { cambio(msg); } }) : null,
     modal && modal.tipo === 'publicar' ? h(PublicarModal, { furni: modal.furni, lotes: modal.lotes, lote: modal.lote, ambito: modal.ambito, onClose: function () { setModal(null); }, onGuardado: function (_r, msg) { cambio(msg); } }) : null,
     modal && modal.tipo === 'vender' ? h(VenderModal, { lote: modal.lote, furni: modal.furni, tasa: tasa, onClose: function () { setModal(null); }, onGuardado: function (_r, msg) { cambio(msg); } }) : null,
