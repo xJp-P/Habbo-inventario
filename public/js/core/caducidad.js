@@ -6,8 +6,14 @@
 // Sniper la trae en la mano, y desde la app se puede retirar aunque la haya publicado el
 // Sniper. Sin fecha de publicacion (lotes muy antiguos) cuenta como caducada, igual que en
 // la base (oferta_caducada). Puro: lo carga npm run verificar.
+//
+// Kekos manuales (v2.1.0, decision del dueño): en un keko que no es de ningun Sniper la app no
+// sigue la caducidad de sus ofertas (ni etiqueta, ni «caduca en», ni avisos). `caducada` sigue
+// siendo la de la base (lo que puede retirarse); lo que se MUESTRA pasa por `sigueCaducidad`
+// con `sniper` = clavesSniper(kekos) de core/kekos.js. Sin la lista de kekos, todo como antes.
 
 import { CADUCIDAD_MERCADILLO_H } from './lotes.js';
+import { enKekoManual } from './kekos.js';
 
 var MIN = 60000;
 var H = 60 * MIN;
@@ -78,9 +84,15 @@ export function ordenDevolver(lotes) {
   });
 }
 
-// Unidades caducadas de unos lotes (de cualquiera: la etiqueta «N caducadas»).
-export function unidadesCaducadas(lotes, ahora) {
-  return (lotes || []).reduce(function (s, l) { return s + (caducada(l, ahora) ? num(l.cantidad) : 0); }, 0);
+// La caducidad que se muestra (v2.1.0): en un keko manual no se sigue; en los de un Sniper y
+// en «Sin keko», como siempre.
+export function sigueCaducidad(l, sniper) { return !enKekoManual(l, sniper); }
+export function caducadaVisible(l, ahora, sniper) { return sigueCaducidad(l, sniper) && caducada(l, ahora); }
+
+// Unidades caducadas de unos lotes (de cualquiera: la etiqueta «N caducadas»). Con `sniper`,
+// sin las de los kekos manuales.
+export function unidadesCaducadas(lotes, ahora, sniper) {
+  return (lotes || []).reduce(function (s, l) { return s + (caducadaVisible(l, ahora, sniper) ? num(l.cantidad) : 0); }, 0);
 }
 
 // La columna «Caducidad» del Mercadillo (pedido del dueño, 08-10-2026): SOLO lo que publico

@@ -106,6 +106,7 @@ Las migraciones son los archivos de [`supabase/migrations/`](supabase/migrations
 | 19 | `20261015000000_ventas_sniper.sql` | Ventas del Sniper: cada venta del mercadillo pasa a Vendido en su keko; lo que no casa queda por asignar |
 | 20 | `20261016000000_hora_ventas_manuales.sql` | Las ventas que registras a mano guardan su hora (si son de hoy) y quedan marcadas como manuales |
 | 21 | `20261017000000_regreso_mercadillo.sql` | Los furnis cuya oferta caducó (7 días) vuelven solos a Comprado cuando el Sniper los ve en el inventario; lo demás, con «Volvió del Mercadillo» en la Auditoría |
+| 22 | `20261018000000_precio_kekos_manuales.sql` | En un keko manual, cambiar el precio de lo publicado (de todo o de una parte, que se divide); en un keko con Sniper el precio lo sigue llevando el Sniper |
 
 Para cada archivo, en orden:
 
@@ -238,6 +239,7 @@ Los reintentos del bot con el mismo `id_externo` se ignoran. Si el Sniper regist
 | La app no carga tus datos y el proyecto no responde | Supabase pausó el proyecto por inactividad | Reactívalo desde el panel de Supabase |
 | El Sniper dice *«HTTP 404»*, o sus compras no aparecen en la app | El Sniper apunta a **otro** proyecto de Supabase, o a ese proyecto le falta una migración | La URL de ⚙️ Ajustes del Sniper debe ser la misma que la de la app (**Ajustes → Cuenta y apariencia → Supabase**) y su token, uno creado en esta app. Si la app muestra el aviso ámbar, instala lo que falta |
 | *«Para retirar lo que publicó el Sniper y ya caducó instala la migración…»* | A tu proyecto le falta la migración 21 | Ejecuta `supabase/migrations/20261017000000_regreso_mercadillo.sql` en el SQL Editor (el aviso ámbar de la app te la ofrece) |
+| *«Para cambiar el precio de lo publicado instala la migración…»* | A tu proyecto le falta la migración 22 | Ejecuta `supabase/migrations/20261018000000_precio_kekos_manuales.sql` en el SQL Editor (el aviso ámbar de la app te la ofrece) |
 | En el Mercadillo, furnis con unidades **«caducadas»** que ya no existen (repetidas) | Antes de la 1.10.0, lo que volvía del Mercadillo salía como sobrante en la Auditoría; si lo registraste con «Entrada con costo», el lote viejo se quedó publicado | La app te avisa arriba del Mercadillo y de Publicado («Ver cómo limpiarlos»). Deja el Sniper de cada keko conectado unos 3 minutos y, en el SQL Editor, ejecuta `scripts/limpiar-fantasmas/1-revisar.sql` (solo muestra qué borraría y por qué) y después `2-limpiar.sql` (borra solo esos lotes, sin registrar venta ni pérdida, y guarda una copia). `3-deshacer.sql` los devuelve |
 | *«Windows protegió tu PC»* | La app no tiene certificado de pago | **Más información → Ejecutar de todas formas** |
 | macOS dice que la app *«está dañada»* | La app no está notarizada | `xattr -cr "/Applications/Habbo Inventario.app"` |

@@ -642,6 +642,66 @@ async function main() {
   }
   ok('Resumen nuevo (logica): la cifra doble (cr y L, sin iconos; en toda la app el Lingo es «L», sin «lg» ni diamante); capital, por cobrar y ventas iguales al Resumen viejo; periodos con el dia local y su periodo anterior (tambien «Este mes» en enero y en marzo); variacion; capital dormido desde 14 dias; el ciclo; la bandeja de avisos por prioridad y por keko; por keko suma el total; destacados; preferencias con almacenamiento roto');
 
+  // ── Kekos manuales (v2.1.0): sin caducidad y con el precio editable (core/kekos.js,
+  // core/caducidad.js, core/tablero.js y core/precio.js) ──
+  const kekM = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'kekos.js')).href);
+  const preM = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'precio.js')).href);
+  const snM = kekM.clavesSniper(kekosT);
+  assert.deepEqual([kekM.clavesSniper(null), kekM.clavesSniper(undefined), Object.keys(snM).sort()], [null, null, ['-jdark', 'claudio4.8', 'ux_data']]);
+  assert.deepEqual([{ keko: 'xJp' }, { keko: ' XJP ' }, { keko: 'UX_DATA' }, { keko: null }, { keko: '' }, { keko: 'Bodega nueva' }].map((l) => kekM.enKekoManual(l, snM)),
+    [true, true, false, false, false, true], 'manual: el keko que no es de un Sniper (tambien el que la lista no conoce); sin keko, nunca');
+  assert.deepEqual([kekM.enKekoManual({ keko: 'xJp' }, null), kekM.enKekoManual({ keko: 'xJp' }, kekM.clavesSniper([]))], [false, true],
+    'sin la lista de kekos, nada es manual; con la lista vacia, todo keko lo es');
+
+  // La caducidad que se muestra: en un keko manual no se sigue (aunque lo hubiera publicado el
+  // Sniper o no diga quien); en uno con Sniper y en «Sin keko», como siempre. Retirar no cambia.
+  const pubM = (id, keko, horas, extra) => pubC(id, horas, { keko, ...extra });
+  const lotesM = [pubM(1, 'xJp', 200, { publicado_por: 'manual' }), pubM(2, 'xJp', 300, { publicado_por: null, cantidad: 2 }),
+    pubM(3, 'Ux_Data', 200, { cantidad: 3 }), pubM(4, null, 400), pubM(5, 'Ux_Data', 10)];
+  assert.deepEqual(lotesM.map((l) => cad.sigueCaducidad(l, snM)), [false, false, true, true, true]);
+  assert.deepEqual(lotesM.map((l) => cad.caducadaVisible(l, AHORA_C, snM)), [false, false, true, true, false]);
+  assert.deepEqual([cad.unidadesCaducadas(lotesM, AHORA_C), cad.unidadesCaducadas(lotesM, AHORA_C, snM), cad.unidadesCaducadas(lotesM, AHORA_C, null)], [7, 4, 7],
+    'la etiqueta «N caducadas» sin lo de los kekos manuales; sin la lista, como antes');
+  assert.deepEqual(lotesM.map((l) => cad.retirable(l, AHORA_C)), [true, true, true, true, false], 'lo que se puede retirar sigue siendo lo de la base');
+
+  // El Resumen: con -JDark como keko manual, su caducada y su «caduca hoy» dejan de avisar.
+  const snSinJ = kekM.clavesSniper(kekosT.map((k) => (k.nombre === '-JDark' ? { ...k, origen: 'manual' } : k)));
+  const atM = (sn) => tab.atencion({ ...fuentesT, sniper: sn }, 'todos', ahoraT).map((a) => a.tipo);
+  assert.deepEqual(atM(snM), atT('todos').map((a) => a.tipo), 'con los kekos de verdad, la bandeja de siempre');
+  assert.deepEqual(atM(snSinJ), ['perdida', 'por_asignar', 'por_revisar', 'fantasmas', 'auditoria'], 'en un keko manual, sin «caducadas» ni «caduca hoy»');
+  const cicM = tab.ciclo(comprasT, realT('30'), ahoraT, snSinJ);
+  assert.deepEqual([cicM[2].caducadas, cicM[2].caducanHoy, tab.ciclo(comprasT, realT('30'), ahoraT, snM)[2].caducadas], [0, 0, 2]);
+  const tabM = tab.tablero({ compras: comprasT, filas: filasT, kekos: kekosT, sniper: snSinJ, auditoria: audT, porAsignar: paT, fantasmas: fzT }, { keko: 'todos', periodo: '30' }, ahoraT);
+  assert.deepEqual([tabM.ciclo[2].caducadas, tabM.atencion.some((a) => a.tipo === 'caducadas' || a.tipo === 'caducan_hoy')], [0, false], 'tablero pasa `sniper` al ciclo y a la bandeja');
+
+  // El plan de cambiar el precio (core/precio.js): lo que hara cambiar_precio_lista.
+  const pubP = (id, horas, cantidad, compra, lista, extra) => ({ id, estado: 'publicado', keko: 'xJp', cantidad, precio_compra_cr: compra, precio_lista: lista,
+    moneda_lista: 'creditos', precio_lista_cr: lista, publicado_por: 'manual', publicado_en: new Date(AHORA_C - horas * HC).toISOString(), ...extra });
+  const lotesP = [pubP(53, 72, 2, 300, 420), pubP(52, 240, 1, 280, 360), pubP(51, 290, 2, 260, 360), pubP(56, 720, 2, 300, 9, { moneda_lista: 'lingos', precio_lista_cr: 450 })];
+  assert.deepEqual([preM.precioEditable(lotesP[0], snM), preM.precioEditable({ ...lotesP[0], keko: 'Ux_Data' }, snM), preM.precioEditable({ ...lotesP[0], keko: null }, snM),
+    preM.precioEditable({ ...lotesP[0], estado: 'comprado' }, snM), preM.precioEditable(lotesP[0], null)], [true, false, false, false, false],
+    'solo lo publicado en un keko manual; nunca en uno con Sniper ni sin keko, ni sin la lista de kekos');
+  const grP = preM.gruposDePrecio(lotesP.concat([{ id: 60, estado: 'vendido', keko: 'xJp', cantidad: 1, precio_lista: 360, moneda_lista: 'creditos', precio_lista_cr: 360 }]));
+  assert.deepEqual(grP.map((g) => [g.moneda_lista, g.precio_lista, g.unidades, g.lotes.map((l) => l.id)]), [['creditos', 360, 3, [51, 52]], ['creditos', 420, 2, [53]], ['lingos', 9, 2, [56]]],
+    'por precio y moneda, del mas barato al mas caro (sin lo vendido); dentro, lo publicado hace mas tiempo primero');
+  let plP = preM.planCambioPrecio(grP[0], 3, 400);
+  assert.deepEqual([plP.valido, plP.error, plP.tomas.map((t) => [t.lote.id, t.toma, t.divide]), plP.antes, plP.ahora],
+    [true, null, [[51, 2, false], [52, 1, false]], { lista: 360, comision: 8, neto: 352 }, { lista: 400, comision: 9, neto: 391 }]);
+  assert.deepEqual([plP.costo, plP.entraAntes, plP.entraAhora, plP.gananciaAntes, plP.gananciaAhora, plP.perdida, plP.minimo], [800, 1056, 1173, 256, 373, false, 286]);
+  plP = preM.planCambioPrecio(grP[0], 1, 250);
+  assert.deepEqual([plP.valido, plP.tomas.map((t) => [t.lote.id, t.toma, t.divide]), plP.gananciaAhora, plP.perdida, plP.minimo], [true, [[51, 1, true]], -16, true, 266],
+    'una parte: se divide el mas antiguo; con perdida se puede guardar (la ventana avisa con el minimo para no perder)');
+  assert.deepEqual([preM.planCambioPrecio(grP[0], 4, 400).error, preM.planCambioPrecio(grP[0], 0, 400).valido, preM.planCambioPrecio(grP[0], 1.5, 400).valido],
+    ['La cantidad debe estar entre 1 y 3.', false, false]);
+  assert.deepEqual([preM.planCambioPrecio(grP[0], 1, 0).valido, preM.planCambioPrecio(grP[0], 1, 399.5).valido, preM.planCambioPrecio(grP[0], 1, NaN).error, preM.planCambioPrecio(grP[0], 1, NaN).ahora],
+    [false, false, 'Escribe el precio de lista en créditos (un número entero mayor que 0).', null]);
+  plP = preM.planCambioPrecio(grP[0], 2, 360);
+  assert.deepEqual([plP.mismo, plP.valido, plP.error], [true, false, 'Es el mismo precio que ya tiene: escribe otro para guardar.']);
+  plP = preM.planCambioPrecio(grP[2], 2, 9);
+  assert.deepEqual([plP.mismo, plP.valido, plP.antes, plP.gananciaAntes, plP.ahora.neto], [false, true, { lista: 450, comision: 0, neto: 450 }, 300, 8],
+    'en lingos no hay comision, y 9 cr no es «el mismo» precio que 9 L');
+  ok('kekos manuales (logica): manual es el keko que no es de un Sniper (sin la lista de kekos, ninguno); su caducidad no se muestra ni avisa en el Resumen (retirar sigue igual); el plan de cambiar el precio: por precio y moneda, FIFO, divide el mas antiguo, antes → ahora con la comision, perdida con el minimo, el mismo precio no se guarda');
+
   // ── Notificaciones del sistema (electron/notificaciones.js, con piezas falsas) ──
   const notif = require('../electron/notificaciones');
   assert.equal(notif.APP_ID, paquete.build.appId, 'el AUMID de Windows es el appId que el instalador pone en el acceso directo');
@@ -1693,7 +1753,7 @@ async function main() {
     await pk.cerrar();
 
     // Sin la migracion 18: si el furni solo esta en ese keko, se hace igual; si hay lotes de otro, 428.
-    const pk17 = await crearClienteLocal({ omitir: ['20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql'] });
+    const pk17 = await crearClienteLocal({ omitir: ['20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
     await pk17.crearUsuario('pk17@prueba.local', 'clave-pk17');
     await pk17.auth.signInWithPassword({ email: 'pk17@prueba.local', password: 'clave-pk17' });
     const conex17 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: pk17 });
@@ -1978,7 +2038,7 @@ async function main() {
     assert.ok((await vs.from('ventas_por_asignar').select('id').eq('keko', 'Ux_Data')).data.length > 0, 'las de otros kekos se quedan');
     await vs.cerrar();
     // Sobre una base con la 18: la venta se rechaza (sin registrarse); con la migracion (dos veces) ya entra.
-    const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql'] });
+    const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
     await v18.crearUsuario('v18@prueba.local', 'clave-v18');
     await v18.auth.signInWithPassword({ email: 'v18@prueba.local', password: 'clave-v18' });
     const conex18 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: v18 });
@@ -2047,7 +2107,7 @@ async function main() {
     assert.deepEqual([(await negHm.actualizarCompra(vendHoy.id, { fecha_venta: '2026-09-30' })).vendido_en, (await loteHm(vendHoy.id)).vendido_por], [null, 'manual']);
     // Sin la migracion 20 (una base con la 19): se reintenta sin la hora y nunca se pierde el keko.
     await hm.cerrar();
-    const h19 = await crearClienteLocal({ omitir: ['20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql'] });
+    const h19 = await crearClienteLocal({ omitir: ['20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
     await h19.crearUsuario('h19@prueba.local', 'clave-h19');
     await h19.auth.signInWithPassword({ email: 'h19@prueba.local', password: 'clave-h19' });
     const conexH19 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: h19 });
@@ -2412,7 +2472,7 @@ async function main() {
 
     // Sin la migracion 21 (una base con la 20): la foto entra como siempre, sin regresos. Con la
     // migracion (dos veces), la misma foto devuelve lo caducado.
-    const r20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql'] });
+    const r20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
     await r20.crearUsuario('r20@prueba.local', 'clave-r20');
     await r20.auth.signInWithPassword({ email: 'r20@prueba.local', password: 'clave-r20' });
     const conexR20 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: r20 });
@@ -2443,11 +2503,188 @@ async function main() {
     const mig21 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261017000000_regreso_mercadillo.sql'), 'utf8');
     await r20.pg.exec(mig21);
     await r20.pg.exec(mig21);
-    assert.equal((await crearServicioInstalacion().comprobar(r20.comoAnon())).completa, true);
+    assert.equal((await crearServicioInstalacion().comprobar(r20.comoAnon())).siguiente, '20261018000000_precio_kekos_manuales.sql', 'el asistente ya ve la 21');
     f20 = await fotoR20([{ sprite_id: RA, cantidad: 1 }]);
     assert.deepEqual([f20.regresos.length, f20.resumen.sobrantes], [1, 0], 'con la migracion, la misma foto lo devuelve');
     await r20.cerrar();
     ok('lo que vuelve del Mercadillo sin la migracion 21 (base con la 20): la foto entra como en la 1.9.0 y el asistente pide la 21; «Retirar» de lo del Sniper dice que falta la 21 y lo tuyo se retira igual; la migracion entra (dos veces) y la misma foto devuelve lo caducado');
+
+    // ── El precio de lo publicado en un keko manual (migracion 20261018000000, v2.1.0) ──
+    // Solo en un keko manual (en uno con Sniper lo controla el Sniper); de lo publicado hace mas
+    // tiempo a lo mas nuevo; una parte divide el lote; la fecha de publicacion no cambia.
+    const pmk = await crearClienteLocal();
+    await pmk.crearUsuario('pmk@prueba.local', 'clave-pmk');
+    await pmk.auth.signInWithPassword({ email: 'pmk@prueba.local', password: 'clave-pmk' });
+    const conexPm = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: pmk });
+    await conexPm.iniciar();
+    const negPm = crearServicioNegocio({ conexion: conexPm, furnidata });
+    const kekPm = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'kekos.js')).href);
+    const prePm = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'precio.js')).href);
+    const HPm = 3600000;
+    await negPm.crearKeko('xJp');
+    const tkPm = await negPm.crearToken('VPS Ux');
+    assert.equal((await pmk.comoAnon().rpc('auditar_inventario', { token_sniper: tkPm.token, keko: 'Ux_Data', hotel: 'es', inventario: [] })).error, null);
+    const esManualPm = async (k) => (await pmk.rpc('es_keko_manual', { p_keko: k })).data;
+    assert.deepEqual([await esManualPm('xJp'), await esManualPm(' XJP '), await esManualPm('Ux_Data'), await esManualPm('ux_data'), await esManualPm('Bodega nueva'), await esManualPm(''), await esManualPm(null)],
+      [true, true, false, false, true, false, false], 'es_keko_manual: el de listar_kekos (un Sniper lo aprendio o mando su inventario), sin distinguir mayusculas; sin nombre, no');
+    // Un keko que solo aprendio un token (sin inventario) y otro con inventario pero sin token: de Sniper los dos.
+    await negPm.crearToken('VPS solo token');
+    await pmk.pg.query("update public.tokens_sniper set keko = 'SoloToken' where nombre = 'VPS solo token'");
+    const tkFotoPm = await negPm.crearToken('VPS solo foto');
+    assert.equal((await pmk.comoAnon().rpc('auditar_inventario', { token_sniper: tkFotoPm.token, keko: 'SoloFoto', hotel: 'es', inventario: [] })).error, null);
+    await pmk.pg.query("update public.tokens_sniper set keko = null where nombre = 'VPS solo foto'");
+    assert.deepEqual([await esManualPm('SoloToken'), await esManualPm('solofoto')], [false, false], 'basta con el token o con el inventario');
+    const listaPm = await negPm.listarKekos();
+    const snPm = kekPm.clavesSniper(listaPm.kekos);
+    for (const k of listaPm.kekos) assert.equal(kekPm.enKekoManual({ keko: k.nombre }, snPm), await esManualPm(k.nombre), k.nombre + ': la app y la base dicen lo mismo');
+
+    // Tres lotes del mismo furni publicados en xJp: 2 und a 360 (hace 12 dias), 1 a 360 (hace 10) y 2 a 420 (hace 3).
+    const alas = await negPm.crearFurni({ nombre: 'Alas Brillantes' });
+    const publicarPm = async (cantidad, costo, lista, dias, keko = 'xJp') => {
+      const c = await negPm.crearCompra({ furni_id: alas.id, cantidad, precio_compra: costo, keko, fecha_compra: '2026-09-01' });
+      await negPm.publicarLote(c.id, { precio_lista: lista });
+      await pmk.pg.query('update public.compras set publicado_en = $2 where id = $1', [c.id, new Date(Date.now() - dias * 24 * HPm).toISOString()]);
+      return c.id;
+    };
+    const lA = await publicarPm(2, 260, 360, 12);
+    const lB = await publicarPm(1, 280, 360, 10);
+    const lC = await publicarPm(2, 300, 420, 3);
+    const lotesPm = async () => (await pmk.pg.query("select id, estado, cantidad, precio_lista, moneda_lista, publicado_en, publicado_por, origen_id, keko, precio_compra, fecha_compra, notas, numero_ltd "
+      + "from public.compras where furni_id = $1 and estado = 'publicado' order by id", [alas.id])).rows;
+    const enPm = (rows, id) => rows.find((x) => Number(x.id) === Number(id));
+    const antesPm = await lotesPm();
+    // El plan de la ventana (core/precio.js) con los lotes de la app.
+    const planPm = async (precio, cantidad, precioNuevo, moneda = 'creditos') => {
+      const g = prePm.gruposDePrecio((await negPm.listarCompras()).filter((l) => l.furni_id === alas.id && l.keko === 'xJp'))
+        .find((x) => Number(x.precio_lista) === precio && x.moneda_lista === moneda);
+      return prePm.planCambioPrecio(g, cantidad, precioNuevo);
+    };
+
+    // A) Las 3 und a 360 pasan a 400: el lote A entero y despues el B.
+    let planP = await planPm(360, 3, 400);
+    let rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 360, moneda_lista: 'creditos', precio: 400 });
+    assert.deepEqual([rPm.cantidad, Number(rPm.precio_anterior), Number(rPm.precio_nuevo), rPm.lotes.map((x) => [x.lote_id, x.cantidad, x.dividido_de])],
+      [3, 360, 400, [[lA, 2, null], [lB, 1, null]]]);
+    assert.deepEqual(rPm.lotes.map((x) => x.lote_id), planP.tomas.map((t) => t.lote.id), 'el plan de la ventana toca los mismos lotes que la base');
+    let ahoraPm = await lotesPm();
+    assert.deepEqual([lA, lB, lC].map((id) => [Number(enPm(ahoraPm, id).precio_lista), enPm(ahoraPm, id).moneda_lista]), [[400, 'creditos'], [400, 'creditos'], [420, 'creditos']]);
+    assert.deepEqual([lA, lB, lC].map((id) => String(enPm(ahoraPm, id).publicado_en)), [lA, lB, lC].map((id) => String(enPm(antesPm, id).publicado_en)), 'la fecha de publicacion no cambia');
+    const vPm = (await negPm.listarCompras()).filter((l) => l.id === lA || l.id === lB);
+    assert.equal(vPm.reduce((s, l) => s + Number(l.ganancia_cr), 0), planP.gananciaAhora, 'la ganancia esperada de la base es la del plan');
+
+    // B) Una parte: 1 und a 380 (el keko escrito de otra forma). Se divide el mas antiguo (A).
+    planP = await planPm(400, 1, 380);
+    rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'XJP', precio_lista: 400, precio: 380, cantidad: 1 });
+    const nuevoPm = rPm.lotes[0].lote_id;
+    assert.deepEqual([rPm.lotes.length, rPm.lotes[0].dividido_de, rPm.lotes[0].cantidad, planP.tomas.map((t) => [t.lote.id, t.toma, t.divide])], [1, lA, 1, [[lA, 1, true]]]);
+    ahoraPm = await lotesPm();
+    const nPm = enPm(ahoraPm, nuevoPm), aPm = enPm(ahoraPm, lA);
+    assert.deepEqual([aPm.cantidad, Number(aPm.precio_lista), nPm.cantidad, Number(nPm.precio_lista), nPm.moneda_lista, Number(nPm.origen_id), nPm.keko, nPm.publicado_por,
+      String(nPm.publicado_en), Number(nPm.precio_compra), String(nPm.fecha_compra), nPm.estado],
+      [1, 400, 1, 380, 'creditos', lA, 'xJp', 'manual', String(aPm.publicado_en), 260, String(aPm.fecha_compra), 'publicado'],
+      'el lote se queda con el resto a su precio y la parte va a un lote nuevo con el mismo keko, fecha de publicacion, quien lo publico y costo');
+
+    // C) Un solo lote (Inventario › Publicado): 1 de las 2 und del lote C. Si el precio que viste cambio, no toca nada.
+    rPm = await negPm.cambiarPrecioLote(lC, { precio: 450, cantidad: 1 });
+    assert.deepEqual([rPm.lotes.length, rPm.lotes[0].dividido_de, enPm(await lotesPm(), lC).cantidad], [1, lC, 1]);
+    // Un lote dentro de un grupo con mas lotes al mismo precio: solo ese (el B, aunque el A es mas antiguo).
+    rPm = await negPm.cambiarPrecioLote(lB, { precio: 390 });
+    ahoraPm = await lotesPm();
+    assert.deepEqual([rPm.lotes.map((x) => [x.lote_id, x.cantidad]), Number(enPm(ahoraPm, lB).precio_lista), Number(enPm(ahoraPm, lA).precio_lista)], [[[lB, 1]], 390, 400],
+      'desde un lote, solo ese lote');
+    const errPm = (p) => p.then(() => null, (e) => e);
+    let e1 = await errPm(negPm.cambiarPrecioLote(lC, { precio: 500, precio_lista: 999 }));
+    assert.deepEqual([e1.code, /Ya no hay unidades de ese furni publicadas a 999 cr en xJp/.test(e1.message), Number(enPm(await lotesPm(), lC).precio_lista)], [409, true, 420],
+      'si el precio cambio mientras tanto, avisa y no toca otro');
+
+    // D) Errores: el mismo precio, mas unidades de las que hay, un precio no entero, sin keko y lo que no esta publicado.
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 420, precio: 420 }));
+    assert.deepEqual([e1.code, /Es el mismo precio/.test(e1.message)], [400, true]);
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 420, precio: 410, cantidad: 2 }));
+    assert.deepEqual([e1.code, /Solo hay 1 unidad\(es\) publicadas a 420 cr en xJp/.test(e1.message)], [400, true]);
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 420, precio: 410.5 }));
+    assert.deepEqual([e1.code, /entero/.test(e1.message)], [400, true], 'el servidor pide un entero');
+    const rpcPm = (args) => pmk.rpc('cambiar_precio_lista', { p_furni_id: alas.id, p_keko: 'xJp', p_precio_lista: 420, p_moneda_lista: 'creditos', p_precio_nuevo: 410, ...args });
+    assert.match((await rpcPm({ p_precio_nuevo: 410.5 })).error.message, /entero de créditos mayor que 0/, 'la base tambien');
+    assert.match((await rpcPm({ p_precio_nuevo: 0 })).error.message, /entero de créditos mayor que 0/);
+    assert.match((await rpcPm({ p_moneda_lista: 'dolares' })).error.message, /creditos o lingos/);
+    assert.match((await rpcPm({ p_keko: '  ' })).error.message, /Elige el keko/);
+    assert.match((await rpcPm({ p_cantidad: 0 })).error.message, /mayor o igual a 1/);
+    const cS = await negPm.crearCompra({ furni_id: alas.id, cantidad: 1, precio_compra: 100 });
+    await negPm.publicarLote(cS.id, { precio_lista: 150 });
+    e1 = await errPm(negPm.cambiarPrecioLote(cS.id, { precio: 160 }));
+    assert.deepEqual([e1.code, /sin keko no cambia de precio/.test(e1.message)], [409, true], 'lo sin keko, nunca');
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { sin_keko: true, precio_lista: 150, precio: 160 }));
+    assert.deepEqual([e1.code, /sin keko no cambia de precio/.test(e1.message)], [400, true]);
+    const cM = await negPm.crearCompra({ furni_id: alas.id, cantidad: 1, precio_compra: 100, keko: 'xJp' });
+    e1 = await errPm(negPm.cambiarPrecioLote(cM.id, { precio: 160 }));
+    assert.deepEqual([e1.code, /no está publicado/.test(e1.message)], [409, true], 'lo que esta en mano no tiene precio');
+
+    // E) En un keko con Sniper, nunca: tampoco lo que publicaste tu ahi, ni escrito de otra forma.
+    const lU = await publicarPm(1, 100, 150, 1, 'Ux_Data');
+    for (const k of ['Ux_Data', 'ux_data']) {
+      e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: k, precio_lista: 150, precio: 160 }));
+      assert.deepEqual([e1.code, /el precio lo controla el Sniper/.test(e1.message)], [409, true], k);
+    }
+    e1 = await errPm(negPm.cambiarPrecioLote(lU, { precio: 160 }));
+    assert.deepEqual([e1.code, Number(enPm(await lotesPm(), lU).precio_lista)], [409, 150]);
+    const vistosPm = await negPm.listarCompras();
+    assert.deepEqual([prePm.precioEditable(vistosPm.find((l) => l.id === lU), snPm), prePm.precioEditable(vistosPm.find((l) => l.id === lA), snPm),
+      prePm.precioEditable(vistosPm.find((l) => l.id === cS.id), snPm)], [false, true, false], 'la interfaz ofrece el lapiz justo donde la base deja');
+
+    // F) Un precio en lingos (del Excel): «9 L» no es «9 cr» y pasa a creditos. Un LTD conserva su numero.
+    const lL = await publicarPm(2, 300, 450, 30);
+    await pmk.pg.query("update public.compras set precio_lista = 9, moneda_lista = 'lingos' where id = $1", [lL]);
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 9, precio: 10 }));
+    assert.deepEqual([e1.code, /a 9 cr en xJp/.test(e1.message)], [409, true], 'las unidades a 9 cr no tocan las que estan a 9 L');
+    planP = await planPm(9, 2, 9, 'lingos');
+    assert.deepEqual([planP.valido, planP.antes.comision], [true, 0]);
+    rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 9, moneda_lista: 'lingos', precio: 9 });
+    assert.deepEqual([rPm.cantidad, enPm(await lotesPm(), lL).moneda_lista, Number(enPm(await lotesPm(), lL).precio_lista)], [2, 'creditos', 9]);
+    const cT = await negPm.crearCompra({ furni_id: alas.id, cantidad: 1, precio_compra: 900, keko: 'xJp' });
+    await negPm.asignarLtd(cT.id, 12);
+    await negPm.publicarLote(cT.id, { precio_lista: 1900 });
+    rPm = await negPm.cambiarPrecioLote(cT.id, { precio: 2100 });
+    const tPm = enPm(await lotesPm(), cT.id);
+    assert.deepEqual([rPm.lotes[0].lote_id, tPm.numero_ltd, Number(tPm.precio_lista)], [cT.id, 12, 2100]);
+
+    // La clave anon no la usa y otro usuario no toca lo tuyo.
+    assert.ok((await pmk.comoAnon().rpc('cambiar_precio_lista', { p_furni_id: alas.id, p_keko: 'xJp', p_precio_lista: 420, p_moneda_lista: 'creditos', p_precio_nuevo: 410 })).error, 'la clave anon no la usa');
+    assert.ok((await pmk.comoAnon().rpc('es_keko_manual', { p_keko: 'xJp' })).error, 'ni es_keko_manual');
+    await pmk.crearUsuario('pm2@prueba.local', 'clave-pm2');
+    await pmk.auth.signInWithPassword({ email: 'pm2@prueba.local', password: 'clave-pm2' });
+    assert.match((await rpcPm({})).error.message, /Ese furni no existe/, 'otro usuario no toca lo tuyo');
+    assert.equal(await esManualPm('Ux_Data'), true, 'para otro usuario, Ux_Data no es de ningun Sniper suyo');
+    await pmk.cerrar();
+    ok('el precio de lo publicado en un keko manual (migracion 22): las unidades a un precio y moneda o un solo lote, de lo publicado hace mas tiempo a lo mas nuevo (el plan de la ventana es el de la base); una parte divide el lote y la nueva conserva keko, fecha de publicacion, quien lo publico y costo; la fecha no cambia y la ganancia se recalcula; en un keko con Sniper o sin keko, nunca; avisa si el precio cambio mientras tanto; lingos a creditos; un LTD conserva su numero; ni anon ni otro usuario');
+
+    // Sin la migracion 22 (una base con la 21): la app pide la migracion; con ella (dos veces), cambia.
+    const p21 = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql'] });
+    await p21.crearUsuario('p21@prueba.local', 'clave-p21');
+    await p21.auth.signInWithPassword({ email: 'p21@prueba.local', password: 'clave-p21' });
+    const conexP21 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p21 });
+    await conexP21.iniciar();
+    const negP21 = crearServicioNegocio({ conexion: conexP21, furnidata });
+    await negP21.crearKeko('xJp');
+    const alas21 = await negP21.crearFurni({ nombre: 'Alas Brillantes' });
+    const c21 = await negP21.crearCompra({ furni_id: alas21.id, cantidad: 1, precio_compra: 100, keko: 'xJp' });
+    await negP21.publicarLote(c21.id, { precio_lista: 150 });
+    const est21 = await crearServicioInstalacion().comprobar(p21.comoAnon());
+    assert.deepEqual([est21.completa, est21.siguiente], [false, '20261018000000_precio_kekos_manuales.sql'], 'el asistente ve que falta la 22');
+    for (const intento of [negP21.cambiarPrecioLote(c21.id, { precio: 160 }), negP21.cambiarPrecioFurni(alas21.id, { keko: 'xJp', precio_lista: 150, precio: 160 })]) {
+      const e = await intento.then(() => null, (x) => x);
+      assert.deepEqual([e && e.code, e && /20261018000000_precio_kekos_manuales/.test(e.message)], [428, true], 'pide la migracion 22');
+    }
+    const mig22 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261018000000_precio_kekos_manuales.sql'), 'utf8');
+    await p21.pg.exec(mig22);
+    await p21.pg.exec(mig22);
+    assert.equal((await crearServicioInstalacion().comprobar(p21.comoAnon())).completa, true);
+    assert.equal((await negP21.cambiarPrecioLote(c21.id, { precio: 160 })).cantidad, 1, 'con la migracion, cambia');
+    await p21.cerrar();
+    const p20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    await assert.rejects(p20.pg.exec(mig22), /Falta ejecutar antes 20261017000000_regreso_mercadillo\.sql/, 'sin la 21 no entra');
+    await p20.cerrar();
+    ok('el precio en un keko manual sin la migracion 22 (base con la 21): la app pide la 22 y el asistente la ve; la migracion entra dos veces y despues cambia; sin la 21 no entra');
 
     // ── Limpieza de los fantasmas de antes de la 1.10.0 (scripts/limpiar-fantasmas, SQL Editor) ──
     // Lo caducado que volvio a la mano, se registro con «Entrada con costo» y se volvio a publicar dejo
@@ -2677,7 +2914,7 @@ async function main() {
     ok('base local del demo: una migracion que cambio despues de aplicarse se vuelve a correr junto con las posteriores; una base sin huellas vuelve a correr la ultima');
 
     // ── App actualizada sobre una base que aun no tiene la migracion 20261007000000 ──
-    const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql'] });
+    const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
     await sinAuditoria.crearUsuario('dani@prueba.local', 'clave-dani');
     await sinAuditoria.auth.signInWithPassword({ email: 'dani@prueba.local', password: 'clave-dani' });
     const conexD = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinAuditoria });
@@ -2696,7 +2933,7 @@ async function main() {
     ok('app 1.1 sobre una base sin la migracion de auditoria: + Compra, la venta manual y los tokens siguen funcionando; la auditoria pide instalarla');
 
     // ── App 1.2 sobre una base con la migracion 11 pero sin la 12 ──
-    const sinKekos = await crearClienteLocal({ omitir: ['20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql'] });
+    const sinKekos = await crearClienteLocal({ omitir: ['20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
     await sinKekos.crearUsuario('eva@prueba.local', 'clave-eva');
     await sinKekos.auth.signInWithPassword({ email: 'eva@prueba.local', password: 'clave-eva' });
     const conexE = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinKekos });
@@ -2709,7 +2946,7 @@ async function main() {
     ok('app 1.2 sobre una base sin la migracion de kekos: no hay lista (el formulario no pide keko) y la compra con keko sigue funcionando');
 
     // ── Base con la 12 pero sin la 13: el Sniper ya manda costos y la base los ignora ──
-    const sinCostos = await crearClienteLocal({ omitir: ['20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql'] });
+    const sinCostos = await crearClienteLocal({ omitir: ['20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
     await sinCostos.crearUsuario('fede@prueba.local', 'clave-fede');
     await sinCostos.auth.signInWithPassword({ email: 'fede@prueba.local', password: 'clave-fede' });
     const conexF = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinCostos });
@@ -2726,7 +2963,7 @@ async function main() {
     ok('base sin la migracion de costos: el inventario del Sniper con costos entra igual (los ignora) y la bandeja no propone costo');
 
     // ── Base con la 13 pero sin la 14: el Sniper ya manda un elemento por costo ──
-    const sinTramos = await crearClienteLocal({ omitir: ['20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql'] });
+    const sinTramos = await crearClienteLocal({ omitir: ['20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
     await sinTramos.crearUsuario('gabi@prueba.local', 'clave-gabi');
     await sinTramos.auth.signInWithPassword({ email: 'gabi@prueba.local', password: 'clave-gabi' });
     const conexG = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinTramos });
@@ -3149,6 +3386,22 @@ async function main() {
     assert.deepEqual([(await avisoEvRec).recuperaciones, (await avisoEvRec).regresos], [1, 0]);
     await sinRegreso;
     ok('lo que vuelve del Mercadillo en la app: «Volvió del Mercadillo» desde la API (valida y, sin la prueba de la foto, 409); lo que vuelve solo llega en vivo con un aviso por keko que abre Comprado; una retirada del Sniper no es un regreso');
+
+    // ── El precio de lo publicado en un keko manual, desde la API de la app ──
+    h = await pedir(puerto, 'POST', '/api/furnis/1/precio', { cuerpo: { precio_lista: 150, precio: 160 } });
+    assert.deepEqual([h.status, /Elige el keko/.test(h.json.error)], [400, true]);
+    h = await pedir(puerto, 'POST', '/api/furnis/1/precio', { cuerpo: { keko: 'KekoPrecio', precio_lista: 150, precio: 0 } });
+    assert.equal(h.status, 400, 'un precio invalido');
+    h = await pedir(puerto, 'POST', '/api/compras/999999/precio', { cuerpo: { precio: 160 } });
+    assert.equal(h.status, 404, 'un lote que no existe');
+    await negocio.crearKeko('KekoPrecio');
+    const lPrecio = await negocio.crearCompra({ nombre: 'Cara con Cicatrices', cantidad: 2, precio_compra: 30, keko: 'KekoPrecio' });
+    await negocio.publicarLote(lPrecio.id, { precio_lista: 45 });
+    h = await pedir(puerto, 'POST', '/api/compras/' + lPrecio.id + '/precio', { cuerpo: { precio: 50, cantidad: 1 } });
+    assert.deepEqual([h.status, h.json.cantidad, h.json.lotes.length, h.json.lotes[0].dividido_de], [200, 1, 1, lPrecio.id]);
+    h = await pedir(puerto, 'POST', '/api/furnis/' + lPrecio.furni_id + '/precio', { cuerpo: { keko: 'KekoPrecio', precio_lista: 45, precio: 50 } });
+    assert.deepEqual([h.status, h.json.cantidad, h.json.lotes[0].lote_id], [200, 1, lPrecio.id]);
+    ok('el precio de lo publicado en un keko manual desde la API: valida el keko y el precio, 404 sin el lote, y cambia una parte de un lote (se divide) o las unidades de un furni');
 
     h = await pedir(puerto, 'GET', '/api/icono/clothing_r26_scarface');
     if (h.status === 200) ok(`icono PNG servido desde cache (${h.bytes} bytes)`);

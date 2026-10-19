@@ -15,10 +15,12 @@
 //     Historial nunca se contradicen.
 //   - El filtro de keko (decision 2A) se aplica a todo; la clave es la de core/kekos.js
 //     ('' = sin keko, 'todos' = sin filtro).
+//   - Kekos manuales (v2.1.0): sus ofertas no caducan para la app (ni en el ciclo ni en la
+//     bandeja). `datos.sniper` = clavesSniper(kekos) de core/kekos.js; sin el, como antes.
 
 import { filtrar, metricas, serieDiaria, sumarDias, hoyDe } from './historial.js';
 import { claveKeko, agruparPorKeko } from './kekos.js';
-import { caducada, delSniper, restante } from './caducidad.js';
+import { caducada, delSniper, restante, sigueCaducidad } from './caducidad.js';
 
 export var PERIODOS = ['7', '30', 'mes', 'todo'];
 export var MONEDAS = ['cr', 'L'];
@@ -182,24 +184,26 @@ export function dormido(compras, ahora) {
 
 // ── El ciclo de tus furnis (decision 5A) ──
 // Por revisar → En mano → Publicado → Vendido (del periodo). Cada etapa lleva a su seccion.
-export function ciclo(compras, real, ahora) {
+export function ciclo(compras, real, ahora, sniper) {
   var c = capital(compras);
   var pub = deEstado(compras, 'publicado');
-  var hoy = caducanHoy(pub, ahora);
+  var hoy = caducanHoy(pub, ahora, sniper);
   return [
     { clave: 'revisar', unidades: c.revisar.unidades, lotes: c.revisar.lotes, dinero: c.revisar.costo, destino: { vista: 'inventario', filtro: 'comprado' } },
     { clave: 'mano', unidades: c.mano.unidades, lotes: c.mano.lotes, dinero: c.mano.costo, dormidos: dormido(compras, ahora).lotes.length, destino: { vista: 'inventario', filtro: 'comprado' } },
-    { clave: 'publicado', unidades: c.publicado.unidades, lotes: c.publicado.lotes, dinero: c.publicado.costo, caducadas: unidadesCaducadasSniper(pub, ahora), caducanHoy: hoy.ofertas, destino: { vista: 'mercadillo' } },
+    { clave: 'publicado', unidades: c.publicado.unidades, lotes: c.publicado.lotes, dinero: c.publicado.costo, caducadas: unidadesCaducadasSniper(pub, ahora, sniper), caducanHoy: hoy.ofertas, destino: { vista: 'mercadillo' } },
     { clave: 'vendido', unidades: real ? real.unidades : 0, ventas: real ? real.ventas : 0, dinero: real ? real.entro : 0, destino: { vista: 'historial' } },
   ];
 }
 
-function unidadesCaducadasSniper(pub, ahora) {
-  return sumar(pub.filter(function (l) { return delSniper(l) && caducada(l, ahora); }), function (l) { return num(l.cantidad); });
+// Lo del Sniper que se sigue: nunca lo de un keko manual (v2.1.0).
+function seSigue(l, sniper) { return delSniper(l) && sigueCaducidad(l, sniper); }
+function unidadesCaducadasSniper(pub, ahora, sniper) {
+  return sumar(pub.filter(function (l) { return seSigue(l, sniper) && caducada(l, ahora); }), function (l) { return num(l.cantidad); });
 }
 // Las ofertas del Sniper que caducan en menos de un dia, la mas proxima primero.
-function caducanHoy(pub, ahora) {
-  var xs = pub.filter(function (l) { if (!delSniper(l)) return false; var r = restante(l, ahora); return r !== null && r > 0 && r < DIA_MS; })
+function caducanHoy(pub, ahora, sniper) {
+  var xs = pub.filter(function (l) { if (!seSigue(l, sniper)) return false; var r = restante(l, ahora); return r !== null && r > 0 && r < DIA_MS; })
     .map(function (l) { return { lote: l, ms: restante(l, ahora) }; })
     .sort(function (a, b) { return a.ms - b.ms; });
   return { ofertas: xs.length, unidades: sumar(xs, function (x) { return num(x.lote.cantidad); }), proxima: xs[0] || null };
@@ -234,7 +238,8 @@ export function perdidas(compras) {
 
 // ── Necesita tu atencion (decision 6A): una sola bandeja, por prioridad ──
 // fuentes: { compras, porAsignar (/api/ventas-por-asignar), auditoria (/api/auditoria/resumen),
-// fantasmas (/api/fantasmas) }. Cada aviso: { tipo, tono, titulo, detalle, dinero?, destino }.
+// fantasmas (/api/fantasmas), sniper (clavesSniper: lo caducado de un keko manual no avisa) }.
+// Cada aviso: { tipo, tono, titulo, detalle, dinero?, destino }.
 // La vista agrega el dinero (en las dos monedas) al detalle.
 var PL = function (n, uno, varios) { return n === 1 ? uno : varios; };
 export function atencion(fuentes, keko, ahora) {
@@ -283,14 +288,14 @@ export function atencion(fuentes, keko, ahora) {
   }
 
   var pub = compras.filter(function (l) { return l.estado === 'publicado'; });
-  var cad = unidadesCaducadasSniper(pub, ahora);
+  var cad = unidadesCaducadasSniper(pub, ahora, f.sniper);
   if (cad) {
     avisos.push({ tipo: 'caducadas', tono: 'ambar', n: cad,
       titulo: cad + PL(cad, ' und caducada', ' und caducadas'), detalle: 'Vuelven solas a Comprado con la próxima foto del Sniper',
       destino: Object.assign({ vista: 'inventario', filtro: 'publicado' }, conKeko) });
   }
 
-  var hoy = caducanHoy(pub, ahora);
+  var hoy = caducanHoy(pub, ahora, f.sniper);
   if (hoy.ofertas) {
     avisos.push({ tipo: 'caducan_hoy', tono: 'ambar', n: hoy.ofertas,
       titulo: hoy.ofertas + PL(hoy.ofertas, ' oferta caduca hoy', ' ofertas caducan hoy'),
@@ -372,9 +377,9 @@ export function tablero(datos, pref, ahora) {
     porCobrar: porCobrar(compras),
     realizado: real,
     variacion: variacion(real, real.anterior),
-    ciclo: ciclo(compras, real, ahora),
+    ciclo: ciclo(compras, real, ahora, d.sniper || null),
     serie: serieRendimiento(d.filas, p.periodo, p.keko, ahora),
-    atencion: atencion({ compras: d.compras, porAsignar: d.porAsignar, auditoria: d.auditoria, fantasmas: d.fantasmas }, p.keko, ahora),
+    atencion: atencion({ compras: d.compras, porAsignar: d.porAsignar, auditoria: d.auditoria, fantasmas: d.fantasmas, sniper: d.sniper || null }, p.keko, ahora),
     porKeko: porKeko(d.compras, d.filas, d.kekos, d.auditoria, p.periodo, ahora),
     destacados: { cobrar: masPorCobrar(compras), vendidos: masVendidos(real.filas), dormido: dormido(compras, ahora) },
     pie: pieDatos(compras),

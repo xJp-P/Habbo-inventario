@@ -846,6 +846,62 @@ function crearServicioNegocio({ conexion, furnidata }) {
     }
   }
 
+  // ── El precio de lo publicado en un keko manual (v2.1.0, migracion 20261018000000) ──
+  // En un keko manual los precios los llevas tu: cambiar_precio_lista cambia el de lo publicado
+  // de un furni (las unidades a un precio y moneda) o el de un solo lote, de lo publicado hace
+  // mas tiempo a lo mas nuevo, y divide el ultimo lote si son menos unidades. En un keko con
+  // Sniper la base se niega (409): ese precio lo controla el Sniper desde Habbo. El precio
+  // actual viaja con la peticion: si mientras tanto cambio, la base avisa y no toca otro.
+  const MIGRACION_PRECIO = 'Para cambiar el precio de lo publicado instala la migración 20261018000000_precio_kekos_manuales.sql en tu Supabase (aviso ámbar de arriba).';
+  const SIN_KEKO_PRECIO = 'Lo que está sin keko no cambia de precio aquí: el precio solo se cambia en un keko manual.';
+
+  async function rpcPrecio(args) {
+    try {
+      return await datos(db().rpc('cambiar_precio_lista', args));
+    } catch (e) {
+      if (faltaMigracion(e)) throw new ClientError(MIGRACION_PRECIO, 428);
+      throw e;
+    }
+  }
+  function argsPrecio(entrada) {
+    const vacia = entrada.cantidad === undefined || entrada.cantidad === null || entrada.cantidad === '';
+    return {
+      p_precio_nuevo: numeroValido(entrada.precio, { campo: 'El precio de lista nuevo', minimo: 1, entero: true }),
+      p_cantidad: vacia ? null : numeroValido(entrada.cantidad, { campo: 'La cantidad', minimo: 1, entero: true }),
+    };
+  }
+
+  // Desde el Mercadillo o la fila de un furni: las unidades de ese furni en ese keko que estan
+  // a precio_lista + moneda_lista (por defecto, creditos).
+  async function cambiarPrecioFurni(id, entrada = {}) {
+    const keko = nombreKeko(entrada.keko);
+    if (!keko) throw new ClientError(entrada.sin_keko === true ? SIN_KEKO_PRECIO : 'Elige el keko: el precio solo se cambia en un keko manual.');
+    return rpcPrecio({
+      p_furni_id: numeroValido(id, { campo: 'El furni', minimo: 1, entero: true }),
+      p_keko: keko,
+      p_precio_lista: numeroValido(entrada.precio_lista, { campo: 'El precio de lista actual' }),
+      p_moneda_lista: monedaDesdeTexto(entrada.moneda_lista),
+      ...argsPrecio(entrada),
+    });
+  }
+
+  // Desde un lote (Inventario › Publicado): solo ese lote, o una parte (se divide). Si llega el
+  // precio que viste (precio_lista + moneda_lista), la base comprueba que sigue siendo ese.
+  async function cambiarPrecioLote(id, entrada = {}) {
+    const l = await compraPorId(id);
+    if (l.estado !== 'publicado') throw new ClientError('Ese lote no está publicado: solo cambia de precio lo que está en el mercadillo.', 409);
+    if (!l.keko) throw new ClientError(SIN_KEKO_PRECIO, 409);
+    const conPrecio = entrada.precio_lista !== undefined && entrada.precio_lista !== null && entrada.precio_lista !== '';
+    return rpcPrecio({
+      p_furni_id: l.furni_id,
+      p_keko: l.keko,
+      p_precio_lista: conPrecio ? numeroValido(entrada.precio_lista, { campo: 'El precio de lista actual' }) : Number(l.precio_lista),
+      p_moneda_lista: conPrecio ? monedaDesdeTexto(entrada.moneda_lista) : l.moneda_lista,
+      p_lote_id: Number(l.id),
+      ...argsPrecio(entrada),
+    });
+  }
+
   // Los furnis fantasma de antes de la 1.10.0 (v1.10.1, core/fantasmas.js): SOLO LECTURA. Lo que
   // limpia es el SQL de scripts/limpiar-fantasmas (con la misma regla), nunca la app. Sin la
   // migracion 21 los scripts no corren: `migracion21` lo dice para que el aviso pida instalarla.
@@ -921,7 +977,7 @@ function crearServicioNegocio({ conexion, furnidata }) {
     resolverNombre, sincronizarConCatalogo,
     auditoria, resumenAuditoria, moverAKeko, darDeBaja, excluirDeAuditoria, entradaAuditoria,
     ventasPorAsignar, aplicarVentaPorAsignar, descartarVentaPorAsignar, detalleVentas,
-    devolverDelMercadillo, detalleRegresos, fantasmas,
+    devolverDelMercadillo, detalleRegresos, fantasmas, cambiarPrecioFurni, cambiarPrecioLote,
   };
 }
 

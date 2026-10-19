@@ -92,3 +92,22 @@ export function textoAmbito(ambito) {
 export function esDelKeko(lote, nombre) {
   return claveKeko(lote.keko) === claveKeko(nombre);
 }
+
+// Kekos manuales (v2.1.0): un keko es de un Sniper si listar_kekos lo trae con origen
+// 'sniper' (un token lo aprendio o llego su inventario); cualquier otro keko con nombre es
+// manual, tambien el que la lista no conoce (como es_keko_manual en la base, migracion
+// 20261018000000). En un keko manual el precio de lo publicado se cambia a mano y la app no
+// sigue la caducidad de sus ofertas. `clavesSniper(kekos)` recibe la lista de /api/kekos
+// (`kekos.kekos`); sin la lista (null: aun no llega o sin la migracion 12) devuelve null y
+// entonces nada cuenta como manual: todo sigue como antes.
+export function clavesSniper(kekos) {
+  if (!Array.isArray(kekos)) return null;
+  var s = {};
+  kekos.forEach(function (k) { if (k && k.origen === 'sniper') s[claveKeko(k.nombre)] = true; });
+  return s;
+}
+export function enKekoManual(lote, sniper) {
+  if (!sniper || !lote) return false;
+  var c = claveKeko(lote.keko);
+  return c !== '' && !sniper[c];
+}

@@ -62,6 +62,8 @@ module.exports = function crearRutasApi({ conexion, negocio, furnidata, eventos,
   r.post('/api/furnis/:id/vender', async (req, res) => res.json(await negocio.venderFurni(id(req), req.body || {})));
   r.post('/api/furnis/:id/vender-en-mano', async (req, res) => res.json(await negocio.venderEnMano(id(req), req.body || {})));
   r.post('/api/furnis/:id/retirar', async (req, res) => res.json(await negocio.retirarFurni(id(req), req.body || {})));
+  // El precio de lo publicado en un keko manual (v2.1.0, migracion 20261018000000).
+  r.post('/api/furnis/:id/precio', async (req, res) => res.json(await negocio.cambiarPrecioFurni(id(req), req.body || {})));
 
   // ── Auditoria del inventario de Habbo (por keko) ─────────────────────────
   r.get('/api/auditoria', async (req, res) => res.json(await negocio.auditoria(req.query.keko)));
@@ -88,6 +90,7 @@ module.exports = function crearRutasApi({ conexion, negocio, furnidata, eventos,
   r.put('/api/compras/:id/ltd', async (req, res) => res.json(await negocio.asignarLtd(id(req), (req.body || {}).numero_ltd)));
   r.post('/api/compras/:id/publicar', async (req, res) => res.json(await negocio.publicarLote(id(req), req.body || {})));
   r.post('/api/compras/:id/retirar', async (req, res) => res.json(await negocio.retirarLote(id(req))));
+  r.post('/api/compras/:id/precio', async (req, res) => res.json(await negocio.cambiarPrecioLote(id(req), req.body || {})));
 
   // ── Lotes huerfanos (llegados del Sniper) ────────────────────────────────
   r.get('/api/pendientes', async (_req, res) => res.json(await negocio.pendientesPorFurni()));
