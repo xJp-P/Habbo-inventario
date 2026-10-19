@@ -13,6 +13,13 @@
 //     entrada de la ultima, separadas por una linea que empieza con «—».
 
 export const CHANGELOGS = {
+  '2.1.0': [
+    'En tus kekos manuales (los que no tienen Sniper) ya puedes cambiar el precio de lo que tienes publicado: haz clic en el precio, con el lápiz, en el Mercadillo o en Inventario › Publicado.',
+    'Si tienes varias unidades, eliges cuántas cambias. Antes de guardar ves cómo cambian la comisión, lo que te entraría y tu ganancia, en créditos y en lingos, y te avisa si el precio nuevo no cubre lo que costó.',
+    'En los kekos con Sniper el precio no se toca desde la app: lo sigue llevando el Sniper desde Habbo.',
+    'El Mercadillo ordena sus columnas como una cuenta: cuántas tienes, lo que te costaron, a cuánto las vendes y lo que ganas.',
+    'Tus kekos manuales ya no muestran la caducidad de sus ofertas ni te avisan de ella. En los kekos con Sniper todo sigue igual. Recuerda que en Habbo esas ofertas caducan igual a los 7 días.',
+  ],
   '2.0.0': [
     '¡Llega la 2.0.0 con un Resumen totalmente nuevo! Es tu centro de mando: arriba eliges el keko, el período (7 días, 30 días, este mes o todo) y la moneda que quieres ver en grande. La app lo recuerda.',
     'Todo el dinero se ve en créditos y en lingos a la vez. Y el Lingo ahora se escribe siempre «L», sin íconos, en toda la app.',

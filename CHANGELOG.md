@@ -8,6 +8,49 @@ Cada versión indica en **Migraciones de Supabase** si hace falta ejecutar un ar
 nuevo de `supabase/migrations/`. Las apps instaladas se actualizan solas, así que esa
 migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
+## [2.1.0] - 2026-10-19
+
+### Añadido
+
+- **Cambiar el precio de lo publicado en un keko manual.** En un keko que no es de ningún
+  Sniper (como una bodega o tu cuenta principal), el precio de lista lleva un lápiz en vez del
+  candado: un clic en el precio, en el Mercadillo o en Inventario › Publicado (en la fila del
+  furni y en cada lote), o «Cambiar precio» en el detalle de la fila, abre la ventana
+  **«Cambiar el precio de lista»**:
+  - si la fila tiene varios precios, eliges cuál y cuántas unidades (por defecto, todas);
+  - el precio nuevo va en créditos (el Mercadillo de Habbo vende en créditos), o con
+    «Ingresar precio neto» escribes lo que quieres que te entre y la app calcula el de lista;
+  - debajo del precio, su equivalente en L y lo que te entra tras la comisión; después, el
+    antes → ahora del precio, la comisión, lo que te entraría y la ganancia esperada, en cr y
+    en L, al instante;
+  - si es una parte de un lote, el lote se divide: se queda con el resto a su precio y la
+    parte va a un lote nuevo. Van primero las publicadas hace más tiempo y la fecha de
+    publicación no cambia (el orden en que se venden sigue igual);
+  - un aviso en rojo si el precio nuevo no cubre lo que costó, con el mínimo para no perder;
+  - un precio en lingos que venía del Excel pasa a créditos.
+- En un keko con Sniper el precio **no** se cambia (tampoco lo que publicaste tú ahí): lo
+  controla el Sniper desde Habbo. El candado lo explica al pasar el ratón.
+
+### Cambiado
+
+- **El Mercadillo, en orden contable**: Publicadas · Costo prom. · Precio de lista · Ganancia
+  esp. · Caducidad · Publicado por.
+- **Los kekos manuales no tienen caducidad.** La app no sigue sus ofertas: en su tarjeta del
+  Mercadillo no hay columna «Caducidad» (su espacio lo toma «Publicado por», así los cuatro
+  números quedan alineados con los de los kekos con Sniper), en Inventario › Publicado no hay
+  «Caducada» ni «caduca en» (solo cuándo se publicó) y el Resumen no avisa de sus ofertas
+  vencidas. En los kekos con Sniper y en «Sin keko», las 168 horas siguen igual. Ojo: en Habbo
+  sus ofertas caducan igual a los 7 días; cuando una vuelva, retírala tú.
+- «Retirar» aparece en el Mercadillo siempre que se pueda retirar (antes, un lote muy viejo
+  sin «publicado por» de un keko manual se quedaba sin el botón).
+
+### Migraciones de Supabase
+
+- `20261018000000_precio_kekos_manuales.sql` (requiere la `20261017000000`). Hay que correrla
+  **antes de publicar** el Release. Sin ella, todo lo demás funciona (el orden nuevo y los
+  kekos manuales sin caducidad), pero cambiar un precio avisa que falta esta migración. No
+  cambia ninguna tabla ni función anterior: solo agrega dos funciones.
+
 ## [2.0.0] - 2026-10-09
 
 Un hito: el Resumen se rehízo de cero. No rompe nada ni cambia la base de datos. Desde esta
