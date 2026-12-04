@@ -40,6 +40,27 @@ async function rechaza(promesa, patron) {
   await assert.rejects(promesa, (e) => { assert.match(e.message, patron); return true; });
 }
 
+// Un «publicar» con la fecha de hace mas de 168 h simula una oferta publicada ENTONCES. Desde la
+// migracion 23 la base ignora uno atrasado si despues de caducar su oferta llego una foto de ese
+// keko, y las pruebas mandan la foto primero (asi el token aprende su keko). Mientras se envia,
+// las fotos pasan a una hora anterior a esa publicacion, como si el evento llegara en su momento,
+// y despues recuperan la suya exacta.
+async function enSuMomento(pg, eventos, enviar) {
+  const fechas = (eventos || []).filter((e) => e && e.tipo_evento === 'publicar' && typeof e.fecha === 'number'
+    && e.fecha <= Date.now() - 167 * 3600000).map((e) => e.fecha);
+  if (!fechas.length) return enviar();
+  const fotos = (await pg.query('select propietario, keko, recibido_en::text as hora from public.inventario_habbo')).rows;
+  await pg.query('update public.inventario_habbo set recibido_en = least(recibido_en, $1::timestamptz)',
+    [new Date(Math.min(...fechas) - 60000).toISOString()]);
+  try {
+    return await enviar();
+  } finally {
+    for (const f of fotos) {
+      await pg.query('update public.inventario_habbo set recibido_en = $3::timestamptz where propietario = $1 and keko = $2', [f.propietario, f.keko, f.hora]);
+    }
+  }
+}
+
 // Peticion HTTP cruda (permite forzar Host, Origin y Content-Type para las pruebas).
 function pedir(puerto, metodo, ruta, { cuerpo, crudo, tipo, host, origin } = {}) {
   return new Promise((resolve, reject) => {
@@ -1772,7 +1793,7 @@ async function main() {
     await pk.cerrar();
 
     // Sin la migracion 18: si el furni solo esta en ese keko, se hace igual; si hay lotes de otro, 428.
-    const pk17 = await crearClienteLocal({ omitir: ['20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const pk17 = await crearClienteLocal({ omitir: ['20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await pk17.crearUsuario('pk17@prueba.local', 'clave-pk17');
     await pk17.auth.signInWithPassword({ email: 'pk17@prueba.local', password: 'clave-pk17' });
     const conex17 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: pk17 });
@@ -2057,7 +2078,7 @@ async function main() {
     assert.ok((await vs.from('ventas_por_asignar').select('id').eq('keko', 'Ux_Data')).data.length > 0, 'las de otros kekos se quedan');
     await vs.cerrar();
     // Sobre una base con la 18: la venta se rechaza (sin registrarse); con la migracion (dos veces) ya entra.
-    const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await v18.crearUsuario('v18@prueba.local', 'clave-v18');
     await v18.auth.signInWithPassword({ email: 'v18@prueba.local', password: 'clave-v18' });
     const conex18 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: v18 });
@@ -2126,7 +2147,7 @@ async function main() {
     assert.deepEqual([(await negHm.actualizarCompra(vendHoy.id, { fecha_venta: '2026-09-30' })).vendido_en, (await loteHm(vendHoy.id)).vendido_por], [null, 'manual']);
     // Sin la migracion 20 (una base con la 19): se reintenta sin la hora y nunca se pierde el keko.
     await hm.cerrar();
-    const h19 = await crearClienteLocal({ omitir: ['20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const h19 = await crearClienteLocal({ omitir: ['20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await h19.crearUsuario('h19@prueba.local', 'clave-h19');
     await h19.auth.signInWithPassword({ email: 'h19@prueba.local', password: 'clave-h19' });
     const conexH19 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: h19 });
@@ -2240,7 +2261,7 @@ async function main() {
     const negTb = crearServicioNegocio({ conexion: conexTb, furnidata });
     const tkTb = await negTb.crearToken('VPS Tablero');
     assert.equal((await tb.comoAnon().rpc('auditar_inventario', { token_sniper: tkTb.token, keko: 'Ux_Data', hotel: 'es', inventario: [] })).error, null);
-    const evTb = async (eventos) => (await tb.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: tkTb.token, eventos })).data;
+    const evTb = (eventos) => enSuMomento(tb.pg, eventos, async () => (await tb.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: tkTb.token, eventos })).data);
     // El Sniper en Ux_Data: compra 4 a 115; publica 2 a 128 hace 8 dias (caducadas) y 1 hace una hora;
     // vende 1 (la mas antigua). Queda 1 por revisar, 1 caducada y 1 vigente.
     assert.equal((await evTb([compraVs('tb_c1', S1, 4, 115), publicarVs('tb_p1', S1, 2, 128, Date.now() - 8 * 24 * H), publicarVs('tb_p2', S1, 1, 128, Date.now() - H)])).procesados, 3);
@@ -2315,7 +2336,7 @@ async function main() {
       assert.equal(r.error, null);
       return r.data;
     };
-    const evRm = async (eventos, token = tkRm.token) => (await anonRm.rpc('registrar_eventos_sniper', { token_sniper: token, eventos })).data;
+    const evRm = (eventos, token = tkRm.token) => enSuMomento(rm.pg, eventos, async () => (await anonRm.rpc('registrar_eventos_sniper', { token_sniper: token, eventos })).data);
     const lotesRm = async (sprite) => (await rm.pg.query('select c.id, c.estado, c.cantidad, c.keko, c.numero_ltd, c.publicado_por from public.compras c '
       + 'join public.furnis f on f.id = c.furni_id where f.sprite_id = $1 order by c.id', [sprite])).rows;
     const loteDe = async (sprite, id) => (await lotesRm(sprite)).find((l) => l.id === id);
@@ -2491,7 +2512,7 @@ async function main() {
 
     // Sin la migracion 21 (una base con la 20): la foto entra como siempre, sin regresos. Con la
     // migracion (dos veces), la misma foto devuelve lo caducado.
-    const r20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const r20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await r20.crearUsuario('r20@prueba.local', 'clave-r20');
     await r20.auth.signInWithPassword({ email: 'r20@prueba.local', password: 'clave-r20' });
     const conexR20 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: r20 });
@@ -2678,7 +2699,7 @@ async function main() {
     ok('el precio de lo publicado en un keko manual (migracion 22): las unidades a un precio y moneda o un solo lote, de lo publicado hace mas tiempo a lo mas nuevo (el plan de la ventana es el de la base); una parte divide el lote y la nueva conserva keko, fecha de publicacion, quien lo publico y costo; la fecha no cambia y la ganancia se recalcula; en un keko con Sniper o sin keko, nunca; avisa si el precio cambio mientras tanto; lingos a creditos; un LTD conserva su numero; ni anon ni otro usuario');
 
     // Sin la migracion 22 (una base con la 21): la app pide la migracion; con ella (dos veces), cambia.
-    const p21 = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql'] });
+    const p21 = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await p21.crearUsuario('p21@prueba.local', 'clave-p21');
     await p21.auth.signInWithPassword({ email: 'p21@prueba.local', password: 'clave-p21' });
     const conexP21 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p21 });
@@ -2697,13 +2718,256 @@ async function main() {
     const mig22 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261018000000_precio_kekos_manuales.sql'), 'utf8');
     await p21.pg.exec(mig22);
     await p21.pg.exec(mig22);
-    assert.equal((await crearServicioInstalacion().comprobar(p21.comoAnon())).completa, true);
+    assert.equal((await crearServicioInstalacion().comprobar(p21.comoAnon())).siguiente, '20261019000000_publicar_lo_caducado.sql', 'el asistente ya ve la 22');
     assert.equal((await negP21.cambiarPrecioLote(c21.id, { precio: 160 })).cantidad, 1, 'con la migracion, cambia');
     await p21.cerrar();
-    const p20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const p20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await assert.rejects(p20.pg.exec(mig22), /Falta ejecutar antes 20261017000000_regreso_mercadillo\.sql/, 'sin la 21 no entra');
     await p20.cerrar();
     ok('el precio en un keko manual sin la migracion 22 (base con la 21): la app pide la 22 y el asistente la ve; la migracion entra dos veces y despues cambia; sin la 21 no entra');
+
+    // ── Publicar sin carrera con la foto del inventario (migracion 20261019000000, v2.1.1) ──
+    // Reporte del Sniper (Fase 27.86, 04-12-2026), con los datos reales: el Sofa (4363) de -JDark
+    // caduco el 26-11 y el Sniper lo republico 23 s despues, antes de la foto, y la base lo rechazaba;
+    // el Reloj (12800) de Claudio4.8 volvio sin que el Sniper lo viera, se republico y se vendio; y
+    // el 04-12 entro el reintento del evento del 26-11 sobre un sofa que estaba en la mano.
+    const pc = await crearClienteLocal();
+    await pc.crearUsuario('pc@prueba.local', 'clave-pc');
+    await pc.auth.signInWithPassword({ email: 'pc@prueba.local', password: 'clave-pc' });
+    const conexPc = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: pc });
+    await conexPc.iniciar();
+    const negPc = crearServicioNegocio({ conexion: conexPc, furnidata });
+    const anonPc = pc.comoAnon();
+    const tkK2 = await negPc.crearToken('Sniper-k2');
+    const tkK3 = await negPc.crearToken('Sniper-k3');
+    const tkSinFotoPc = await negPc.crearToken('Sniper sin foto');
+    const fotoPc = async (keko, inventario, token) => {
+      const r = await anonPc.rpc('auditar_inventario', { token_sniper: token, keko, hotel: 'es', inventario });
+      assert.equal(r.error, null);
+      return r.data;
+    };
+    const evPc = async (eventos, token = tkK2.token) => {
+      const r = await anonPc.rpc('registrar_eventos_sniper', { token_sniper: token, eventos });
+      assert.equal(r.error, null);
+      return r.data;
+    };
+    const sqlPc = async (q, p = []) => (await pc.pg.query(q, p)).rows;
+    const lotesPc = (sprite) => sqlPc('select c.id, c.estado, c.cantidad, c.keko, c.numero_ltd, c.publicado_por, c.publicado_en, c.precio_lista, c.moneda_lista, '
+      + 'c.origen_id, c.precio_compra, c.notas from public.compras c join public.furnis f on f.id = c.furni_id where f.sprite_id = $1 order by c.id', [sprite]);
+    const isoPc = (ms) => new Date(ms).toISOString();
+    const msPc = (x) => (x === null ? null : new Date(x).getTime());
+    const fecharPc = (id, ms) => sqlPc('update public.compras set publicado_en = $2 where id = $1', [id, isoPc(ms)]);
+    const ahoraPc = Date.now();
+    const H168Pc = 168 * H;
+    const DIA_PC = 24 * H;
+    // Comprado por el Sniper y publicado en su keko, con la fecha de publicacion que pide la prueba.
+    const publicadoPc = async (id, sprite, cantidad, lista, fecha, token = tkK2.token, extra = {}) => {
+      const c = await evPc([compraVs(id + '_c', sprite, cantidad, 409, extra)], token);
+      const p = await evPc([publicarVs(id + '_p', sprite, cantidad, lista, ahoraPc - 120000)], token);
+      for (const l of p.eventos[0].lotes) await fecharPc(l.lote_id, fecha);
+      return { furni: c.eventos[0].furni_id, lotes: p.eventos[0].lotes.map((l) => l.lote_id) };
+    };
+    await fotoPc('-JDark', [], tkK2.token);
+    await fotoPc('Claudio4.8', [], tkK3.token);
+
+    // 1) El Sofa: la oferta del 19-11 caduco y el Sniper lo republico 23 s despues, antes de la foto. Llegando
+    //    en su momento (enSuMomento: las fotos de entonces eran anteriores), reutiliza el lote de la oferta caducada.
+    const P1Pc = ahoraPc - 16 * DIA_PC;
+    const R1Pc = P1Pc + H168Pc + 23000;
+    const sofa = await publicadoPc('pc_sofa', 4363, 1, 457, P1Pc);
+    const pubSofa = publicarVs('pub_1795665562_4363_92bef910', 4363, 1, 424, R1Pc);
+    let rPc = await enSuMomento(pc.pg, [pubSofa], () => evPc([pubSofa]));
+    assert.deepEqual([rPc.procesados, rPc.errores], [1, []], 'ya no se rechaza');
+    const reSofa = rPc.eventos[0];
+    assert.deepEqual([reSofa.cantidad, reSofa.faltante, reSofa.lotes.length, reSofa.reciclados.length, reSofa.ignorada], [1, 0, 1, 1, undefined]);
+    assert.deepEqual([reSofa.reciclados[0].lote_id, reSofa.reciclados[0].dividido, reSofa.reciclados[0].reciclado, reSofa.reciclados[0].precio_anterior,
+      reSofa.reciclados[0].moneda_anterior, msPc(reSofa.reciclados[0].publicado_en_anterior), reSofa.reciclados[0].publicado_por_anterior],
+    [sofa.lotes[0], false, true, 457, 'creditos', P1Pc, 'sniper'], 'reutiliza el lote de la oferta caducada y dice lo que tenia');
+    assert.deepEqual((await lotesPc(4363)).map((l) => [l.id, l.estado, l.cantidad, l.keko, l.precio_lista, msPc(l.publicado_en), l.publicado_por]),
+      [[sofa.lotes[0], 'publicado', 1, '-JDark', 424, R1Pc, 'sniper']], 'el mismo lote, con la hora de Habbo y el precio de la oferta nueva; no nace otro');
+    // 03-12: esa oferta caduco y la foto de 41 s despues lo devuelve a Comprado.
+    let fPc = await fotoPc('-JDark', [{ sprite_id: 4363, cantidad: 1 }], tkK2.token);
+    assert.deepEqual([fPc.regresos.length, fPc.regresos[0].lotes[0].precio_lista, (await lotesPc(4363))[0].estado], [1, 424, 'comprado']);
+    // 04-12: el reintento del evento del 26-11 (en la realidad lo habian rechazado y el Sniper lo guardo). Su oferta ya
+    // caduco y despues llego una foto de -JDark: no se toca nada y sale de la cola sin error.
+    rPc = await evPc([{ ...pubSofa, id_externo: 'pub_1795665562_4363_reintento' }]);
+    const igSofa = rPc.eventos[0];
+    assert.deepEqual([rPc.procesados, rPc.errores, igSofa.ignorada, igSofa.causa, igSofa.cantidad, igSofa.lotes, igSofa.reciclados, igSofa.ventas_asignadas],
+      [1, [], true, 'caducada', 0, [], [], 0]);
+    assert.match(igSofa.motivo, /caduco el .* y despues llego el inventario de -JDark/);
+    assert.deepEqual((await lotesPc(4363)).map((l) => [l.id, l.estado, l.cantidad, l.publicado_en]), [[sofa.lotes[0], 'comprado', 1, null]], 'el sofa sigue en la mano');
+    assert.equal((await sqlPc("select resultado from public.eventos_sniper where id_externo = 'pub_1795665562_4363_reintento'"))[0].resultado.ignorada, true,
+      'queda en la bitacora como ignorada');
+
+    // 2) El Reloj: la oferta del 24-11 caduco el 01-12 y volvio sin que el Sniper lo viera (ninguna foto lo trajo);
+    //    se republico a 11 cr y se vendio 38 min despues. Su reintento ya no tiene nada que publicar.
+    const R2Pc = ahoraPc - 3 * DIA_PC - 40 * 60000;
+    const relojPc = await publicadoPc('pc_reloj', 12800, 1, 103, ahoraPc - 10.5 * DIA_PC, tkK3.token);
+    rPc = await evPc([publicarVs('pub_1795504731_12800_rep', 12800, 1, 11, R2Pc)], tkK3.token);
+    assert.deepEqual([rPc.errores, rPc.eventos[0].reciclados.map((x) => [x.lote_id, x.precio_anterior])], [[], [[relojPc.lotes[0], 103]]]);
+    rPc = await evPc([ventaVs('ven_179576858', 12800, 11, ahoraPc - 3 * DIA_PC - 2 * 60000, { keko: 'Claudio4.8' })], tkK3.token);
+    assert.deepEqual([rPc.eventos[0].por_asignar, rPc.eventos[0].lote_id, rPc.eventos[0].mismo_precio, rPc.eventos[0].neto], [false, relojPc.lotes[0], true, 10],
+      'la venta casa con el lote reutilizado, al mismo precio');
+    rPc = await evPc([publicarVs('pub_1795504731_12800_reintento', 12800, 1, 11, R2Pc)], tkK3.token);
+    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 12800 para publicar en el keko Claudio4.8 ni sin keko.'],
+      'vendido: su oferta aun no caduca, asi que es un rechazo');
+
+    // 3) Nunca de otro keko: ni lo que Claudio4.8 tiene en la mano ni lo que tiene caducado. Lo sin keko si, y pasa
+    //    al keko del Sniper.
+    const SPc3 = 996003;
+    const furni3 = (await evPc([compraVs('pc_c3', SPc3, 2, 50)], tkK3.token)).eventos[0].furni_id;
+    rPc = await evPc([publicarVs('pc_p3', SPc3, 1, 80, ahoraPc - 60000)]);
+    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996003 para publicar en el keko -JDark ni sin keko. '
+      + 'La app tiene en la mano en otros kekos: 2 en Claudio4.8 (si se movió, resuélvelo en la Auditoría).']);
+    assert.deepEqual((await lotesPc(SPc3)).map((l) => [l.estado, l.cantidad, l.keko]), [['comprado', 2, 'Claudio4.8']]);
+    const sk3 = await negPc.crearCompra({ furni_id: furni3, cantidad: 1, precio_compra: 40 });
+    rPc = await evPc([publicarVs('pc_p3b', SPc3, 1, 80, ahoraPc - 60000)]);
+    assert.deepEqual([rPc.errores, rPc.eventos[0].lotes.map((l) => l.lote_id), (await lotesPc(SPc3)).find((l) => l.id === sk3.id).keko], [[], [sk3.id], '-JDark']);
+    const SPc3b = 996013;
+    await publicadoPc('pc_3b', SPc3b, 1, 50, ahoraPc - 9 * DIA_PC, tkK3.token);
+    rPc = await evPc([publicarVs('pc_p3c', SPc3b, 1, 55, ahoraPc - 60000)]);
+    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996013 para publicar en el keko -JDark ni sin keko.'],
+      'lo caducado de otro keko tampoco');
+
+    // 4) El orden: lo de su keko en la mano, despues lo caducado de su keko y despues lo sin keko. El keko no
+    //    distingue mayusculas.
+    const SPc4 = 996004;
+    const cad4 = await publicadoPc('pc_4', SPc4, 1, 90, ahoraPc - 9 * DIA_PC);
+    const sk4 = await negPc.crearCompra({ furni_id: cad4.furni, cantidad: 1, precio_compra: 40 });
+    await evPc([compraVs('pc_c4b', SPc4, 1, 45)]);
+    const mano4 = (await lotesPc(SPc4)).find((l) => l.estado === 'comprado' && l.keko === '-JDark').id;
+    await sqlPc("update public.compras set keko = '-jdark' where id = $1", [mano4]);
+    rPc = await evPc([publicarVs('pc_p4', SPc4, 3, 95, ahoraPc - 60000)]);
+    assert.deepEqual(rPc.eventos[0].lotes.map((l) => [l.lote_id, l.reciclado === true]), [[mano4, false], [cad4.lotes[0], true], [sk4.id, false]]);
+    assert.deepEqual((await lotesPc(SPc4)).map((l) => [l.estado, l.keko, l.precio_lista]),
+      [['publicado', '-JDark', 95], ['publicado', '-JDark', 95], ['publicado', '-JDark', 95]]);
+
+    // 5) Una parte divide el lote: la parte es la oferta nueva (con su costo y sus notas) y el resto sigue con la
+    //    vieja (la foto lo devolvera). Si faltan unidades, publica las que hay y dice cuantas faltan (como antes).
+    const SPc5 = 996005;
+    const P5Pc = ahoraPc - 8 * DIA_PC;
+    const cad5 = await publicadoPc('pc_5', SPc5, 3, 70, P5Pc);
+    await sqlPc("update public.compras set notas = 'nota del lote' where id = $1", [cad5.lotes[0]]);
+    rPc = await evPc([publicarVs('pc_p5', SPc5, 2, 75, ahoraPc - 60000)]);
+    const parte5 = rPc.eventos[0].reciclados[0];
+    assert.deepEqual([parte5.dividido, parte5.origen_id, parte5.cantidad, parte5.precio_anterior], [true, cad5.lotes[0], 2, 70]);
+    const l5 = await lotesPc(SPc5);
+    const viejo5 = l5.find((l) => l.id === cad5.lotes[0]);
+    const nuevo5 = l5.find((l) => l.id === parte5.lote_id);
+    assert.deepEqual([viejo5.estado, viejo5.cantidad, viejo5.precio_lista, msPc(viejo5.publicado_en)], ['publicado', 1, 70, P5Pc]);
+    assert.deepEqual([nuevo5.estado, nuevo5.cantidad, nuevo5.precio_lista, msPc(nuevo5.publicado_en), nuevo5.keko, nuevo5.origen_id, nuevo5.precio_compra, nuevo5.notas, nuevo5.publicado_por],
+      ['publicado', 2, 75, ahoraPc - 60000, '-JDark', cad5.lotes[0], 409, 'nota del lote', 'sniper']);
+    rPc = await evPc([publicarVs('pc_p5b', SPc5, 2, 75, ahoraPc - 30000)]);
+    assert.deepEqual([rPc.errores, rPc.eventos[0].cantidad, rPc.eventos[0].faltante, rPc.eventos[0].reciclados.map((x) => [x.lote_id, x.dividido])],
+      [[], 1, 1, [[cad5.lotes[0], false]]], 'lo vigente (la oferta de hace un momento) no se toca');
+
+    // 6) Lo del Sniper antes que lo tuyo, lo mas antiguo antes y un LTD al final; lo vigente, nunca. Lo reutilizado
+    //    pasa a ser del Sniper, en creditos, y el LTD conserva su numero.
+    const SPc6 = 996006;
+    const a6 = await publicadoPc('pc_6a', SPc6, 1, 60, ahoraPc - 9 * DIA_PC);
+    const b6 = await publicadoPc('pc_6b', SPc6, 1, 60, ahoraPc - 12 * DIA_PC);
+    await sqlPc("update public.compras set precio_lista = 9, moneda_lista = 'lingos' where id = $1", [b6.lotes[0]]);
+    const ltd6 = await publicadoPc('pc_6l', SPc6, 1, 60, ahoraPc - 15 * DIA_PC, tkK2.token, { numero_ltd: 45 });
+    const man6 = await negPc.crearCompra({ furni_id: a6.furni, cantidad: 1, precio_compra: 30, keko: '-JDark' });
+    await negPc.publicarFurni(a6.furni, { cantidad: 1, precio_lista: 65, keko: '-JDark' });
+    assert.equal((await lotesPc(SPc6)).find((l) => l.id === man6.id).publicado_por, 'manual');
+    await fecharPc(man6.id, ahoraPc - 20 * DIA_PC);
+    await publicadoPc('pc_6v', SPc6, 1, 60, ahoraPc - 2 * DIA_PC);
+    const orden6 = [];
+    for (let i = 1; i <= 4; i++) {
+      const r = await evPc([publicarVs('pc_p6_' + i, SPc6, 1, 66, ahoraPc - 60000)]);
+      assert.deepEqual(r.errores, []);
+      orden6.push([r.eventos[0].reciclados[0].lote_id, r.eventos[0].reciclados[0].moneda_anterior]);
+    }
+    assert.deepEqual(orden6, [[b6.lotes[0], 'lingos'], [a6.lotes[0], 'creditos'], [man6.id, 'creditos'], [ltd6.lotes[0], 'creditos']]);
+    rPc = await evPc([publicarVs('pc_p6_5', SPc6, 1, 66, ahoraPc - 60000)]);
+    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996006 para publicar en el keko -JDark ni sin keko.'], 'lo vigente no se toca');
+    const l6 = await lotesPc(SPc6);
+    assert.deepEqual([b6.lotes[0], man6.id, ltd6.lotes[0]].map((id) => { const l = l6.find((x) => x.id === id); return [l.publicado_por, l.moneda_lista, l.precio_lista, l.numero_ltd]; }),
+      [['sniper', 'creditos', 66, null], ['sniper', 'creditos', 66, null], ['sniper', 'creditos', 66, 45]]);
+
+    // 7) Caducada a la hora de Habbo de la publicacion nueva, con 2 min de margen (la oferta vieja se confirmo un
+    //    poco despues de que Habbo la creara). Lo que caduco DESPUES de esa hora (un evento que llega tarde con su
+    //    oferta aun viva) no se reutiliza.
+    const R7Pc = ahoraPc - 60000;
+    const casi7 = await publicadoPc('pc_7a', 996007, 1, 50, R7Pc - H168Pc + 60000);
+    rPc = await evPc([publicarVs('pc_p7a', 996007, 1, 55, R7Pc)]);
+    assert.deepEqual(rPc.eventos[0].reciclados.map((x) => x.lote_id), [casi7.lotes[0]], 'le faltaba 1 min: entra por el margen');
+    await publicadoPc('pc_7b', 996017, 1, 50, R7Pc - H168Pc + 3 * 60000);
+    rPc = await evPc([publicarVs('pc_p7b', 996017, 1, 55, R7Pc)]);
+    assert.equal(rPc.errores.length, 1, 'le faltaban 3 min: seguia vigente');
+    await publicadoPc('pc_7c', 996027, 1, 50, ahoraPc - 8 * DIA_PC);
+    rPc = await evPc([publicarVs('pc_p7c', 996027, 1, 55, ahoraPc - 3 * DIA_PC)]);
+    assert.equal(rPc.errores.length, 1, 'a la hora de esa publicacion la oferta vieja seguia viva');
+
+    // 8) Un token que aun no aprendio su keko (nunca mando foto): como antes, lo sin keko primero y despues el de
+    //    cualquier keko, sin reutilizar nada ni ignorar lo atrasado.
+    const SPc8 = 996008;
+    const furni8 = (await evPc([compraVs('pc_c8', SPc8, 1, 50)], tkK3.token)).eventos[0].furni_id;
+    const claudio8 = (await lotesPc(SPc8))[0].id;
+    const sk8 = await negPc.crearCompra({ furni_id: furni8, cantidad: 1, precio_compra: 40 });
+    rPc = await evPc([publicarVs('pc_p8', SPc8, 2, 60, ahoraPc - 9 * DIA_PC)], tkSinFotoPc.token);
+    assert.deepEqual([rPc.errores, rPc.eventos[0].ignorada, rPc.eventos[0].lotes.map((l) => l.lote_id), rPc.eventos[0].reciclados], [[], undefined, [sk8.id, claudio8], []]);
+    assert.deepEqual((await lotesPc(SPc8)).map((l) => [l.id, l.estado, l.keko]), [[claudio8, 'publicado', 'Claudio4.8'], [sk8.id, 'publicado', null]]);
+
+    // 9) Un corte largo: el Sniper vuelve con su cola (compra, publicar y venta de hace dias) y su ultima foto es de
+    //    antes. La publicacion atrasada se registra como antes y la venta casa con su lote (las fotos recientes de
+    //    otros kekos no cuentan).
+    const tkCorte = await negPc.crearToken('Sniper corte');
+    await fotoPc('Corte', [], tkCorte.token);
+    await sqlPc("update public.inventario_habbo set recibido_en = now() - interval '20 days' where keko = 'Corte'");
+    const SPc9 = 996009;
+    rPc = await evPc([compraVs('pc_c9', SPc9, 1, 50, { fecha: isoPc(ahoraPc - 12 * DIA_PC) }), publicarVs('pc_p9', SPc9, 1, 80, ahoraPc - 10 * DIA_PC),
+      ventaVs('pc_v9', SPc9, 80, ahoraPc - 9 * DIA_PC, { keko: 'Corte' })], tkCorte.token);
+    assert.deepEqual([rPc.errores, rPc.eventos[1].ignorada, rPc.eventos[1].cantidad, rPc.eventos[2].por_asignar], [[], undefined, 1, false]);
+
+    // 10) oferta_caducada_en: el borde exacto ya caduco; sin fecha, caducada; en otro momento. Cerrada a la clave anon.
+    assert.deepEqual((await sqlPc("select public.oferta_caducada_en(now() - interval '168 hours', now()) as justo, "
+      + "public.oferta_caducada_en(now() - interval '167 hours 59 minutes', now()) as antes, public.oferta_caducada_en(null, now()) as sin_fecha, "
+      + "public.oferta_caducada_en(now() - interval '170 hours', now() - interval '3 hours') as en_otro_momento"))[0],
+    { justo: true, antes: false, sin_fecha: true, en_otro_momento: false });
+    assert.ok((await anonPc.rpc('oferta_caducada_en', { p_publicado_en: isoPc(ahoraPc), p_momento: isoPc(ahoraPc) })).error, 'la clave anon no la usa');
+    await pc.cerrar();
+    ok('publicar sin carrera (migracion 23): el Sofa del 26-11 reutiliza el lote de la oferta caducada (la misma fila, con la hora y el precio nuevos) y la foto siguiente lo devuelve; el reintento del 04-12 se ignora sin error; el Reloj se republica, la venta casa al mismo precio y su reintento ya no tiene stock; nunca de otro keko (el rechazo dice cuantas hay alli) y lo sin keko pasa al keko del Sniper; orden mano > caducado > sin keko; Sniper antes que lo tuyo, lo mas antiguo antes y el LTD al final; una parte divide el lote; margen de 2 min a la hora de Habbo; un token sin keko y un corte largo, como antes');
+
+    // Sin la migracion 23 (una base con la 22): la carrera rechaza y publicar toma de otro keko, como antes; con ella
+    // (dos veces), reutiliza y no cruza kekos. Sin la 22 no entra.
+    const p22 = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql'] });
+    await p22.crearUsuario('p22@prueba.local', 'clave-p22');
+    await p22.auth.signInWithPassword({ email: 'p22@prueba.local', password: 'clave-p22' });
+    const conexP22 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p22 });
+    await conexP22.iniciar();
+    const negP22 = crearServicioNegocio({ conexion: conexP22, furnidata });
+    const tkP22 = await negP22.crearToken('Sniper-k2');
+    const tkP22b = await negP22.crearToken('Sniper-k3');
+    const fotoP22 = async (keko, token) => assert.equal((await p22.comoAnon().rpc('auditar_inventario', { token_sniper: token, keko, hotel: 'es', inventario: [] })).error, null);
+    await fotoP22('-JDark', tkP22.token);
+    await fotoP22('Claudio4.8', tkP22b.token);
+    const evP22 = async (eventos, token = tkP22.token) => (await p22.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: token, eventos })).data;
+    await evP22([compraVs('p22_c', 4363, 1, 409)]);
+    const pubP22 = await evP22([publicarVs('p22_p', 4363, 1, 457, Date.now() - 60000)]);
+    await p22.pg.query('update public.compras set publicado_en = $2 where id = $1', [pubP22.eventos[0].lotes[0].lote_id, new Date(Date.now() - 8 * 24 * H).toISOString()]);
+    const est22 = await crearServicioInstalacion().comprobar(p22.comoAnon());
+    assert.deepEqual([est22.completa, est22.siguiente], [false, '20261019000000_publicar_lo_caducado.sql'], 'el asistente ve que falta la 23');
+    assert.deepEqual((await evP22([publicarVs('p22_r1', 4363, 1, 424, Date.now() - 30000)])).errores.map((x) => x.error),
+      ['No hay stock disponible del sprite 4363 para publicar.'], 'sin la 23, la carrera');
+    await evP22([compraVs('p22_c3', 996100, 1, 50)], tkP22b.token);
+    let rP22 = await evP22([publicarVs('p22_p3', 996100, 1, 60, Date.now() - 30000)]);
+    assert.deepEqual([rP22.errores, rP22.eventos[0].cantidad], [[], 1], 'sin la 23, toma lo de otro keko');
+    const mig23 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261019000000_publicar_lo_caducado.sql'), 'utf8');
+    await p22.pg.exec(mig23);
+    await p22.pg.exec(mig23);
+    assert.equal((await crearServicioInstalacion().comprobar(p22.comoAnon())).completa, true);
+    rP22 = await evP22([publicarVs('p22_r2', 4363, 1, 424, Date.now() - 30000)]);
+    assert.deepEqual([rP22.errores, rP22.eventos[0].reciclados.length], [[], 1], 'con la migracion, reutiliza');
+    await evP22([compraVs('p22_c4', 996100, 1, 50)], tkP22b.token);
+    rP22 = await evP22([publicarVs('p22_p4', 996100, 1, 60, Date.now() - 30000)]);
+    assert.equal(rP22.errores.length, 1, 'y ya no cruza kekos');
+    await p22.cerrar();
+    const p21b = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
+    await assert.rejects(p21b.pg.exec(mig23), /Falta ejecutar antes 20261018000000_precio_kekos_manuales\.sql/, 'sin la 22 no entra');
+    await p21b.cerrar();
+    ok('publicar sin la migracion 23 (base con la 22): la carrera se rechaza y publicar toma lo de otro keko, como antes; el asistente ve que falta; la migracion entra dos veces y despues reutiliza y no cruza kekos; sin la 22 no entra');
 
     // ── Limpieza de los fantasmas de antes de la 1.10.0 (scripts/limpiar-fantasmas, SQL Editor) ──
     // Lo caducado que volvio a la mano, se registro con «Entrada con costo» y se volvio a publicar dejo
@@ -2738,11 +3002,11 @@ async function main() {
       assert.equal(r.error, null);
       return r.data;
     };
-    const evFz = async (eventos, token = tkFz.token) => {
+    const evFz = (eventos, token = tkFz.token) => enSuMomento(fz.pg, eventos, async () => {
       const r = await anonFz.rpc('registrar_eventos_sniper', { token_sniper: token, eventos });
       assert.equal(r.error, null);
       return r.data;
-    };
+    });
     const sqlQFz = async (q, p = []) => (await fz.pg.query(q, p)).rows;
     const correrFz = async (n) => { const rs = await fz.pg.exec(sqlFz(n)); return rs[rs.length - 1].rows; };
     const idsFz = (x) => (Array.isArray(x) ? x : String(x || '').replace(/[{}]/g, '').split(',').filter(Boolean)).map(Number).sort((a, b) => a - b);
@@ -2933,7 +3197,7 @@ async function main() {
     ok('base local del demo: una migracion que cambio despues de aplicarse se vuelve a correr junto con las posteriores; una base sin huellas vuelve a correr la ultima');
 
     // ── App actualizada sobre una base que aun no tiene la migracion 20261007000000 ──
-    const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await sinAuditoria.crearUsuario('dani@prueba.local', 'clave-dani');
     await sinAuditoria.auth.signInWithPassword({ email: 'dani@prueba.local', password: 'clave-dani' });
     const conexD = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinAuditoria });
@@ -2952,7 +3216,7 @@ async function main() {
     ok('app 1.1 sobre una base sin la migracion de auditoria: + Compra, la venta manual y los tokens siguen funcionando; la auditoria pide instalarla');
 
     // ── App 1.2 sobre una base con la migracion 11 pero sin la 12 ──
-    const sinKekos = await crearClienteLocal({ omitir: ['20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const sinKekos = await crearClienteLocal({ omitir: ['20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await sinKekos.crearUsuario('eva@prueba.local', 'clave-eva');
     await sinKekos.auth.signInWithPassword({ email: 'eva@prueba.local', password: 'clave-eva' });
     const conexE = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinKekos });
@@ -2965,7 +3229,7 @@ async function main() {
     ok('app 1.2 sobre una base sin la migracion de kekos: no hay lista (el formulario no pide keko) y la compra con keko sigue funcionando');
 
     // ── Base con la 12 pero sin la 13: el Sniper ya manda costos y la base los ignora ──
-    const sinCostos = await crearClienteLocal({ omitir: ['20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const sinCostos = await crearClienteLocal({ omitir: ['20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await sinCostos.crearUsuario('fede@prueba.local', 'clave-fede');
     await sinCostos.auth.signInWithPassword({ email: 'fede@prueba.local', password: 'clave-fede' });
     const conexF = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinCostos });
@@ -2982,7 +3246,7 @@ async function main() {
     ok('base sin la migracion de costos: el inventario del Sniper con costos entra igual (los ignora) y la bandeja no propone costo');
 
     // ── Base con la 13 pero sin la 14: el Sniper ya manda un elemento por costo ──
-    const sinTramos = await crearClienteLocal({ omitir: ['20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql'] });
+    const sinTramos = await crearClienteLocal({ omitir: ['20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql'] });
     await sinTramos.crearUsuario('gabi@prueba.local', 'clave-gabi');
     await sinTramos.auth.signInWithPassword({ email: 'gabi@prueba.local', password: 'clave-gabi' });
     const conexG = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinTramos });
@@ -3375,9 +3639,11 @@ async function main() {
     const fotoReg = (inventario) => anon.rpc('auditar_inventario', { token_sniper: tkReg.token, keko: 'KekoReg', hotel: 'es', inventario });
     assert.equal((await fotoReg([])).error, null);
     const sReg = 990779;
-    await sniper([{ tipo_evento: 'compra', id_externo: 'reg_vivo_c', sprite_id: sReg, cantidad: 3, precio: 100, hotel: 'es' },
-      { tipo_evento: 'publicar', id_externo: 'reg_vivo_p1', sprite_id: sReg, cantidad: 1, precio_lista: 150, hotel: 'es', fecha: Date.now() - 8 * 24 * 3600000 },
-      { tipo_evento: 'publicar', id_externo: 'reg_vivo_p2', sprite_id: sReg, cantidad: 1, precio_lista: 150, hotel: 'es', fecha: Date.now() - 3600000 }], tkReg.token);
+    const pubRegVivo = (await sniper([{ tipo_evento: 'compra', id_externo: 'reg_vivo_c', sprite_id: sReg, cantidad: 3, precio: 100, hotel: 'es' },
+      { tipo_evento: 'publicar', id_externo: 'reg_vivo_p1', sprite_id: sReg, cantidad: 1, precio_lista: 150, hotel: 'es', fecha: Date.now() - 2 * 3600000 },
+      { tipo_evento: 'publicar', id_externo: 'reg_vivo_p2', sprite_id: sReg, cantidad: 1, precio_lista: 150, hotel: 'es', fecha: Date.now() - 3600000 }], tkReg.token)).data;
+    // La primera se publico hace 8 dias (desde la migracion 23 un publicar atrasado que llega despues de una foto se ignora).
+    await clienteA.pg.query("update public.compras set publicado_en = now() - interval '8 days' where id = $1", [pubRegVivo.eventos[1].lotes[0].lote_id]);
     await new Promise((res) => setTimeout(res, 1200));
     // La foto trae 2 de mas: la caducada vuelve sola y llega el aviso; la de hace 1 h se queda (sobrante en la Auditoria).
     const avisoEvReg = esperarEvento(puerto, 'eventos-sniper');
