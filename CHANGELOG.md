@@ -8,6 +8,37 @@ Cada versión indica en **Migraciones de Supabase** si hace falta ejecutar un ar
 nuevo de `supabase/migrations/`. Las apps instaladas se actualizan solas, así que esa
 migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
+## [2.1.1] - 2026-12-04
+
+### Corregido
+
+- **El Sniper ya puede volver a publicar algo cuya oferta acaba de caducar.** Una oferta del
+  Mercadillo dura 168 horas; al vencer, el furni vuelve a la mano, pero la app solo lo pasaba a
+  Comprado cuando llegaba la foto del inventario del Sniper. Si el Sniper lo volvía a publicar
+  antes de esa foto (el 26-11 pasó 23 segundos después de caducar) o sin haberlo visto volver,
+  la app rechazaba la publicación («No hay stock disponible…») y el lote se quedaba en
+  Publicado con la fecha y el precio de la oferta vieja. Ahora esa publicación reutiliza el
+  lote caducado de ese keko: toma la hora, el precio y la moneda de la oferta nueva y conserva
+  el keko, el costo, las notas y el número LTD (si es una parte, el lote se divide). Va primero
+  lo que está en la mano en ese keko, después lo caducado de ese keko y después lo que no
+  tiene keko; lo del Sniper antes que lo publicado a mano y lo más antiguo antes.
+- **El Sniper ya no toma unidades de otro keko al publicar.** Si un keko no tenía nada en la
+  mano, la app podía tomar una unidad de otro keko y moverla. Ahora se rechaza, y el motivo dice
+  cuántas unidades tiene la app en la mano en otros kekos (para resolverlo en la Auditoría si
+  se movieron).
+- **Una publicación atrasada ya no pone en Publicado algo que está en la mano.** El Sniper guarda
+  lo que la app le rechaza y lo vuelve a intentar en otra sesión: el 04-12 entró una publicación
+  del 26-11 y pasó a Publicado un furni que estaba en la mano (la foto siguiente lo corrigió).
+  Ahora, si la oferta de esa publicación ya caducó y después llegó una foto de ese keko, la app
+  la da por recibida sin tocar nada. Si no llegó ninguna foto después (el Sniper estuvo días
+  sin conexión), se registra como siempre, para que sus ventas casen con su lote.
+
+### Migraciones de Supabase
+
+- `20261019000000_publicar_lo_caducado.sql` (requiere la `20261018000000`). Hay que correrla
+  **antes de publicar** el Release. Sin ella todo sigue como en la 2.1.0. No cambia ninguna
+  tabla: rehace la función que recibe las publicaciones del Sniper y agrega una de consulta.
+
 ## [2.1.0] - 2026-10-19
 
 ### Añadido

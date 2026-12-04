@@ -13,6 +13,11 @@
 //     entrada de la ultima, separadas por una linea que empieza con «—».
 
 export const CHANGELOGS = {
+  '2.1.1': [
+    'Cuando una oferta caduca y tu Sniper vuelve a publicar ese furni enseguida, la app ya no lo rechaza: usa ese mismo lote con el precio y la hora de la oferta nueva. Antes se quedaba en Publicado con la oferta vieja hasta que el furni volvía otra vez.',
+    'El Sniper ya no toma furnis de otro keko al publicar. Si un keko no tiene nada que publicar, el aviso del Sniper dice cuántos hay en tus otros kekos, por si hay que revisarlo en la Auditoría.',
+    'Una publicación vieja que el Sniper vuelve a intentar días después ya no pasa a Publicado algo que tienes en la mano.',
+  ],
   '2.1.0': [
     'En tus kekos manuales (los que no tienen Sniper) ya puedes cambiar el precio de lo que tienes publicado: haz clic en el precio, con el lápiz, en el Mercadillo o en Inventario › Publicado.',
     'Si tienes varias unidades, eliges cuántas cambias. Antes de guardar ves cómo cambian la comisión, lo que te entraría y tu ganancia, en créditos y en lingos, y te avisa si el precio nuevo no cubre lo que costó.',
