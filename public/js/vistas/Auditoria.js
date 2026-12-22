@@ -590,7 +590,7 @@ export function AuditoriaView(props) {
     return h('div', { key: titulo, style: { display: 'flex', flexDirection: 'column', gap: 8 } },
       h('div', { className: 'aud-sec', style: { color: color } }, h(Ico, { name: icono, size: 15 }), titulo, h('span', { className: 'tenue', style: { fontWeight: 400 } }, '(' + lista.length + ')')),
       extra || null,
-      lista.map(dibujar || Fila));
+      h('div', { className: 'aud-rejilla' }, lista.map(dibujar || Fila)));
   }
 
   var hayDiferencias = aud.pendientes > 0;
@@ -661,7 +661,7 @@ export function AuditoriaView(props) {
           h(Ico, { name: verNoReg ? 'chevdown' : 'chevright', size: 14 }),
           noReg.length + pl(noReg.length, ' furni de tu Habbo no está', ' furnis de tu Habbo no están') + ' en la app (decoración, regalos o un tradeo sin registrar)'),
         h('button', { className: 'btn btn-chico', style: { marginLeft: 'auto' }, onClick: quitarNoRegistrados, disabled: enviando }, 'Quitar todos de la auditoría')),
-      verNoReg ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 } }, noReg.map(Fila)) : null) : null,
+      verNoReg ? h('div', { className: 'aud-rejilla', style: { marginTop: 10 } }, noReg.map(Fila)) : null) : null,
 
     (aud.excluidos || []).length ? h('div', { className: 'card' },
       h('button', { className: 'plegable', onClick: function () { setVerExcl(!verExcl); } },

@@ -401,7 +401,7 @@ function GrupoFurni(props) {
             h('div', { className: 'desp-marco' },
               franja ? h(FranjaPrecios, { franja: franja, grupo: g, resaltado: resaltado, onResaltar: setResaltado }) : null,
               h('table', { className: 'tabla sub' },
-                h(Columnas, { anchos: props.anchos }),
+                h(Columnas, { anchos: props.anchos, fijarPrimera: true }),
                 h('tbody', null, g.lotes.map(function (l, i) {
                   return h(Barrera, { key: l.id, tipo: 'fila', columnas: props.columnas, etiqueta: 'El lote Nº ' + l.id,
                       donde: 'Inventario › lote Nº ' + l.id, onVerErrores: props.onVerErrores },
@@ -677,7 +677,7 @@ export function InventarioView(props) {
       // Anchos fijos tambien con la ventana angosta (la tarjeta se desplaza de lado): la
       // tabla de los lotes de cada furni repite estas columnas y debe coincidir con ellas.
       h('table', { className: 'tabla', style: alineado.alineado ? undefined : { tableLayout: 'fixed', minWidth: anchoMinimo(ANCHOS[filtro]) } },
-        h(Columnas, { anchos: ANCHOS[filtro] }),
+        h(Columnas, { anchos: ANCHOS[filtro], fijarPrimera: true }),
         h('thead', null, h('tr', null,
           h('th', null, 'Nº'), h('th', null, 'Furni'), h('th', { className: 'r' }, 'Cant.'), h('th', { className: 'r' }, 'Compra c/u'),
           h('th', { className: 'r' }, 'Costo'),

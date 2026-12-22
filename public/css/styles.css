@@ -51,7 +51,11 @@ button,input,select,textarea{font-family:inherit}
 .main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .main-header{height:56px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0}
 .main-content{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px}
-.contenedor{max-width:1180px;margin:0 auto;width:100%}
+.contenedor{max-width:1720px;margin:0 auto;width:100%}
+/* Llena una pantalla de hasta 1920 px (v2.2.0; maqueta aprobada el 21-12-2026). En una mas grande
+   deja margen, para que el nombre y los numeros de una fila no queden en puntas opuestas. Con el
+   menu escondido, el contenido toma tambien su sitio (240 px). */
+.sidebar.collapsed~.main-area .contenedor{max-width:1960px}
 
 .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
 .kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;transition:all .2s ease}
@@ -657,6 +661,11 @@ input[type=number]{-moz-appearance:textfield}
 .am-neto{font-size:12px;color:var(--text2);align-self:center}
 .am-neto b{color:var(--green);font-family:'Cascadia Code','Consolas',monospace}
 .aud-fila{transition:border-color .2s ease}
+/* Las tarjetas, en dos columnas cuando caben (desde 1360 px de contenido); una sola, a lo ancho.
+   Sin container queries: contendrian las ventanas (position:fixed) que se abren desde la vista. */
+.aud-rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(674px,50% - 6px)),1fr));gap:8px 12px;align-items:start}
+/* Ajustes: Conexion y Kekos, lado a lado desde el mismo ancho */
+.aj-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(673px,50% - 7px)),1fr));gap:14px}
 .aud-fila:hover{border-color:var(--border2)}
 .aud-fila.sale{animation:amSale .26s ease forwards;pointer-events:none}
 @keyframes amSale{to{opacity:0;transform:translateX(14px)}}

@@ -860,6 +860,75 @@ async function main() {
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Resumen.js'), 'utf8'), /sniper: sniper/, 'el Resumen pasa los kekos de Sniper al tablero');
   ok('kekos manuales (interfaz): el Mercadillo en orden contable; en un keko manual sin Caducidad, con los cuatro numeros alineados; la ventana del precio conectada al Mercadillo, a Publicado y al Resumen');
 
+  // ── El ancho en pantallas grandes (v2.2.0, opcion A de la maqueta) ──
+  // Lo que calcularia el navegador con el estilo de cada <col>, para una lista de `ancho` px.
+  const anchosJs = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'anchos.js')).href);
+  const leerFuente = (...p) => fs.readFileSync(path.join(__dirname, '..', 'public', ...p), 'utf8').replace(/\r\n/g, '\n');
+  const pxCol = (e, ancho) => {
+    if (typeof e.width === 'number') return e.width;
+    const m = e.width.match(/^calc\((\d+)px \+ min\(var\(--extra, 0px\), (\d+)px\) \* ([\d.]+)\)$/);
+    assert.ok(m, 'un ancho que el navegador entiende: ' + e.width);
+    return Number(m[1]) + Math.min(anchosJs.sobraDe(ancho), Number(m[2])) * Number(m[3]);
+  };
+  const medidas = (cols, fijar, ancho) => {   // la del furni (null) se queda con el resto
+    const px = anchosJs.estiloColumnas(cols, fijar).map((e) => (e ? pxCol(e, ancho) : null));
+    const resto = ancho - px.reduce((s, x) => s + (x || 0), 0);
+    return px.map((x) => (x === null ? resto : x));
+  };
+  assert.deepEqual([1000, 1180, 1180.4, 1422, 1720].map(anchosJs.sobraDe), [0, 0, 0, 242, 540], 'hasta 1180 px no sobra nada');
+  const invJs = leerFuente('js', 'vistas', 'Inventario.js'), histJs = leerFuente('js', 'vistas', 'Historial.js');
+  const anchosInv = new Function('return ' + invJs.match(/var ANCHOS = (\{[\s\S]*?\n\});/)[1])();
+  const anchosHist = new Function('return ' + histJs.match(/var COLUMNAS = (\[\[[\s\S]*?\]\]);/)[1])().map((c) => c[2]);
+  const tablasA = [['Mercadillo', anS, false], ['Mercadillo manual', anM, false], ['Historial', anchosHist, false]]
+    .concat(Object.keys(anchosInv).map((k) => ['Inventario ' + k, anchosInv[k], true]));
+  assert.equal(tablasA.length, 6);
+  for (const [nombre, cols, fijar] of tablasA) {
+    const furniI = cols.indexOf(null), ult = cols.length - 1;
+    const base = medidas(cols, fijar, 1180);
+    cols.forEach((x, i) => { if (x) assert.equal(base[i], x, nombre + ': con 1180 px, los anchos de siempre'); });
+    assert.deepEqual(medidas(cols, fijar, 1040).filter((x, i) => i !== furniI), cols.filter(Boolean), nombre + ': con menos, tambien');
+    let antes = base;
+    for (const ancho of [1182, 1300, 1422, 1632, 1720, 1872, 1960]) {
+      const m = medidas(cols, fijar, ancho);
+      assert.equal(m[ult], cols[ult], nombre + ': la columna de los botones no crece');
+      if (fijar) assert.equal(m[0], cols[0], nombre + ': la del numero de lote tampoco');
+      m.forEach((x, i) => { assert.ok(x >= antes[i] - 0.05, nombre + ': ninguna columna encoge al agrandar la ventana'); if (i !== furniI) assert.ok(x <= cols[i] * 1.9 + 0.1, nombre + ': como mucho, el 90 % mas'); });
+      antes = m;
+    }
+    const m = medidas(cols, fijar, 1422);
+    assert.ok(Math.abs((m[furniI] - base[furniI]) - 242 * 0.28) < 0.2, nombre + ': de lo que sobra, el 28 % para el furni y el resto para los numeros');
+  }
+  // Los bloques manuales y los de Sniper, alineados tambien al crecer (los mismos bordes).
+  const bordes = (m) => m.slice(0, 5).map(((t) => (x) => (t += x))(0));
+  for (const ancho of [1180, 1300, 1422, 1777, 1960]) {
+    const a = bordes(medidas(anS, false, ancho)), b = bordes(medidas(anM, false, ancho));
+    a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < 0.05, 'Mercadillo: manual y Sniper con el mismo borde en la columna ' + i + ' a ' + ancho + ' px'));
+  }
+  // La estructura: el contenido llena la pantalla y las tarjetas se ponen de a dos cuando caben.
+  const cssA = leerFuente('css', 'styles.css');
+  const topes = [cssA.match(/\n\.contenedor\{max-width:(\d+)px;margin:0 auto;width:100%\}/), cssA.match(/\n\.sidebar\.collapsed~\.main-area \.contenedor\{max-width:(\d+)px\}/)].map((m) => Number(m[1]));
+  assert.deepEqual(topes, [1720, 1960], 'sin margenes en cualquier pantalla de hasta 1920 px, con el menu o sin el');
+  assert.ok(topes[0] + 48 + 240 >= 1920 && topes[1] + 48 >= 1920);
+  assert.ok(!/\.main-content\{[^}]*(container|transform|contain:)/.test(cssA), 'el contenido no encierra las ventanas (position:fixed)');
+  const deADos = (clase, ancho) => {
+    const m = cssA.match(new RegExp('\\.' + clase + '\\{display:grid;grid-template-columns:repeat\\(auto-fit,minmax\\(min\\(100%,max\\((\\d+)px,50% - (\\d+)px\\)\\),1fr\\)\\);gap:(?:\\d+px )?(\\d+)px'));
+    assert.ok(m, 'la rejilla .' + clase);
+    const min = Math.min(ancho, Math.max(Number(m[1]), ancho / 2 - Number(m[2])));
+    return Math.floor((ancho + Number(m[3])) / (min + Number(m[3])));
+  };
+  for (const clase of ['aud-rejilla', 'aj-par']) {
+    assert.deepEqual([706, 1072, 1182, 1359, 1360, 1422, 1632, 1720, 1960].map((x) => deADos(clase, x)), [1, 1, 1, 1, 2, 2, 2, 2, 2], '.' + clase + ': dos desde 1360 px, nunca tres');
+  }
+  const audA = leerFuente('js', 'vistas', 'Auditoria.js'), ajA = leerFuente('js', 'vistas', 'Ajustes.js'), bkA = leerFuente('js', 'componentes', 'BloquesKeko.js');
+  assert.ok(audA.includes("h('div', { className: 'aud-rejilla' }, lista.map(dibujar || Fila))") && /className: 'aud-rejilla'[^\n]*noReg\.map\(Fila\)/.test(audA), 'la Auditoria usa la rejilla en cada seccion y en los no registrados');
+  const par = ajA.slice(ajA.indexOf("className: 'aj-par'"), ajA.indexOf('eliminando ? h(EliminarTokensModal'));
+  assert.ok(par.includes("'Conexión con SniperMercadillo'") && par.includes("}, 'Kekos')"), 'Ajustes: Conexion y Kekos, lado a lado');
+  assert.equal((invJs.match(/h\(Columnas, \{ anchos: [^}]*, fijarPrimera: true \}\)/g) || []).length, 2, 'la tabla de los lotes de un furni reparte igual que la de afuera');
+  assert.equal((invJs.match(/h\(Columnas,/g) || []).length, 2);
+  assert.match(bkA, /new ResizeObserver\(function \(\) \{ if \(!cuadro\) cuadro = requestAnimationFrame\(medir\); \}\)/, 'medir en el cuadro siguiente: si no, «ResizeObserver loop» enciende el boton rojo');
+  assert.match(bkA, /setProperty\('--extra', sobraDe\(medido\) \+ 'px'\)/);
+  ok('ancho de la pantalla: hasta 1180 px todo igual que siempre; con mas, lo que sobra se reparte entre las columnas (los botones y el numero de lote no crecen, manual y Sniper siguen alineados); Auditoria y Ajustes de a dos desde 1360 px');
+
   // ── Notificaciones del sistema (electron/notificaciones.js, con piezas falsas) ──
   const notif = require('../electron/notificaciones');
   assert.equal(notif.APP_ID, paquete.build.appId, 'el AUMID de Windows es el appId que el instalador pone en el acceso directo');

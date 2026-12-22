@@ -18,6 +18,7 @@ import { fmtD, fmtCr } from '../core/format.js';
 import { Ico } from './iconos.js';
 import { IconoFurni } from './base.js';
 import { cortesDona } from '../core/grupos.js';
+import { estiloColumnas, sobraDe } from '../core/anchos.js';
 
 // Cabeza del keko desde el generador de avatares oficial de Habbo.es (solo Habbo.es), en
 // su tamaño grande: se reduce sin suavizar y queda muy nitida (styles.css, .av-keko).
@@ -194,21 +195,32 @@ export function anchoMinimo(anchos) {
   return anchos.reduce(function (s, x) { return s + (x || 220); }, 0);
 }
 export function Columnas(props) {
-  return h('colgroup', null, props.anchos.map(function (x, i) { return h('col', { key: i, style: x ? { width: x } : null }); }));
+  return h('colgroup', null, estiloColumnas(props.anchos, props.fijarPrimera).map(function (e, i) { return h('col', { key: i, style: e }); }));
 }
 
 // ¿Caben las columnas con sus anchos fijos? Mide el contenedor de los bloques (ref) y
 // decide: sí = todos los bloques alineados y la fila de titulos fija; no = anchos
-// automaticos, como antes.
+// automaticos, como antes. Y deja en --extra lo que sobra de ancho, para repartirlo entre las
+// columnas (core/anchos.js) sin volver a dibujar las filas.
 export function useAlineado(minimo) {
   var sN = useState(null); var nodo = sN[0]; var setNodo = sN[1];
-  var sW = useState(0); var ancho = sW[0]; var setAncho = sW[1];
+  var sA = useState(false); var alineado = sA[0]; var setAlineado = sA[1];
   useEffect(function () {
     if (!nodo || !window.ResizeObserver) return undefined;
-    var ro = new ResizeObserver(function () { setAncho(nodo.clientWidth); });
+    var medido = -1; var cuadro = 0;
+    function medir() {
+      cuadro = 0;
+      if (nodo.clientWidth === medido) return;
+      medido = nodo.clientWidth;
+      nodo.style.setProperty('--extra', sobraDe(medido) + 'px');
+      setAlineado(medido >= minimo);
+    }
+    // En el cuadro siguiente: cambiar los anchos aqui mismo cambia el alto de la lista, y el
+    // navegador lo cuenta como un error («ResizeObserver loop») que encenderia el boton rojo.
+    var ro = new ResizeObserver(function () { if (!cuadro) cuadro = requestAnimationFrame(medir); });
     ro.observe(nodo);
-    setAncho(nodo.clientWidth);
-    return function () { ro.disconnect(); };
-  }, [nodo]);
-  return { ref: setNodo, alineado: ancho >= minimo };
+    medir();
+    return function () { ro.disconnect(); cancelAnimationFrame(cuadro); };
+  }, [nodo, minimo]);
+  return { ref: setNodo, alineado: alineado };
 }
