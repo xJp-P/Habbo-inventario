@@ -51,6 +51,7 @@ const MIGRACIONES = [
   { archivo: '20261017000000_regreso_mercadillo.sql', titulo: 'Los furnis que vuelven del Mercadillo (ofertas caducadas)', sonda: funcion('devolver_del_mercadillo', { p_keko: 'sonda', p_furni_id: -1 }) },
   { archivo: '20261018000000_precio_kekos_manuales.sql', titulo: 'Cambiar el precio de lo publicado en un keko manual', sonda: funcion('cambiar_precio_lista', { p_furni_id: -1, p_keko: 'sonda', p_precio_lista: 1, p_moneda_lista: 'creditos', p_precio_nuevo: 2 }) },
   { archivo: '20261019000000_publicar_lo_caducado.sql', titulo: 'El Sniper vuelve a publicar lo que caducó en el Mercadillo', sonda: funcion('oferta_caducada_en', { p_publicado_en: '2026-01-01T00:00:00Z', p_momento: '2026-01-09T00:00:00Z' }) },
+  { archivo: '20261020000000_foto_mercadillo.sql', titulo: 'La foto del Mercadillo que envía el Sniper (en observación)', sonda: funcion('auditoria_mercadillo', { p_keko: 'sonda' }) },
 ];
 
 const FALTA = new Set(['PGRST202', '42883', '42703', 'PGRST204', 'PGRST205', '42P01']);

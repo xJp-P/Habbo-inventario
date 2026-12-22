@@ -1,6 +1,6 @@
 # Integración SniperMercadillo → Habbo Inventario (Supabase)
 
-Contrato del endpoint único que usan los SniperMercadillo (extensión de G-Earth en C#, corriendo en VPS) para enviar a **Habbo Inventario** sus compras, publicaciones en el mercadillo, recuperaciones y ventas. Implementado en `supabase/migrations/20260928000000_eventos_sniper.sql` (las ventas, en `20261015000000_ventas_sniper.sql`, sección 6) y cubierto por `npm run verificar`.
+Contrato del endpoint único que usan los SniperMercadillo (extensión de G-Earth en C#, corriendo en VPS) para enviar a **Habbo Inventario** sus compras, publicaciones en el mercadillo, recuperaciones y ventas. Implementado en `supabase/migrations/20260928000000_eventos_sniper.sql` (las ventas, en `20261015000000_ventas_sniper.sql`, sección 6; la foto de lo que hay a la venta, en `20261020000000_foto_mercadillo.sql`, sección 7) y cubierto por `npm run verificar`.
 
 > Regla del proyecto: **solo Habbo.es**. Cualquier evento de otro hotel (incluido Habbo Origins) se rechaza.
 
@@ -280,3 +280,106 @@ Una venta por asignar cuenta como **procesada** (se quita de la cola), y el tota
 A `errores`, sin registrarse, solo va lo mal formado: sin `keko`, `sprite_id`, `precio` o `fecha`; una fecha en segundos o ilegible; un `tipo` desconocido; `cantidad` distinta de 1; otro hotel.
 
 **Cuándo empezar a enviarlas:** cuando el dueño confirme que corrió esta migración en su Supabase. Antes, la base las rechaza (`tipo_evento no valido`) y no quedan registradas.
+
+---
+
+## 7. La foto del Mercadillo (requiere `20261020000000_foto_mercadillo.sql`)
+
+Los eventos dicen lo que **cambió**; esta foto dice lo que **hay a la venta** en ese momento. Sirve para descubrir un `publicar` que nunca llegó (el 21-12-2026 un furni de `-JDark` se volvió a publicar, el evento se perdió y la app lo siguió mostrando en la mano) o un precio distinto.
+
+> **En observación.** La base guarda la foto, la compara y anota qué corregiría. Todavía **no cambia ningún lote**: `cambios` llega siempre vacío. Se encenderá con otra migración, sin cambios en este contrato.
+
+```
+POST {SUPABASE_URL}/rest/v1/rpc/auditar_mercadillo
+```
+
+(Mismas cabeceras que `registrar_eventos_sniper`.)
+
+```json
+{
+  "token_sniper": "hbi_…",
+  "keko": "-JDark",
+  "hotel": "es",
+  "leida_en": 1797890100000,
+  "ofertas": [
+    { "offer_id": 174670943, "sprite_id": 1634, "tipo": "suelo", "precio_lista": 86, "caduca_en": 1798494000000, "numero_ltd": null },
+    { "offer_id": 174670951, "sprite_id": 4306, "tipo": null, "precio_lista": 900, "caduca_en": 1798494000000, "numero_ltd": 497, "tirada_ltd": 1500 }
+  ]
+}
+```
+
+| Campo | Obligatorio | Qué es |
+|---|---|---|
+| `keko` | Sí | La cuenta de esas ofertas: la misma del último `auditar_inventario` de ese token |
+| `leida_en` | Sí | Cuándo se terminó de leer la lista en Habbo: milisegundos UTC (13 cifras) |
+| `ofertas` | Sí | **Todas** las ofertas activas de ese keko, una por unidad (máximo 5000). `[]` significa «lo leí y no hay nada a la venta» |
+| `offer_id` | Sí | El id de la oferta en Habbo. No se puede repetir dentro de la foto |
+| `sprite_id` | Sí | El furni |
+| `tipo` | Sí, puede ser `null` | `suelo` o `pared`. `null` solo en un LTD cuyo espacio no se sepa |
+| `precio_lista` | Sí | Lo que paga el comprador, en créditos (entero de 1 o más). No el neto |
+| `caduca_en` | Sí, puede ser `null` | Cuándo caduca la oferta: milisegundos UTC. La base deduce la hora de publicación (168 h antes). `null` si no se conoce: entonces solo se compara el precio |
+| `numero_ltd` | Sí, puede ser `null` | El número de serie de un LTD |
+| `tirada_ltd`, `variante` | No | Informativos: se guardan tal cual |
+
+### Cuándo enviarla
+
+| Regla | Detalle |
+|---|---|
+| Orden | Por la misma cola, **detrás** de los eventos pendientes. Si también hay una foto del inventario por enviar, esa va antes |
+| Cuándo | Al cambiar el conjunto de `offer_id`. Si es igual a la última aceptada, una vez por hora |
+| Solo completa | Con la lista leída entera en **esta** conexión y el keko conocido. Si no se pudo leer, no se envía nada (no es lo mismo que `[]`) |
+| Nunca vieja | No se envía una lectura anterior al último `publicar` o `recuperar` puesto en la cola: se vuelve a leer |
+| Sin inventar eventos | El bot **no** debe generar un `publicar` a partir de la foto: de eso se encarga la base |
+
+### Respuesta
+
+HTTP 200 siempre que la petición se entienda:
+
+```json
+{ "guardada": true, "keko": "-JDark", "recibidas": 2, "errores": [], "cambios": [],
+  "resumen": { "cuadran": 1, "sin_publicar": 1, "precio_distinto": 0, "volvieron": 0, "sin_oferta": 0, "sin_registrar": 0,
+               "dudosos": 0, "vencidas": 0, "automaticas": 1, "publicadas_sin_sprite": 0 } }
+```
+
+| Campo de `resumen` | Unidades que… |
+|---|---|
+| `cuadran` | están a la venta igual que en la app (mismo precio y, con 5 min de margen, la misma hora) |
+| `sin_publicar` | están a la venta y la app las tiene en la mano, donde Habbo ya no las tiene |
+| `precio_distinto` | la app tiene publicadas a otro precio o con otra hora |
+| `volvieron` | la app tiene publicadas y en Habbo están en la mano |
+| `sin_oferta` | la app tiene publicadas y ya no están ni a la venta ni en la mano (casi siempre, una venta que viene en camino) |
+| `sin_registrar` | están a la venta y la app no tiene en ese keko |
+| `dudosos` | son un LTD sin `tipo` que la base no pudo ubicar |
+| `vencidas` | caducaron entre la lectura y la comparación |
+| `automaticas` | se corregirían solas cuando se encienda |
+| `publicadas_sin_sprite` | la app tiene publicadas de un furni sin `sprite_id`: no se pueden comparar |
+
+Con `guardada: false` la foto no se guardó, `resumen` es `null` y `causa` dice por qué. **No es un error**: no se reintenta esa foto, vale la siguiente.
+
+| `causa` | Qué pasó |
+|---|---|
+| `sin_inventario` | Ese token todavía no ha enviado ninguna foto del inventario (sección 5): se envía esa primero |
+| `otro_keko` | El keko no es el que la base conoce para ese token |
+| `atrasada` | Ya hay guardada una lectura más nueva |
+
+Las ofertas mal formadas o repetidas van a `errores` (`[{ "indice": 3, "error": "…" }]`) y las demás se guardan. Con una sola en `errores`, la foto cuenta como incompleta y no serviría para corregir nada.
+
+| HTTP | Qué hacer |
+|---|---|
+| 400 | Descartar esa foto y anotarla en el log: la petición está mal formada (otro hotel, `leida_en` en segundos, `ofertas` que no es una lista) |
+| 401 | Token inválido o revocado: igual que con los eventos |
+| 404 | La base aún no tiene esta migración: callar y seguir. Eventos e inventario no dependen de ella |
+| 429, 5xx o sin red | La misma escalera de reintentos de los eventos, siempre con la foto **más nueva** |
+
+### Qué corregiría la base
+
+Solo `sin_publicar` y `precio_distinto`, y solo si se cumple todo:
+
+| Condición | Por qué |
+|---|---|
+| Lo que hay en la mano más lo que está a la venta suma lo mismo en Habbo y en la app | Una venta en camino, una compra sin llegar o una foto atrasada descuadran esa suma |
+| Nada de ese furni se movió después de las **dos** fotos (inventario y Mercadillo) | Ni un evento del bot ni un cambio hecho en la app |
+| La foto llegó sin `errores` | Una foto incompleta no prueba nada |
+| Un LTD tiene su número en la app | Sin número no se sabe cuál es |
+
+Todo lo demás solo se avisa. Los kekos manuales no tienen foto, y lo que la app tiene sin keko solo se informa.
