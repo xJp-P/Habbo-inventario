@@ -53,7 +53,8 @@ export function hayQueEsperar(c) {
   return !!c.evento_en && (c.caso === 'sin_publicar' || c.caso === 'precio_distinto' || c.caso === 'sin_registrar');
 }
 
-// Por que la app no lo corrigio sola (decision 4), o null si no hay nada que explicar.
+// Que mirar antes de decidir (decision 4), o null si no hay nada que explicar. Mientras la app no
+// corrija nada del Mercadillo por su cuenta, ningun texto da a entender que otras veces si lo hace.
 export function porque(c) {
   if (hayQueEsperar(c)) return 'El Sniper avisó de un movimiento de este furni después de leer el Mercadillo: espera a la siguiente lectura (una hora, como mucho).';
   if (c.caso === 'volvieron') {
@@ -63,11 +64,11 @@ export function porque(c) {
   if (c.caso !== 'sin_publicar' && c.caso !== 'precio_distinto') return null;
   if (c.freno === 'foto_incompleta') return 'La última lectura del Mercadillo llegó incompleta: compruébalo en Habbo antes de decidir.';
   if (c.freno === 'no_cuadra') {
-    return 'No lo hizo sola porque las cuentas no cuadran: en Habbo hay ' + (c.habbo.mano + c.habbo.venta) + ' en total y en la app ' + (c.app.mano + c.app.venta) + '.';
+    return 'Las cuentas no cuadran: en Habbo hay ' + (c.habbo.mano + c.habbo.venta) + ' en total y en la app ' + (c.app.mano + c.app.venta) + '. Compruébalo antes de decidir.';
   }
-  if (c.freno === 'ltd_sin_numero') return 'No lo hizo sola porque la app no sabe qué número es este lote.';
+  if (c.freno === 'ltd_sin_numero') return 'La app no sabe qué número es este lote: compruébalo en Habbo.';
   if (c.freno === 'evento_posterior') return 'Este furni cambió en la app después de las fotos: compruébalo antes de decidir.';
-  return 'Por ahora la app no corrige nada sola: hazlo tú con un clic.';
+  return 'Por ahora la app no corrige esto sola: hazlo tú con un clic.';
 }
 
 // «Se esta aclarando»: que se vio y que falta para saberlo.

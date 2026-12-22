@@ -13,6 +13,14 @@
 //     entrada de la ultima, separadas por una linea que empieza con «—».
 
 export const CHANGELOGS = {
+  '2.2.0': [
+    'La app ya aprovecha toda tu pantalla. En el Mercadillo, el Inventario y el Historial las columnas se reparten el espacio, y en la Auditoría y Ajustes las tarjetas van de a dos cuando caben. Si escondes el menú, ganas todavía más.',
+    'La Auditoría ahora también revisa lo que tienes a la venta en Habbo, no solo lo que tienes en la mano. Cada furni sale una sola vez, con sus dos cuentas una al lado de la otra.',
+    'Así te enteras de lo que antes no se veía: algo que está a la venta y en la app sigue en la mano, que tiene otro precio, que ya no está a la venta o que la app no tenía anotado. Cada caso trae su botón para resolverlo ahí mismo.',
+    'Lo que se acaba de mover sale aparte como «se está aclarando»: no cuenta como diferencia y no tienes que hacer nada.',
+    'Para revisar lo que está a la venta, tu Sniper tiene que enviarlo. Mientras el tuyo no lo haga, la Auditoría funciona como siempre.',
+    'Si un keko sale con su inicial en vez de su cara, pasa el ratón por encima: te dice por qué y cómo recuperarla. Suele ser porque la cuenta cambió de nombre en Habbo.',
+  ],
   '2.1.1': [
     'Cuando una oferta caduca y tu Sniper vuelve a publicar ese furni enseguida, la app ya no lo rechaza: usa ese mismo lote con el precio y la hora de la oferta nueva. Antes se quedaba en Publicado con la oferta vieja hasta que el furni volvía otra vez.',
     'El Sniper ya no toma furnis de otro keko al publicar. Si un keko no tiene nada que publicar, el aviso del Sniper dice cuántos hay en tus otros kekos, por si hay que revisarlo en la Auditoría.',

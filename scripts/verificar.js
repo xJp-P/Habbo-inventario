@@ -251,6 +251,10 @@ async function main() {
     assert.match(am.porque(cajaAm('precio_distinto', 'ltd_sin_numero')), /qué número/);
     assert.match(am.porque(cajaAm('sin_publicar', 'evento_posterior')), /después de las fotos/);
     assert.match(am.porque(cajaAm('sin_publicar', null)), /todavía|Por ahora/);
+    // En la 2.2.0 nada del Mercadillo se corrige solo: ningun texto insinua que otras veces si.
+    for (const freno of ['no_cuadra', 'foto_incompleta', 'ltd_sin_numero', 'evento_posterior', null]) {
+      for (const caso of ['sin_publicar', 'precio_distinto']) assert.doesNotMatch(am.porque(cajaAm(caso, freno)), /no lo hizo sola/i, caso + ' ' + freno);
+    }
     assert.match(am.porque(cajaAm('volvieron', 'solo_aviso', { unidades: 2 })), /venderse 2 y llegarte otras 2/);
     assert.deepEqual([am.porque(cajaAm('sin_oferta', 'solo_aviso')), am.porque(cajaAm('sin_registrar', 'solo_aviso')), am.porque(cajaAm('dudoso', 'solo_aviso'))], [null, null, null]);
     const conEvento = (caso) => am.hayQueEsperar(cajaAm(caso, null, { evento_en: '2026-12-21T10:00:00Z' }));
@@ -1052,6 +1056,19 @@ async function main() {
   assert.ok(/guardarCsv:.*'app:guardar-csv'/.test(preloadTxt) && /mostrarArchivo:.*'app:mostrar-archivo'/.test(preloadTxt), 'el puente de la interfaz expone guardarCsv y mostrarArchivo');
   assert.ok(mainTxt.includes("ipcMain.handle('app:guardar-csv'") && mainTxt.includes("ipcMain.handle('app:mostrar-archivo'"), 'y el proceso principal los atiende');
   ok('exportar CSV en la app de escritorio: «Guardar como» en Descargas con el nombre del archivo, con BOM y .csv; cancelar no guarda; nombres sin carpetas; «Mostrar» solo lo guardado');
+
+  // ── Lo que se publica: el README al dia con las migraciones y ninguna maqueta en la app ──
+  const migs = fs.readdirSync(path.join(__dirname, '..', 'supabase', 'migrations')).filter((f) => f.endsWith('.sql')).sort();
+  const readmeTxt = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const enTabla = [...readmeTxt.matchAll(/^\| (\d+) \| `(\d{14}_\w+\.sql)` \|/gm)];
+  assert.deepEqual(enTabla.map((m) => m[2]), migs, 'la tabla del README lista todas las migraciones, en orden');
+  assert.deepEqual(enTabla.map((m) => Number(m[1])), migs.map((_, i) => i + 1));
+  assert.ok(readmeTxt.includes(`(${migs.length} archivos \`.sql\`, en orden)`), 'y la tabla de pasos dice cuantas son');
+  const iPub = paquete.build.files.indexOf('public/**/*');
+  assert.ok(iPub >= 0 && paquete.build.files.indexOf('!public/maqueta-*') > iPub, 'las maquetas no van en el instalador (la exclusion, despues de public)');
+  const candado = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package-lock.json'), 'utf8'));
+  assert.deepEqual([candado.version, candado.packages[''].version], [paquete.version, paquete.version], 'package-lock.json con la misma version');
+  ok(`publicar: el README lista las ${migs.length} migraciones en orden, package-lock lleva la misma version y las maquetas no van en el instalador`);
 
   // ── Ventana de novedades (como Proyecto_Cartera) ──
   const { CHANGELOGS } = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'datos', 'changelogs.js')).href);

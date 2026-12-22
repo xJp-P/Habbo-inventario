@@ -8,6 +8,60 @@ Cada versión indica en **Migraciones de Supabase** si hace falta ejecutar un ar
 nuevo de `supabase/migrations/`. Las apps instaladas se actualizan solas, así que esa
 migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
+## [2.2.0] - 2026-12-21
+
+### Añadido
+
+- **La Auditoría también compara lo que tienes a la venta en Habbo.** Hasta ahora solo miraba lo
+  que hay en la mano: si una publicación del Sniper se perdía, la app seguía mostrando el furni
+  en la mano para siempre. Ahora el Sniper puede enviar la lista de lo que cada keko tiene a la
+  venta en el Mercadillo, y la Auditoría la compara con lo publicado en la app:
+  - cada furni sale **una sola vez**, con sus dos cuentas (en la mano y a la venta), y arriba se
+    ve cuándo llegó cada foto y cuánto cuadra;
+  - **a la venta y en la app en la mano:** «Publicarla en la app» la pasa a Publicado con el
+    precio y la hora de Habbo;
+  - **a la venta con otro precio, otra hora o sin su número LTD:** «Poner el precio de Habbo»
+    corrige ese lote;
+  - **publicada en la app y ya no a la venta:** «Volvió del Mercadillo», «Se vendió…», está en
+    otro keko o se borra. Si en la mano sobra justo esa cantidad, lo dice («Comprobado»);
+  - **a la venta y la app no la tiene:** «Agregar ya publicada…», con su costo, o «Quitar de la
+    auditoría» si no es mercancía;
+  - lo que se acaba de mover sale como **«se está aclarando»**: dice qué falta, no cuenta como
+    diferencia y, si en 10 minutos sigue igual, pasa a la lista.
+- **Nada de esto se corrige solo.** Todo lo decides con un clic, y la base vuelve a comparar antes
+  de tocar un lote: si lo que veías ya cambió, no hace nada y te lo dice. La app anota qué habría
+  corregido por su cuenta (`scripts/observar-mercadillo.sql`, solo lectura) para decidir más
+  adelante si conviene encenderlo.
+- **La app llena la pantalla completa.** El contenido llegaba como mucho a 1.180 px; ahora ocupa
+  todo el ancho hasta unos 2.000 px, y con el menú escondido usa también ese espacio. Las tablas
+  del Mercadillo, el Inventario y el Historial reparten lo que sobra entre sus columnas; la
+  Auditoría pone sus tarjetas de a dos y Ajustes deja «Conexión» y «Kekos» lado a lado cuando
+  caben. En ventanas pequeñas, todo igual que antes.
+- **La inicial de un keko dice por qué no sale su cara.** Si Habbo.es no encuentra la cuenta
+  (cambió de nombre o se cerró), al pasar el ratón explica cómo recuperarla: renombrar el keko en
+  Ajustes.
+
+### Cambiado
+
+- Eliminar tokens con **limpieza profunda** borra también la foto del Mercadillo de ese keko y sus
+  diferencias.
+
+### Para el Sniper
+
+- Función nueva `auditar_mercadillo`: la foto de lo que hay a la venta. El contrato está en la
+  sección 7 de [`docs/INTEGRACION-SNIPER.md`](docs/INTEGRACION-SNIPER.md). Mientras un Sniper no
+  la envíe, la Auditoría de su keko funciona como en la 2.1.1.
+
+### Migraciones de Supabase
+
+Son dos, en este orden. Hay que correrlas **antes de publicar** el Release. Ninguna cambia tus
+lotes al instalarse.
+
+- `20261020000000_foto_mercadillo.sql` (requiere la `20261019000000`): recibe y compara la foto del
+  Mercadillo.
+- `20261021000000_auditoria_con_mercadillo.sql` (requiere la `20261020000000`): la lleva a la
+  Auditoría y le da sus botones. Sin ella, la Auditoría funciona como en la 2.1.1.
+
 ## [2.1.1] - 2026-12-04
 
 ### Corregido

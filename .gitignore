@@ -37,6 +37,9 @@ demo-token.txt
 ~$*
 *.bak
 
+# Maquetas de diseño (bocetos sueltos: ni en el repositorio ni en la app)
+maquetas/
+
 # Contexto privado para asistentes de IA
 CLAUDE.md
 fase_plan.md
