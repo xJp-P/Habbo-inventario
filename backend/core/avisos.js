@@ -12,18 +12,29 @@
 //   - lo que ya habia al abrir la app es la base: no se avisa;
 //   - dentro de los 2 minutos siguientes a un aviso de ese keko, el nuevo va sin sonido
 //     (reemplaza al anterior en pantalla).
+// Desde la v2.2.0 tambien cuentan las tarjetas del Mercadillo que piden una decision, y lo que
+// se esta aclarando (core/auditoria.js) no avisa: si termina siendo lo que ya se sabia, tampoco.
 
-const CATEGORIAS = { sobrante: 'con sobrantes', faltante: 'con faltantes', ltd: 'LTD con otro número' };
+const CATEGORIAS = { sobrante: 'con sobrantes', faltante: 'con faltantes', ltd: 'LTD con otro número', mercado: 'en el Mercadillo' };
+// Lo del Mercadillo que no es la misma diferencia de la mano.
+const APARTE = ['sin_oferta', 'sin_registrar', 'precio_distinto'];
 const SIN_SONIDO_MS = 2 * 60 * 1000;
 
 function pl(n, uno, varios) { return n === 1 ? uno : varios; }
 
+function unidadesAparte(cajas) {
+  return (cajas || []).filter((c) => !c.aclarando && APARTE.includes(c.caso)).reduce((s, c) => s + (Number(c.unidades) || 0), 0);
+}
+
 // furni -> tamaño de su diferencia, solo de lo que cuenta en el menu.
-function diferencias(filas) {
+function diferencias(filas, mercado) {
   const m = new Map();
   for (const f of filas || []) {
     if (!CATEGORIAS[f.categoria]) continue;
-    m.set(f.categoria + ':' + f.tipo + ':' + f.sprite_id, Math.abs(Number(f.diferencia) || 0) || 1);
+    m.set(f.categoria + ':' + f.tipo + ':' + f.sprite_id, (Math.abs(Number(f.diferencia) || 0) || 1) + unidadesAparte(f.mercado && f.mercado.cajas));
+  }
+  for (const x of mercado || []) {
+    if (x.decide) m.set('mercado:' + x.tipo + ':' + x.sprite_id, x.cajas.filter((c) => !c.aclarando).reduce((s, c) => s + (Number(c.unidades) || 0), 0));
   }
   return m;
 }
@@ -36,7 +47,7 @@ function textoAuditoria(keko, nuevas) {
   const n = nuevas.length;
   return {
     titulo: 'Auditoría de ' + keko,
-    cuerpo: n + pl(n, ' furni tiene una diferencia nueva', ' furnis tienen diferencias nuevas') + ' en tu inventario de Habbo (' + detalle + '). Haz clic para revisarlas.',
+    cuerpo: n + pl(n, ' furni tiene una diferencia nueva', ' furnis tienen diferencias nuevas') + ' con Habbo (' + detalle + '). Haz clic para revisarlas.',
     breve: 'Auditoría de ' + keko + ': ' + n + pl(n, ' furni con una diferencia nueva', ' furnis con diferencias nuevas'),
   };
 }
@@ -46,13 +57,18 @@ function crearDetectorAuditoria({ sinSonidoMs = SIN_SONIDO_MS, ahora = () => Dat
   const ultimoAviso = new Map();  // keko -> hora del ultimo aviso
 
   // Lo que ya hay (al abrir la app o al iniciar sesion): no se avisa.
-  function base(keko, filas) { vistas.set(keko, diferencias(filas)); }
+  function base(keko, filas, { mercado } = {}) { vistas.set(keko, diferencias(filas, mercado)); }
 
   // Aviso por las diferencias nuevas de un keko, o null.
-  function revisar(keko, filas) {
+  function revisar(keko, filas, { mercado, aclarando } = {}) {
     const antes = vistas.get(keko) || new Map();
-    const ahoraDif = diferencias(filas);
-    vistas.set(keko, ahoraDif);
+    const ahoraDif = diferencias(filas, mercado);
+    // Lo que se aclara conserva lo que ya se sabia de ese furni, sin contarlo ahora.
+    const quietas = new Map();
+    for (const x of aclarando || []) {
+      for (const [clave, n] of antes) if (clave.endsWith(':' + x.tipo + ':' + x.sprite_id)) quietas.set(clave, n);
+    }
+    vistas.set(keko, new Map([...quietas, ...ahoraDif]));
     const nuevas = [...ahoraDif].filter(([clave, n]) => !antes.has(clave) || n > antes.get(clave)).map(([clave]) => clave);
     if (!nuevas.length) return null;
     const t = ahora();

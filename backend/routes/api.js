@@ -78,6 +78,12 @@ module.exports = function crearRutasApi({ conexion, negocio, furnidata, eventos,
   r.post('/api/auditoria/entrada', async (req, res) => res.status(201).json(await negocio.entradaAuditoria(req.body || {})));
   // «Volvió del Mercadillo» (migracion 20261017000000): { keko, furni_id, cantidad? }.
   r.post('/api/auditoria/regreso', async (req, res) => res.json(await negocio.devolverDelMercadillo(req.body || {})));
+  // Lo del Mercadillo (migracion 20261021000000): { keko, sprite_id, tipo, ... } (services/negocio.js).
+  r.post('/api/auditoria/mercadillo/publicar', async (req, res) => res.json(await negocio.publicarOferta(req.body || {})));
+  r.post('/api/auditoria/mercadillo/corregir', async (req, res) => res.json(await negocio.corregirOferta(req.body || {})));
+  r.post('/api/auditoria/mercadillo/resolver', async (req, res) => res.json(await negocio.resolverSinOferta(req.body || {})));
+  r.post('/api/auditoria/mercadillo/agregar', async (req, res) => res.status(201).json(await negocio.agregarPublicada(req.body || {})));
+  r.post('/api/auditoria/mercadillo/quitar', async (req, res) => res.json(await negocio.quitarOfertas(req.body || {})));
 
   // ── Compras / lotes (vista Inventario) ───────────────────────────────────
   r.get('/api/compras', async (req, res) => res.json(await negocio.listarCompras({ pendientes: req.query.pendientes === '1' })));

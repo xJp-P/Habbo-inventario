@@ -144,7 +144,7 @@ async function main() {
   assert.equal(det.revisar('K', [filaA(1, 'sobrante', 2)]), null, 'lo que ya habia al abrir la app no se avisa');
   let avA = det.revisar('K', [filaA(1, 'sobrante', 2), filaA(2, 'faltante', -1), filaA(3, 'no_registrado', 5)]);
   assert.deepEqual([avA.nuevas, avA.pendientes, avA.silencioso, avA.titulo], [1, 2, false, 'Auditoría de K']);
-  assert.equal(avA.cuerpo, '1 furni tiene una diferencia nueva en tu inventario de Habbo (1 con faltantes). Haz clic para revisarlas.');
+  assert.equal(avA.cuerpo, '1 furni tiene una diferencia nueva con Habbo (1 con faltantes). Haz clic para revisarlas.');
   assert.equal(det.revisar('K', [filaA(1, 'sobrante', 1), filaA(2, 'faltante', -1)]), null, 'resolver o achicar una diferencia no avisa');
   reloj = 60 * 1000;
   avA = det.revisar('K', [filaA(1, 'sobrante', 3), filaA(2, 'faltante', -1), filaA(4, 'ltd', 0)]);
@@ -157,6 +157,124 @@ async function main() {
   assert.equal(avisoCatalogo({ anterior: 'a', version: 'b', nuevos: 0 }), null, 'una version sin furnis nuevos no avisa');
   assert.equal(avisoCatalogo({ anterior: 'a', version: 'b', nuevos: 3 }).cuerpo, '3 furnis nuevos llegaron al catálogo. Ya puedes buscarlos en la app.');
   ok('avisos: solo diferencias nuevas de la Auditoria (no lo que ya habia, ni al resolver; seguidas, sin sonido) y catalogos con furnis nuevos');
+  {
+    // ── La Auditoria con el Mercadillo: las reglas (backend/core/auditoria.js, v2.2.0) ──
+    const { unirAuditoria, ACLARAR_MS, VIEJA_MS } = require('../backend/core/auditoria');
+    const AH = Date.parse('2026-12-21T12:00:00Z');
+    const hace = (min) => new Date(AH - min * 60000).toISOString();
+    const filaU = (sprite, categoria, diferencia, extra = {}) => ({ sprite_id: sprite, tipo: 'suelo', furni_id: sprite, nombre: 'F' + sprite, categoria, diferencia, habbo: 0, app: 0, ...extra });
+    const cajaU = (sprite, caso, unidades, extra = {}) => ({ sprite_id: sprite, tipo: 'suelo', furni_id: sprite, nombre: 'F' + sprite, numero_ltd: null, caso, unidades, primera_vez: hace(60), evento_en: null, freno: null, ...extra });
+    const loteU = (id, cantidad, min = 5000) => ({ lote_id: id, cantidad, publicado_en: hace(min) });
+    // Las dos fotos de hace 5 min, el inventario despues de la lectura.
+    const casoU = (filas, furnis, extra = {}, m = {}) => unirAuditoria({ filas, recientes: [], ...extra,
+      mercadillo: { leida_en: hace(5), recibido_en: hace(5), inventario_en: hace(4), errores: 0, resumen: { cuadran: 3 }, cuentas: [], quitadas: [], furnis, ...m } }, AH);
+    const verU = (u) => ({ filas: u.filas.map((f) => [f.sprite_id, (f.mercado ? f.mercado.cajas : []).map((c) => c.caso + ':' + c.unidades + (c.aclarando ? '?' : ''))]),
+      mercado: u.mercado.map((x) => [x.sprite_id, x.decide, x.cajas.map((c) => c.caso + ':' + c.unidades + (c.aclarando ? '?' : ''))]), aclarando: u.aclarando.map((x) => [x.sprite_id, x.caso, x.falta, x.unidades]), pendientes: u.pendientes });
+    assert.deepEqual(verU(casoU([filaU(1, 'faltante', -1), filaU(9, 'no_registrado', 4)], [cajaU(1, 'sin_publicar', 1), cajaU(2, 'sin_oferta', 2, { lotes: [loteU(1, 2)] }), cajaU(3, 'dudoso', 1, { ofertas: [{ offer_id: 1 }] })])),
+      { filas: [[1, ['sin_publicar:1']], [9, []]], mercado: [[2, true, ['sin_oferta:2']], [3, false, ['dudoso:1']]], aclarando: [], pendientes: 2 }, 'un furni, una tarjeta; lo dudoso no cuenta');
+    // Que falta para aclararlo, y solo 10 minutos.
+    const unoU = (furni, m, extra) => verU(casoU([], [furni], extra, m)).aclarando;
+    assert.deepEqual(unoU(cajaU(1, 'sin_oferta', 1, { primera_vez: hace(3), lotes: [loteU(1, 1)] })), [[1, 'sin_oferta', 'venta', 1]]);
+    assert.deepEqual(unoU(cajaU(1, 'sin_registrar', 1, { primera_vez: hace(3), ofertas: [{ offer_id: 1 }] }), { inventario_en: hace(20) }), [[1, 'sin_registrar', 'inventario', 1]]);
+    assert.deepEqual(unoU(cajaU(1, 'sin_registrar', 1, { primera_vez: hace(3), ofertas: [{ offer_id: 1 }] }), { errores: 1 }), [[1, 'sin_registrar', 'completa', 1]]);
+    assert.deepEqual(unoU(cajaU(1, 'sin_registrar', 1, { primera_vez: null, evento_en: hace(1), ofertas: [{ offer_id: 1 }] })), [[1, 'sin_registrar', 'lectura', 1]]);
+    assert.deepEqual(unoU(cajaU(1, 'sin_registrar', 1, { primera_vez: hace(3), ofertas: [{ offer_id: 1 }] })), [], 'con las dos fotos al dia no hay nada que esperar');
+    assert.deepEqual(unoU(cajaU(1, 'sin_oferta', 1, { primera_vez: hace(10), lotes: [loteU(1, 1)] })), [], 'a los 10 minutos ya es una diferencia');
+    assert.equal(casoU([], [1, 2, 3].map((n) => cajaU(n, 'sin_oferta', 1, { primera_vez: hace([4, 9, 6][n - 1]), lotes: [loteU(n, 1)] }))).hasta, AH + 60000, 'la app vuelve a mirar cuando se cumple la primera');
+    // Lo que se aclara explica toda la diferencia de la mano: la tarjeta espera. Si no la explica, se ve.
+    const f2 = (dif) => casoU([filaU(1, 'faltante', dif)], [cajaU(1, 'sin_publicar', 1, { primera_vez: hace(2) })], {}, { inventario_en: hace(20) });
+    assert.deepEqual([verU(f2(-1)).filas, verU(f2(-1)).aclarando, f2(-1).pendientes], [[], [[1, 'sin_publicar', 'inventario', 1]], 0]);
+    assert.deepEqual([verU(f2(-3)).filas, f2(-3).pendientes], [[[1, ['sin_publicar:1?']]], 1]);
+    // Un evento reciente aclara la tarjeta entera, salvo que ya haya algo firme en el Mercadillo.
+    const rec = { recientes: [{ sprite_id: 1, en: hace(2) }] };
+    assert.deepEqual(verU(casoU([filaU(1, 'faltante', -2)], [], rec)).aclarando, [[1, 'evento', 'inventario', 2]]);
+    assert.equal(casoU([filaU(1, 'faltante', -2)], [cajaU(1, 'sin_publicar', 1)], rec).pendientes, 1);
+    assert.equal(casoU([filaU(1, 'faltante', -2)], [], { recientes: [{ sprite_id: 1, en: hace(10) }] }).pendientes, 1);
+    // Volvieron a la mano solo las que la mano tiene de mas; el resto ya no esta a la venta. Con numero LTD, tal cual.
+    const lotesU = [loteU(1, 2), loteU(2, 3)];
+    const v2 = (extra, ltd = null, dif = 1) => verU(casoU([filaU(1, ltd ? 'ltd' : 'sobrante', dif)], [cajaU(1, 'volvieron', 3, { lotes: lotesU, numero_ltd: ltd, ...extra }), cajaU(1, 'sin_oferta', 2, { lotes: lotesU, numero_ltd: ltd, ...extra })])).filas[0][1];
+    assert.deepEqual([v2(), v2({}, 45, 0), v2({}, null, 9)], [['volvieron:1', 'sin_oferta:4'], ['volvieron:3', 'sin_oferta:2'], ['volvieron:3', 'sin_oferta:2']]);
+    const partido = casoU([filaU(1, 'sobrante', 3)], [cajaU(1, 'volvieron', 3, { lotes: lotesU }), cajaU(1, 'sin_oferta', 2, { lotes: lotesU })]).filas[0].mercado.cajas;
+    assert.deepEqual(partido.map((c) => c.lotes.map((l) => [l.lote_id, l.cantidad])), [[[1, 2], [2, 1]], [[2, 2]]], 'cada unidad en un solo sitio');
+    // Lo publicado despues de leer el Mercadillo no lo puede juzgar esa lectura.
+    const nueva = (min) => casoU([filaU(1, 'sobrante', 1)], [cajaU(1, 'volvieron', 1, { primera_vez: null, lotes: [loteU(7, 1, min)] })], {}, { leida_en: hace(60), cuentas: [{ sprite_id: 1, tipo: 'suelo', habbo: { mano: 1, venta: 0 }, app: { mano: 0, venta: 1 } }] });
+    assert.deepEqual([verU(nueva(4)).aclarando, nueva(4).pendientes], [[[1, 'recien', 'lectura', 1]], 0]);
+    assert.deepEqual([nueva(30).filas[0].mercado, nueva(30).pendientes], [{ cajas: [], venta: { habbo: 0, app: 1 }, nuevas: 1, siguen: 0 }, 1]);
+    assert.deepEqual(verU(casoU([], [cajaU(1, 'sin_oferta', 2, { lotes: [loteU(1, 1), loteU(7, 1, 4)] })], {}, { leida_en: hace(60) })).mercado, [[1, true, ['sin_oferta:1', 'recien:1?']]]);
+    const siguenU = casoU([filaU(1, 'sobrante', 1)], [cajaU(1, 'volvieron', 1, { lotes: [loteU(1, 1)] })], {}, { cuentas: [{ sprite_id: 1, tipo: 'suelo', habbo: { mano: 1, venta: 2 }, app: { mano: 0, venta: 3 } }] });
+    assert.equal(siguenU.filas[0].mercado.siguen, 2, 'de las 3 publicadas, 1 volvio');
+    // Sin registrar: ni lo que quitaste ni lo que la app ya vendio.
+    const sr = (extra) => verU(casoU([], [cajaU(1, 'sin_registrar', 3, { ofertas: [{ offer_id: 1 }, { offer_id: 2, quitada: extra.quitadas > 0 }, { offer_id: 3 }], ...extra })])).mercado.map((x) => x[2][0]);
+    assert.deepEqual([sr({}), sr({ quitadas: 1 }), sr({ quitadas: 1, vendidas_despues: 1 }), sr({ quitadas: 1, vendidas_despues: 2 })], [['sin_registrar:3'], ['sin_registrar:2'], ['sin_registrar:1'], []]);
+    assert.deepEqual([casoU([], [], {}, { leida_en: hace(180) }).mercadillo.vieja, casoU([], [], {}, { leida_en: hace(179) }).mercadillo.vieja, VIEJA_MS, ACLARAR_MS], [true, false, 3 * 3600000, 600000], 'sin cambios, el Sniper la manda cada hora');
+    // Sin foto del Mercadillo, la Auditoria de siempre: lo reciente no se aclara.
+    const sinFoto = [filaU(1, 'sobrante', 2), filaU(2, 'sin_keko', 1)];
+    assert.deepEqual(unirAuditoria({ filas: sinFoto, ...rec, mercadillo: null }, AH), { filas: sinFoto, mercado: [], aclarando: [], hasta: null, mercadillo: null, pendientes: 1 });
+    // Los avisos: tambien lo del Mercadillo que pide una decision; lo que se aclara, no, y si queda en lo que ya se sabia, tampoco.
+    const detM = crearDetectorAuditoria({ ahora: () => 0 });
+    const avisaU = (u) => { const a = detM.revisar('K', u.filas, u); return a && [a.nuevas, a.pendientes, a.cuerpo.replace(/^.*\((.*)\).*$/, '$1')]; };
+    detM.base('K', [], {});
+    const enVenta = (n, extra) => casoU([], [cajaU(1, 'sin_oferta', n, { lotes: [loteU(1, n)], ...extra })]);
+    assert.equal(avisaU(enVenta(1, { primera_vez: hace(1) })), null, 'se esta aclarando');
+    assert.deepEqual(avisaU(enVenta(1)), [1, 1, '1 en el Mercadillo']);
+    assert.equal(avisaU(enVenta(1)), null);
+    assert.equal(avisaU(enVenta(1, { primera_vez: hace(1) })), null);
+    assert.equal(avisaU(enVenta(1)), null, 'volvio a lo que ya se sabia');
+    assert.deepEqual(avisaU(enVenta(2)), [1, 1, '1 en el Mercadillo']);
+    assert.equal(avisaU(casoU([], [cajaU(5, 'dudoso', 1, { ofertas: [{ offer_id: 1 }] })])), null, 'lo dudoso no avisa');
+    assert.deepEqual(avisaU(casoU([filaU(4, 'faltante', -1)], [cajaU(4, 'sin_publicar', 1)])), [1, 1, '1 con faltantes'], 'la misma diferencia, una sola vez');
+    assert.equal(avisaU(casoU([filaU(4, 'faltante', -1)], [])), null);
+    assert.deepEqual(avisaU(casoU([filaU(4, 'faltante', -1)], [cajaU(4, 'sin_publicar', 1), cajaU(4, 'precio_distinto', 2)])), [1, 1, '1 con faltantes'], 'en la misma tarjeta, algo mas del Mercadillo');
+    ok('la Auditoria con el Mercadillo, las reglas: un furni en una sola tarjeta; lo recien movido se aclara 10 minutos como mucho (y dice que falta); volvio a la mano solo lo que sobra en ella; la lectura no juzga lo publicado ni lo vendido despues, ni lo que quitaste; los avisos no repiten lo que ya se sabia; sin foto del Mercadillo, como siempre');
+
+    // Lo que dice la pantalla (public/js/core/auditoria.js) y que dibuja todos los casos.
+    const am = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'auditoria.js')).href);
+    const lotesAm = [{ lote_id: 4, cantidad: 2, publicado_en: '2026-12-20T10:00:00Z' }, { lote_id: 7, cantidad: 3, publicado_en: '2026-12-19T10:00:00Z' }];
+    assert.deepEqual([am.tomarLotes(lotesAm, 1), am.tomarLotes(lotesAm, 4), am.tomarLotes(lotesAm, 9)],
+      [[{ lote_id: 4, cantidad: 1 }], [{ lote_id: 4, cantidad: 2 }, { lote_id: 7, cantidad: 2 }], [{ lote_id: 4, cantidad: 2 }, { lote_id: 7, cantidad: 3 }]]);
+    assert.deepEqual([am.desdeCuando(lotesAm), am.desdeCuando([{ publicado_en: null }]), am.desdeCuando([])], ['2026-12-19T10:00:00Z', null, null]);
+    const ofAm = (id, precio, ltd = null) => ({ offer_id: id, precio, numero_ltd: ltd });
+    assert.deepEqual(am.porPrecio([ofAm(1, 20), ofAm(2, 15), ofAm(3, 20, 8), ofAm(4, 20), ofAm(5, 20, 3)]).map((g) => [g.precio, g.numero_ltd, g.ofertas.map((o) => o.offer_id)]),
+      [[20, null, [1, 4]], [15, null, [2]], [20, 3, [5]], [20, 8, [3]]], 'mismo precio, juntas; cada LTD, solo');
+    // Un faltante con parte a la venta: vender, mover o borrar solo toca lo demas (y nunca el LTD que esta a la venta).
+    const faltaAm = { categoria: 'faltante', diferencia: -3, ltds_faltantes: [5, 6], lotes_ltd_faltantes: [{ lote_id: 1, numero_ltd: 5 }, { lote_id: 2, numero_ltd: 6 }] };
+    const conCajas = (cajas) => am.sinExplicar({ ...faltaAm, mercado: { cajas } });
+    assert.equal(am.sinExplicar(faltaAm), faltaAm);
+    assert.equal(conCajas([{ caso: 'sin_registrar', unidades: 2 }]).diferencia, -3);
+    const quedaAm = conCajas([{ caso: 'sin_publicar', unidades: 1, numero_ltd: 5 }, { caso: 'sin_publicar', unidades: 1, numero_ltd: null, aclarando: {} }]);
+    assert.deepEqual([quedaAm.diferencia, quedaAm.ltds_faltantes, quedaAm.lotes_ltd_faltantes], [-1, [6], [{ lote_id: 2, numero_ltd: 6 }]]);
+    assert.equal(conCajas([{ caso: 'sin_publicar', unidades: 4 }]).diferencia, 0);
+    // Por que no lo hizo sola; y con un aviso del Sniper mas nuevo que la lectura, sin boton.
+    const cajaAm = (caso, freno, extra = {}) => ({ caso, freno, unidades: 1, habbo: { mano: 1, venta: 1 }, app: { mano: 4, venta: 0 }, evento_en: null, ...extra });
+    assert.match(am.porque(cajaAm('sin_publicar', 'no_cuadra')), /en Habbo hay 2 en total y en la app 4/);
+    assert.match(am.porque(cajaAm('sin_publicar', 'foto_incompleta')), /incompleta/);
+    assert.match(am.porque(cajaAm('precio_distinto', 'ltd_sin_numero')), /qué número/);
+    assert.match(am.porque(cajaAm('sin_publicar', 'evento_posterior')), /después de las fotos/);
+    assert.match(am.porque(cajaAm('sin_publicar', null)), /todavía|Por ahora/);
+    assert.match(am.porque(cajaAm('volvieron', 'solo_aviso', { unidades: 2 })), /venderse 2 y llegarte otras 2/);
+    assert.deepEqual([am.porque(cajaAm('sin_oferta', 'solo_aviso')), am.porque(cajaAm('sin_registrar', 'solo_aviso')), am.porque(cajaAm('dudoso', 'solo_aviso'))], [null, null, null]);
+    const conEvento = (caso) => am.hayQueEsperar(cajaAm(caso, null, { evento_en: '2026-12-21T10:00:00Z' }));
+    assert.deepEqual(['sin_publicar', 'precio_distinto', 'sin_registrar', 'volvieron', 'sin_oferta', 'dudoso'].map(conEvento), [true, true, true, false, false, false]);
+    assert.match(am.porque(cajaAm('sin_publicar', 'no_cuadra', { evento_en: '2026-12-21T10:00:00Z' })), /espera a la siguiente lectura/);
+    const camAm = (que, precio, extra = {}) => ({ que, precio, cantidad: 1, numero_ltd: null, ...extra });
+    assert.deepEqual([am.textoCorregir([camAm('precio', 900, { numero_ltd: 112 })]), am.textoCorregir([camAm('hora', 9, { numero_ltd: 3 })]), am.textoCorregir([camAm('hora', 9), camAm('hora', 8)]), am.textoCorregir([camAm('precio', 38), camAm('precio_y_hora', 38)]), am.textoCorregir([camAm('precio', 38), camAm('precio', 40)])],
+      ['Es el #112: poner número y precio', 'Es el #3: poner número', 'Poner la hora de Habbo', { precio: 38 }, 'Poner los precios de Habbo']);
+    assert.deepEqual(am.textoAclarando({ caso: 'sin_publicar', falta: 'inventario' }), { que: 'salió a la venta', falta: 'falta la siguiente foto del inventario' });
+    // Los casos, los «falta» y las rutas que manda la base o el servidor existen en la pantalla.
+    const leePub = (...p) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', ...p), 'utf8');
+    const piezas = leePub('componentes', 'AuditoriaMercadillo.js'); const textosAm = leePub('core', 'auditoria.js'); const vistaAm = leePub('vistas', 'Auditoria.js');
+    for (const caso of ['sin_publicar', 'volvieron', 'sin_oferta', 'sin_registrar', 'precio_distinto']) assert.ok(piezas.includes("c.caso === '" + caso + "'"), 'falta dibujar ' + caso);
+    for (const caso of ['sin_publicar', 'volvieron', 'sin_oferta', 'sin_registrar', 'precio_distinto', 'dudoso', 'recien', 'evento']) assert.match(textosAm, new RegExp(caso + ": '"));
+    for (const falta of ['completa', 'lectura', 'inventario', 'venta']) assert.match(textosAm, new RegExp(falta + ": '"));
+    const rutasAm = fs.readFileSync(path.join(__dirname, '..', 'backend', 'routes', 'api.js'), 'utf8');
+    const usadas = [...new Set([...(piezas + vistaAm).matchAll(/\/api\/auditoria\/mercadillo\/\w+/g)].map((x) => x[0]))].sort();
+    assert.deepEqual(usadas, ['agregar', 'corregir', 'publicar', 'quitar', 'resolver'].map((x) => '/api/auditoria/mercadillo/' + x));
+    for (const u of usadas) assert.ok(rutasAm.includes("r.post('" + u + "'"), u);
+    // «Borrar» y compania, con lo que queda por explicar, no con toda la diferencia.
+    assert.match(vistaAm, /var queda = f\.categoria === 'faltante' \? sinExplicar\(f\) : f;\s+var falta = -queda\.diferencia;/);
+    assert.match(vistaAm, /formDe\(queda, abiertoAqui\)/);
+    ok('la Auditoria con el Mercadillo en la pantalla: por que la app no lo hizo sola, las ofertas juntas por precio (cada LTD, solo), que lotes toca cada boton; vender, mover o borrar un faltante no toca lo que esta a la venta; con un aviso del Sniper mas nuevo que la lectura, a esperar; todos los casos se dibujan y cada boton tiene su ruta');
+  }
   const { crearAvisosVentas } = require('../backend/core/avisos');
   let relojV = 0;
   const avV = crearAvisosVentas({ ahora: () => relojV });
@@ -1793,7 +1911,7 @@ async function main() {
     await pk.cerrar();
 
     // Sin la migracion 18: si el furni solo esta en ese keko, se hace igual; si hay lotes de otro, 428.
-    const pk17 = await crearClienteLocal({ omitir: ['20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const pk17 = await crearClienteLocal({ omitir: ['20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await pk17.crearUsuario('pk17@prueba.local', 'clave-pk17');
     await pk17.auth.signInWithPassword({ email: 'pk17@prueba.local', password: 'clave-pk17' });
     const conex17 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: pk17 });
@@ -2078,7 +2196,7 @@ async function main() {
     assert.ok((await vs.from('ventas_por_asignar').select('id').eq('keko', 'Ux_Data')).data.length > 0, 'las de otros kekos se quedan');
     await vs.cerrar();
     // Sobre una base con la 18: la venta se rechaza (sin registrarse); con la migracion (dos veces) ya entra.
-    const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await v18.crearUsuario('v18@prueba.local', 'clave-v18');
     await v18.auth.signInWithPassword({ email: 'v18@prueba.local', password: 'clave-v18' });
     const conex18 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: v18 });
@@ -2147,7 +2265,7 @@ async function main() {
     assert.deepEqual([(await negHm.actualizarCompra(vendHoy.id, { fecha_venta: '2026-09-30' })).vendido_en, (await loteHm(vendHoy.id)).vendido_por], [null, 'manual']);
     // Sin la migracion 20 (una base con la 19): se reintenta sin la hora y nunca se pierde el keko.
     await hm.cerrar();
-    const h19 = await crearClienteLocal({ omitir: ['20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const h19 = await crearClienteLocal({ omitir: ['20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await h19.crearUsuario('h19@prueba.local', 'clave-h19');
     await h19.auth.signInWithPassword({ email: 'h19@prueba.local', password: 'clave-h19' });
     const conexH19 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: h19 });
@@ -2512,7 +2630,7 @@ async function main() {
 
     // Sin la migracion 21 (una base con la 20): la foto entra como siempre, sin regresos. Con la
     // migracion (dos veces), la misma foto devuelve lo caducado.
-    const r20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const r20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await r20.crearUsuario('r20@prueba.local', 'clave-r20');
     await r20.auth.signInWithPassword({ email: 'r20@prueba.local', password: 'clave-r20' });
     const conexR20 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: r20 });
@@ -2699,7 +2817,7 @@ async function main() {
     ok('el precio de lo publicado en un keko manual (migracion 22): las unidades a un precio y moneda o un solo lote, de lo publicado hace mas tiempo a lo mas nuevo (el plan de la ventana es el de la base); una parte divide el lote y la nueva conserva keko, fecha de publicacion, quien lo publico y costo; la fecha no cambia y la ganancia se recalcula; en un keko con Sniper o sin keko, nunca; avisa si el precio cambio mientras tanto; lingos a creditos; un LTD conserva su numero; ni anon ni otro usuario');
 
     // Sin la migracion 22 (una base con la 21): la app pide la migracion; con ella (dos veces), cambia.
-    const p21 = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const p21 = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await p21.crearUsuario('p21@prueba.local', 'clave-p21');
     await p21.auth.signInWithPassword({ email: 'p21@prueba.local', password: 'clave-p21' });
     const conexP21 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p21 });
@@ -2721,7 +2839,7 @@ async function main() {
     assert.equal((await crearServicioInstalacion().comprobar(p21.comoAnon())).siguiente, '20261019000000_publicar_lo_caducado.sql', 'el asistente ya ve la 22');
     assert.equal((await negP21.cambiarPrecioLote(c21.id, { precio: 160 })).cantidad, 1, 'con la migracion, cambia');
     await p21.cerrar();
-    const p20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const p20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await assert.rejects(p20.pg.exec(mig22), /Falta ejecutar antes 20261017000000_regreso_mercadillo\.sql/, 'sin la 21 no entra');
     await p20.cerrar();
     ok('el precio en un keko manual sin la migracion 22 (base con la 21): la app pide la 22 y el asistente la ve; la migracion entra dos veces y despues cambia; sin la 21 no entra');
@@ -2932,7 +3050,7 @@ async function main() {
 
     // Sin la migracion 23 (una base con la 22): la carrera rechaza y publicar toma de otro keko, como antes; con ella
     // (dos veces), reutiliza y no cruza kekos. Sin la 22 no entra.
-    const p22 = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const p22 = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await p22.crearUsuario('p22@prueba.local', 'clave-p22');
     await p22.auth.signInWithPassword({ email: 'p22@prueba.local', password: 'clave-p22' });
     const conexP22 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p22 });
@@ -2964,7 +3082,7 @@ async function main() {
     rP22 = await evP22([publicarVs('p22_p4', 996100, 1, 60, Date.now() - 30000)]);
     assert.equal(rP22.errores.length, 1, 'y ya no cruza kekos');
     await p22.cerrar();
-    const p21b = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const p21b = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await assert.rejects(p21b.pg.exec(mig23), /Falta ejecutar antes 20261018000000_precio_kekos_manuales\.sql/, 'sin la 22 no entra');
     await p21b.cerrar();
     ok('publicar sin la migracion 23 (base con la 22): la carrera se rechaza y publicar toma lo de otro keko, como antes; el asistente ve que falta; la migracion entra dos veces y despues reutiliza y no cruza kekos; sin la 22 no entra');
@@ -3396,7 +3514,7 @@ async function main() {
     ok('la foto del Mercadillo, en observacion (migracion 24): la Heladera (sin publicar, con el lote, el precio y la hora que pondria) y ningun lote cambia en ningun envio; solo corregiria si la suma cuadra, nada se movio despues de las DOS fotos y la foto vino completa; venta en camino, vuelta a la mano y lo no registrado solo avisan; varios precios, lingos, partes de un lote y LTD por numero; 150 casos al azar; el reenvio tras el inventario la aclara sin contar otra lectura ni moverle la hora (reloj adelantado); la bitacora cuenta lecturas nuevas, guarda las dos fotos y se cierra; cerrada a anon; la consulta de observacion es de solo lectura y aparta las pasajeras; la limpieza profunda la borra');
 
     // Sin la migracion 24 (una base con la 23): el Sniper recibe «no existe» y lo demas sigue; entra dos veces; sin la 23, no.
-    const p23 = await crearClienteLocal({ omitir: ['20261020000000_foto_mercadillo.sql'] });
+    const p23 = await crearClienteLocal({ omitir: ['20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await p23.crearUsuario('p23@prueba.local', 'clave-p23');
     await p23.auth.signInWithPassword({ email: 'p23@prueba.local', password: 'clave-p23' });
     const conexP23 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p23 });
@@ -3425,12 +3543,430 @@ async function main() {
     await p23.pg.exec(mig24);
     assert.equal((await p23.pg.query('select count(*)::int as n from public.mercadillo_habbo')).rows[0].n, 1, 'correrla otra vez no borra lo guardado');
     assert.equal((await mercP23()).data.guardada, true);
-    assert.equal((await crearServicioInstalacion().comprobar(p23.comoAnon())).completa, true);
+    assert.equal((await crearServicioInstalacion().comprobar(p23.comoAnon())).siguiente, '20261021000000_auditoria_con_mercadillo.sql', 'el asistente ya ve la 24');
     await p23.cerrar();
-    const p22b = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const p22b = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await assert.rejects(p22b.pg.exec(mig24), /Falta ejecutar antes 20261019000000_publicar_lo_caducado\.sql/, 'sin la 23 no entra');
     await p22b.cerrar();
     ok('la foto del Mercadillo sin la migracion 24 (base con la 23): el Sniper recibe que no existe y la foto del inventario sigue; el asistente ve que falta; entra dos veces sin perder nada; sin la 23 no entra');
+
+    // ── La Auditoria con el Mercadillo y sus botones (migracion 25, v2.2.0 fase 3) ──
+    // Los casos de la maqueta aprobada contra la base real: que muestra la Auditoria (una sola
+    // lista) y que hace cada boton. Nada se corrige solo; si lo que viste ya cambio, 409.
+    const ma = await crearClienteLocal();
+    await ma.crearUsuario('ma@prueba.local', 'clave-ma');
+    await ma.crearUsuario('mb@prueba.local', 'clave-mb');
+    await ma.auth.signInWithPassword({ email: 'ma@prueba.local', password: 'clave-ma' });
+    const conexMa = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: ma });
+    await conexMa.iniciar();
+    const SPR = { hel: 1634, gris: 7001, seto: 7002, lamp: 7003, fon: 7004, pat: 7005, dra: 7006, deco: 7007, hoy: 7008, ven: 7009, reg: 7010, mix: 7011, ltd: 7012, dos: 7013 };
+    const fdMa = { estado: () => ({ disponible: false }), porSpriteId: (s, t) => (s === SPR.pat && t === 'suelo' ? { nombre: 'Patito Dientes de Sable Ámbar', classname: 'patito_ambar', revision: 9, sprite_id: s, tipo: t } : null) };
+    const negMa = crearServicioNegocio({ conexion: conexMa, furnidata: fdMa });
+    const anonMa = ma.comoAnon();
+    const tkMa = (await negMa.crearToken('Sniper-k2')).token;
+    const tkMa3 = (await negMa.crearToken('Sniper-k3')).token;
+    const JD = '-JDark';
+    const sqlMa = async (q, p = []) => (await ma.pg.query(q, p)).rows;
+    const H168 = 168 * H;
+    const minuto = (t) => Math.floor(t / 60000) * 60000;
+    let idOfMa = 5000;
+    const ofMa = (sprite, precio, publicada, extra = {}) => ({ offer_id: ++idOfMa, sprite_id: sprite, tipo: 'suelo', precio_lista: precio, caduca_en: minuto(publicada) + H168, numero_ltd: null, ...extra });
+    let manoMa = {};      // sprite -> { cantidad, ltds } o cantidad
+    let ventaMa = [];     // las ofertas de Habbo
+    const fotoMa = async (keko = JD, token = tkMa, mano = manoMa) => {
+      const r = await anonMa.rpc('auditar_inventario', { token_sniper: token, keko, hotel: 'es',
+        inventario: Object.entries(mano).filter(([, v]) => v).map(([s, v]) => ({ sprite_id: Number(s), tipo: 'suelo', ...(typeof v === 'object' ? v : { cantidad: v }) })) });
+      assert.equal(r.error, null, JSON.stringify(r.error));
+      return r.data;
+    };
+    const leeMa = async (keko = JD, token = tkMa, ofertas = ventaMa, extra = {}) => {
+      const r = await anonMa.rpc('auditar_mercadillo', { token_sniper: token, keko, hotel: 'es', leida_en: Date.now(), ofertas, ...extra });
+      assert.equal(r.error, null, JSON.stringify(r.error));
+      assert.equal(r.data.guardada, true, JSON.stringify(r.data));
+      return r.data;
+    };
+    const evMa = async (eventos, token = tkMa) => {
+      const r = (await anonMa.rpc('registrar_eventos_sniper', { token_sniper: token, eventos })).data;
+      assert.deepEqual(r.errores, []);
+      return r;
+    };
+    // El tiempo pasa: lo guardado hasta ahora queda `h` horas atras (lotes, eventos, fotos y bitacora).
+    const pasaMa = async (h = 1) => {
+      const i = `interval '${h} hours'`;
+      await sqlMa('alter table public.compras disable trigger user');
+      await sqlMa(`update public.compras set actualizado_en = actualizado_en - ${i}`);
+      await sqlMa('alter table public.compras enable trigger user');
+      await sqlMa(`update public.eventos_sniper set recibido_en = recibido_en - ${i}`);
+      await sqlMa(`update public.inventario_habbo set recibido_en = recibido_en - ${i}`);
+      await sqlMa(`update public.mercadillo_habbo set leida_en = leida_en - ${i}, recibido_en = recibido_en - ${i}, leida_bot = leida_bot - ${h * H}`);
+      await sqlMa(`update public.mercadillo_diferencias set primera_vez = primera_vez - ${i}`);
+    };
+    // Las dos fotos de ahora, y otra vez cuando lo que muestran ya no es reciente.
+    const fijarMa = async () => { await pasaMa(); await fotoMa(); await leeMa(); await pasaMa(); await fotoMa(); await leeMa(); };
+    const lotesMa = (sprite) => sqlMa('select c.id, c.estado, c.cantidad, c.keko, c.precio_lista::float as lista, c.moneda_lista, c.publicado_en, c.publicado_por, c.numero_ltd, c.precio_compra::float as costo, '
+      + 'c.moneda_compra, c.origen_id, c.notas, c.fecha_compra::text as fecha from public.compras c join public.furnis f on f.id = c.furni_id where f.sprite_id = $1 order by c.id', [sprite]);
+    const filaMa = (a, sprite) => a.filas.find((f) => f.sprite_id === sprite) || null;
+    const tarjetaMa = (a, sprite) => a.mercado.find((f) => f.sprite_id === sprite) || null;
+    const cajaMa = (x, caso) => (x.mercado ? x.mercado.cajas : x.cajas).find((c) => c.caso === caso) || null;
+    const refMa = (sprite, extra) => ({ keko: JD, sprite_id: sprite, tipo: 'suelo', ...extra });
+    const idsOf = (caja) => caja.ofertas.map((o) => o.offer_id);
+
+    // 1) Sin foto del Mercadillo, como siempre: mismas filas y mismo numero que antes de la v2.2.0.
+    await fotoMa(JD, tkMa, {});
+    await fotoMa('Claudio4.8', tkMa3, {});
+    await evMa([compraVs('ma_hel', SPR.hel, 1, 70)]);
+    let aMa = await negMa.auditoria(JD);
+    assert.deepEqual([aMa.con_mercadillo, aMa.mercadillo, aMa.mercado, aMa.aclarando, aMa.pendientes, aMa.filas.map((f) => [f.sprite_id, f.categoria, f.mercado])],
+      [true, null, [], [], 1, [[SPR.hel, 'faltante', undefined]]], 'sin foto del Mercadillo, un evento reciente no aclara nada: como hoy');
+    assert.deepEqual(aMa.filas, (await ma.rpc('auditoria_inventario', { p_keko: JD })).data.filas);
+    assert.deepEqual((await negMa.resumenAuditoria()).kekos.map((k) => [k.keko, k.pendientes, k.leida_en]).sort(), [[JD, 1, null], ['Claudio4.8', 0, null]]);
+
+    // 2) La Heladera: a la venta en Habbo y en la app en la mano. Recien vista se aclara sola; luego pide tu clic.
+    const tHel = Date.now() - 25 * 60000;
+    ventaMa = [ofMa(SPR.hel, 89, tHel)];
+    await pasaMa();
+    await leeMa();
+    aMa = await negMa.auditoria(JD);
+    assert.deepEqual([aMa.pendientes, aMa.filas, aMa.mercado, aMa.aclarando.map((x) => [x.sprite_id, x.caso, x.falta, x.unidades])],
+      [0, [], [], [[SPR.hel, 'sin_publicar', 'inventario', 1]]], 'recien vista y con el inventario de antes: se aclara, sin contar');
+    assert.ok(Math.abs(aMa.hasta - Date.now() - 10 * 60000) < 5000, 'diez minutos como mucho');
+    assert.equal(aMa.mercadillo.conteo.aclarandose, 1);
+    let rMa = await negMa.resumenAuditoria();
+    assert.deepEqual([rMa.pendientes, rMa.hasta, rMa.kekos.map((k) => [k.keko, k.pendientes]).sort()], [0, aMa.hasta, [[JD, 0], ['Claudio4.8', 0]]]);
+    await fijarMa();
+    aMa = await negMa.auditoria(JD);
+    let fMa = filaMa(aMa, SPR.hel);
+    assert.deepEqual([aMa.pendientes, aMa.aclarando, aMa.hasta, fMa.categoria, fMa.mercado.venta, fMa.mercado.siguen], [1, [], null, 'faltante', { habbo: 1, app: 0 }, 0]);
+    let cMa = cajaMa(fMa, 'sin_publicar');
+    assert.deepEqual([cMa.unidades, cMa.freno, cMa.ofertas.map((o) => o.precio), aMa.mercado], [1, null, [89], []], 'una sola tarjeta por furni');
+    const conteoHel = aMa.mercadillo.conteo;
+    assert.deepEqual([conteoHel.cuadran, conteoHel.ofertas, conteoHel.sin_publicar], [0, 1, 1]);
+    // Otra oferta que la que viste: 409 y no toca nada.
+    const antesHel = await lotesMa(SPR.hel);
+    for (const otras of [[1], [idsOf(cMa)[0] + 1], [...idsOf(cMa), idsOf(cMa)[0] + 1]]) await rechaza(negMa.publicarOferta(refMa(SPR.hel, { ofertas: otras })), /cambió/);
+    await rechaza(negMa.publicarOferta(refMa(SPR.hel, { ofertas: [] })), /Faltan las ofertas/);
+    await rechaza(negMa.publicarOferta(refMa(SPR.gris, { ofertas: idsOf(cMa) })), /ya no está/);
+    assert.deepEqual(await lotesMa(SPR.hel), antesHel);
+    const pubHel = await negMa.publicarOferta(refMa(SPR.hel, { ofertas: idsOf(cMa) }));
+    assert.deepEqual([pubHel.cantidad, pubHel.ventas], [1, 0]);
+    assert.deepEqual((await lotesMa(SPR.hel)).map((l) => [l.id, l.estado, l.lista, l.moneda_lista, Date.parse(l.publicado_en), l.publicado_por, l.keko, l.costo]),
+      [[antesHel[0].id, 'publicado', 89, 'creditos', minuto(tHel), 'sniper', JD, 70]], 'el mismo lote, con el precio y la hora de Habbo');
+    await rechaza(negMa.publicarOferta(refMa(SPR.hel, { ofertas: idsOf(cMa) })), /ya no está/, 'dos clics: el segundo no hace nada');
+    aMa = await negMa.auditoria(JD);
+    assert.deepEqual([aMa.pendientes, aMa.filas, aMa.mercado, aMa.mercadillo.conteo.cuadran], [0, [], [], 1], 'sin esperar otra foto, cuadra');
+
+    // 3) Heladera Gris: 4 en la app y 1 en Habbo, con 1 a la venta. Las otras 2 siguen como faltantes.
+    await evMa([compraVs('ma_gris1', SPR.gris, 1, 30), compraVs('ma_gris2', SPR.gris, 3, 35)]);
+    ventaMa.push(ofMa(SPR.gris, 60, Date.now() - 5 * H));
+    manoMa[SPR.gris] = 1;
+    await fijarMa();
+    aMa = await negMa.auditoria(JD);
+    fMa = filaMa(aMa, SPR.gris); cMa = cajaMa(fMa, 'sin_publicar');
+    assert.deepEqual([fMa.diferencia, cMa.unidades, cMa.freno, cMa.habbo, cMa.app], [-3, 1, 'no_cuadra', { mano: 1, venta: 1 }, { mano: 4, venta: 0 }]);
+    await negMa.publicarOferta(refMa(SPR.gris, { ofertas: idsOf(cMa) }));
+    assert.deepEqual((await lotesMa(SPR.gris)).map((l) => [l.estado, l.cantidad, l.lista]), [['publicado', 1, 60], ['comprado', 3, null]], 'sale del lote mas antiguo');
+    fMa = filaMa(await negMa.auditoria(JD), SPR.gris);
+    assert.deepEqual([fMa.diferencia, fMa.mercado.cajas, fMa.mercado.venta], [-2, [], { habbo: 1, app: 1 }], 'y las otras 2 siguen faltando: tu clic no las esconde');
+    manoMa[SPR.gris] = 3;
+
+    // 4) Seto: volvio a la mano justo el lote que ya no esta a la venta (el nuevo, a 50), no el mas antiguo.
+    await evMa([compraVs('ma_seto1', SPR.seto, 1, 20), compraVs('ma_seto2', SPR.seto, 2, 22)]);
+    const tS1 = Date.now() - 50 * H; const tS2 = Date.now() - 30 * H;
+    await evMa([publicarVs('ma_seto_p1', SPR.seto, 1, 45, tS1), publicarVs('ma_seto_p2', SPR.seto, 2, 50, tS2)]);
+    // 5) Lampara: sobra 1 en la mano y las 3 publicadas siguen a la venta: es otra unidad.
+    await evMa([compraVs('ma_lamp', SPR.lamp, 4, 100), publicarVs('ma_lamp_p', SPR.lamp, 3, 180, tS1)]);
+    ventaMa.push(ofMa(SPR.seto, 45, tS1), ofMa(SPR.lamp, 180, tS1), ofMa(SPR.lamp, 180, tS1), ofMa(SPR.lamp, 180, tS1));
+    manoMa[SPR.seto] = 2; manoMa[SPR.lamp] = 2;
+    await fijarMa();
+    aMa = await negMa.auditoria(JD);
+    const [setoA, setoB] = await lotesMa(SPR.seto);
+    fMa = filaMa(aMa, SPR.seto); cMa = cajaMa(fMa, 'volvieron');
+    assert.deepEqual([fMa.categoria, fMa.diferencia, cMa.unidades, cMa.lotes.map((l) => [l.lote_id, l.cantidad, l.precio_lista, l.publicado_por, l.caducada]), fMa.mercado.siguen],
+      ['sobrante', 2, 2, [[setoB.id, 2, 50, 'sniper', false]], 1]);
+    assert.deepEqual([filaMa(aMa, SPR.lamp).diferencia, filaMa(aMa, SPR.lamp).mercado.cajas, filaMa(aMa, SPR.lamp).mercado.siguen, aMa.pendientes], [1, [], 3, 2]);
+    // Ni un lote que sigue a la venta, ni mas unidades de las que faltan, ni un lote inventado.
+    const mal4 = (extra) => negMa.resolverSinOferta(refMa(SPR.seto, { accion: 'volvio', ...extra }));
+    await rechaza(mal4({ lotes: [{ lote_id: setoA.id, cantidad: 1 }] }), /cambió/);
+    await rechaza(mal4({ lotes: [{ lote_id: setoB.id, cantidad: 3 }] }), /cambió/);
+    await rechaza(mal4({ lotes: [{ lote_id: 999999, cantidad: 1 }] }), /cambió/);
+    await rechaza(mal4({ lotes: [] }), /cuántas unidades/);
+    await rechaza(mal4({ lotes: [{ lote_id: setoB.id, cantidad: 0 }] }), /cuántas unidades/);
+    await rechaza(mal4({ lotes: [{ lote_id: setoB.id, cantidad: 1 }, { lote_id: setoB.id, cantidad: 1 }] }), /cuántas unidades/);
+    await rechaza(mal4({ accion: 'otra', lotes: [{ lote_id: setoB.id, cantidad: 1 }] }), /No se sabe/);
+    await mal4({ lotes: [{ lote_id: setoB.id, cantidad: 2 }] });
+    assert.deepEqual((await lotesMa(SPR.seto)).map((l) => [l.id, l.estado, l.cantidad, l.lista, l.keko]), [[setoA.id, 'publicado', 1, 45, JD], [setoB.id, 'comprado', 2, null, JD]]);
+    aMa = await negMa.auditoria(JD);
+    assert.equal(filaMa(aMa, SPR.seto), null);
+    await negMa.entradaAuditoria({ furni_id: filaMa(aMa, SPR.lamp).furni_id, keko: JD, cantidad: 1, precio: 100, moneda: 'creditos' });
+
+    // 6) Fontana: publicada en la app y ya no esta en ningun lado. Se vendio, esta en otro keko o se borra.
+    await evMa([compraVs('ma_fon', SPR.fon, 6, 80), publicarVs('ma_fon_p', SPR.fon, 6, 120, tS2)]);
+    await fijarMa();
+    aMa = await negMa.auditoria(JD);
+    let tMa = tarjetaMa(aMa, SPR.fon); cMa = cajaMa(tMa, 'sin_oferta');
+    const [fonA] = await lotesMa(SPR.fon);
+    assert.deepEqual([tMa.decide, tMa.habbo, tMa.app, cMa.unidades, cMa.lotes.map((l) => [l.lote_id, l.cantidad, l.precio_lista]), aMa.pendientes, aMa.mercadillo.conteo.no_estan],
+      [true, { mano: 0, venta: 0 }, { mano: 0, venta: 6 }, 6, [[fonA.id, 6, 120]], 1, 6]);
+    await rechaza(negMa.resolverSinOferta(refMa(SPR.fon, { accion: 'volvio', lotes: [{ lote_id: fonA.id, cantidad: 1 }] })), /ya no está/, 'en la mano no hay ninguna de mas: no pudo volver');
+    await negMa.vender(fonA.id, { cantidad: 2, precio_venta: 120, moneda_venta: 'creditos' });
+    const mover6 = (hacia, cantidad = 1) => negMa.resolverSinOferta(refMa(SPR.fon, { accion: 'mover', hacia, lotes: [{ lote_id: fonA.id, cantidad }] }));
+    await rechaza(mover6(' '), /Falta el keko/);
+    await rechaza(mover6('-jdark'), /el mismo/);
+    await rechaza(mover6('x'.repeat(61)), /60 caracteres/);
+    await mover6('claudio4.8');
+    await mover6('Bodega Uno');
+    assert.deepEqual((await lotesMa(SPR.fon)).map((l) => [l.estado, l.cantidad, l.keko, l.lista, l.costo]),
+      [['publicado', 2, JD, 120, 80], ['vendido', 2, JD, 120, 80], ['comprado', 1, 'Claudio4.8', null, 80], ['comprado', 1, 'Bodega Uno', null, 80]], 'el keko que ya conoces, con su nombre; uno nuevo queda como manual');
+    assert.deepEqual((await sqlMa('select nombre from public.kekos')).map((k) => k.nombre), ['Bodega Uno']);
+    await negMa.resolverSinOferta(refMa(SPR.fon, { accion: 'borrar', lotes: [{ lote_id: fonA.id, cantidad: 1 }] }));
+    assert.equal((await lotesMa(SPR.fon))[0].cantidad, 1);
+    await negMa.resolverSinOferta(refMa(SPR.fon, { accion: 'borrar', lotes: [{ lote_id: fonA.id, cantidad: 1 }] }));
+    assert.equal((await lotesMa(SPR.fon)).some((l) => l.id === fonA.id), false);
+    assert.equal(tarjetaMa(await negMa.auditoria(JD), SPR.fon), null, 'resuelta');
+
+    // 7) Patito: a la venta y la app no lo tiene. Entra ya publicado, un lote por precio, con el furni creado.
+    const tP = Date.now() - 26 * H;
+    ventaMa.push(ofMa(SPR.pat, 250, tP), ofMa(SPR.pat, 250, tP + 60000), ofMa(SPR.pat, 240, tP), ofMa(SPR.pat, 245, tP), ofMa(SPR.pat, 250, tP + 2 * H), ofMa(SPR.pat, 300, tP, { numero_ltd: 7 }));
+    await fijarMa();
+    aMa = await negMa.auditoria(JD);
+    tMa = tarjetaMa(aMa, SPR.pat); cMa = cajaMa(tMa, 'sin_registrar');
+    assert.deepEqual([tMa.furni_id, tMa.catalogo.nombre, cMa.unidades, cMa.ofertas.map((o) => o.precio).sort(), aMa.pendientes], [null, 'Patito Dientes de Sable Ámbar', 6, [240, 245, 250, 250, 250, 300], 1]);
+    const alta7 = (ofertas, extra = {}) => negMa.agregarPublicada(refMa(SPR.pat, { ofertas, costo: 200, moneda: 'creditos', ...extra }));
+    await rechaza(alta7(idsOf(cMa), { costo: '' }), /Falta El costo/);
+    await rechaza(alta7(idsOf(cMa), { costo: -1 }), /mayor o igual a 0/);
+    await rechaza(alta7([1]), /cambió/);
+    await rechaza(alta7([idsOf(cMa)[0], idsOf(cMa)[0]]), /cambió/, 'la misma oferta dos veces, no');
+    for (const p_costo of [null, -1]) assert.equal((await ma.rpc('agregar_publicada', { p_keko: JD, p_sprite_id: SPR.pat, p_tipo: 'suelo', p_ofertas: idsOf(cMa), p_costo })).error.code, 'PT400', 'la base tambien exige el costo');
+    assert.equal((await lotesMa(SPR.pat)).length, 0);
+    const de7 = (precio) => cMa.ofertas.filter((o) => o.precio === precio).map((o) => o.offer_id);
+    const alta = await alta7([...de7(250), ...de7(300), ...de7(245)]);
+    assert.deepEqual([alta.furni_creado, alta.cantidad, alta.lotes.length], [true, 5, 4]);
+    assert.deepEqual((await lotesMa(SPR.pat)).map((l) => [l.estado, l.cantidad, l.lista, Date.parse(l.publicado_en), l.publicado_por, l.keko, l.numero_ltd, l.costo, l.notas]), [
+      ['publicado', 1, 245, minuto(tP), 'sniper', JD, null, 200, 'Agregada desde la Auditoría del Mercadillo'],
+      ['publicado', 2, 250, minuto(tP), 'sniper', JD, null, 200, 'Agregada desde la Auditoría del Mercadillo'],
+      ['publicado', 1, 250, minuto(tP + 2 * H), 'sniper', JD, null, 200, 'Agregada desde la Auditoría del Mercadillo'],
+      ['publicado', 1, 300, minuto(tP), 'sniper', JD, 7, 200, 'Agregada desde la Auditoría del Mercadillo']], 'la misma hora y precio, un lote; un LTD, siempre aparte');
+    assert.deepEqual((await sqlMa('select nombre, classname, revision, tipo from public.furnis where sprite_id = $1', [SPR.pat])), [{ nombre: 'Patito Dientes de Sable Ámbar', classname: 'patito_ambar', revision: 9, tipo: 'suelo' }]);
+    assert.ok((await lotesMa(SPR.pat)).every((l) => l.fecha <= new Date(tP + 3 * H).toISOString().slice(0, 10)), 'comprada, como tarde, el dia en que se publico');
+    // Queda la de 240: no es mercancia, fuera de la auditoria. Otra nueva vuelve a aparecer; la quitada, no.
+    aMa = await negMa.auditoria(JD);
+    cMa = cajaMa(tarjetaMa(aMa, SPR.pat), 'sin_registrar');
+    assert.deepEqual([cMa.unidades, cMa.ofertas.map((o) => o.precio)], [1, [240]]);
+    assert.deepEqual((await negMa.quitarOfertas({ keko: '-jdark', ofertas: idsOf(cMa) })).ofertas, 1);
+    const quitada = idsOf(cMa)[0];
+    aMa = await negMa.auditoria(JD);
+    assert.deepEqual([aMa.pendientes, aMa.mercado, aMa.mercadillo.conteo.quitadas, aMa.mercadillo.quitadas.map((q) => [q.offer_id, q.nombre, q.precio])], [0, [], 1, [[quitada, 'Patito Dientes de Sable Ámbar', 240]]]);
+    assert.equal(aMa.mercadillo.conteo.ofertas, aMa.mercadillo.conteo.cuadran, 'las quitadas no cuentan en «N de M cuadran»');
+    ventaMa.push(ofMa(SPR.pat, 260, tP));
+    await fijarMa();
+    cMa = cajaMa(tarjetaMa(await negMa.auditoria(JD), SPR.pat), 'sin_registrar');
+    assert.deepEqual([cMa.unidades, cMa.ofertas.map((o) => o.precio)], [1, [260]], 'solo la nueva');
+    assert.equal((await negMa.quitarOfertas({ keko: JD, ofertas: [quitada], quitar: false })).ofertas, 1);
+    assert.equal(cajaMa(tarjetaMa(await negMa.auditoria(JD), SPR.pat), 'sin_registrar').unidades, 2, 'incluida de nuevo');
+    await negMa.quitarOfertas({ keko: JD, ofertas: [quitada] });
+    ventaMa = ventaMa.filter((o) => o.offer_id !== quitada);
+    await fijarMa();
+    await negMa.quitarOfertas({ keko: JD, ofertas: idsOf(cMa) });
+    assert.deepEqual((await sqlMa('select offer_id::int as o from public.exclusiones_mercadillo')).map((x) => x.o), idsOf(cMa), 'las de ofertas que ya no existen se van');
+    await rechaza(negMa.quitarOfertas({ keko: 'Claudio4.8', ofertas: [1] }), /Todavía no llegó el Mercadillo/);
+
+    // 8) LTD Dragon: publicado sin numero a 950 y en Habbo el #112 a 900. Y un lote de 3 con 1 a otro precio.
+    await evMa([compraVs('ma_dra', SPR.dra, 1, 600), publicarVs('ma_dra_p', SPR.dra, 1, 950, tS2)]);
+    const furniMix = (await negMa.crearCompra({ nombre: 'Mezcla', cantidad: 3, precio_compra: 10, keko: JD })).furni_id;
+    await sqlMa('update public.furnis set sprite_id = $1 where id = $2', [SPR.mix, furniMix]);
+    await negMa.publicarFurni(furniMix, { cantidad: 3, precio_lista: 20, keko: JD });
+    await sqlMa("update public.compras set publicado_en = $2 where furni_id = $1", [furniMix, new Date(tS2).toISOString()]);
+    ventaMa.push(ofMa(SPR.dra, 900, tS2, { numero_ltd: 112 }), ofMa(SPR.mix, 20, tS2), ofMa(SPR.mix, 20, tS2), ofMa(SPR.mix, 17, tS2 + 3 * H));
+    await fijarMa();
+    aMa = await negMa.auditoria(JD);
+    cMa = cajaMa(tarjetaMa(aMa, SPR.dra), 'precio_distinto');
+    assert.deepEqual([cMa.freno, cMa.correccion.map((c) => [c.que, c.precio_antes, c.precio, c.numero_ltd])], ['ltd_sin_numero', [['precio', 950, 900, 112]]]);
+    const corregir8 = (sprite, cambios) => negMa.corregirOferta(refMa(sprite, { cambios }));
+    await rechaza(corregir8(SPR.dra, [{ ...cMa.correccion[0], precio: 901 }]), /cambió/);
+    await rechaza(corregir8(SPR.dra, [{ ...cMa.correccion[0], numero_ltd: 113 }]), /#113/);
+    await rechaza(corregir8(SPR.dra, []), /Falta qué corregir/);
+    await corregir8(SPR.dra, cMa.correccion);
+    assert.deepEqual((await lotesMa(SPR.dra)).map((l) => [l.estado, l.lista, l.numero_ltd, l.publicado_por, Date.parse(l.publicado_en)]), [['publicado', 900, 112, 'sniper', minuto(tS2)]]);
+    cMa = cajaMa(tarjetaMa(aMa, SPR.mix), 'precio_distinto');
+    assert.deepEqual([cMa.freno, cMa.correccion.map((c) => [c.que, c.cantidad, c.precio_antes, c.precio, c.numero_ltd])], [null, [['precio_y_hora', 1, 20, 17, null]]]);
+    await rechaza(corregir8(SPR.mix, [cMa.correccion[0], cMa.correccion[0]]), /cambió/);
+    await corregir8(SPR.mix, cMa.correccion);
+    const mix = await lotesMa(SPR.mix);
+    assert.deepEqual(mix.map((l) => [l.cantidad, l.lista, l.publicado_por, Date.parse(l.publicado_en), l.origen_id]),
+      [[2, 20, 'manual', tS2, null], [1, 17, 'manual', minuto(tS2 + 3 * H), mix[0].id]], 'solo esa unidad cambia, y sigue «publicado por ti»');
+    // El numero que ya tiene otro lote de ese keko no se pone dos veces.
+    await evMa([compraVs('ma_dra2', SPR.dra, 1, 610), publicarVs('ma_dra2_p', SPR.dra, 1, 950, tS2)]);
+    ventaMa.push(ofMa(SPR.dra, 900, tS2));
+    await fijarMa();
+    cMa = cajaMa(tarjetaMa(await negMa.auditoria(JD), SPR.dra), 'precio_distinto');
+    assert.deepEqual(cMa.correccion.map((c) => [c.precio, c.numero_ltd]), [[900, null]]);
+    await rechaza(corregir8(SPR.dra, [{ ...cMa.correccion[0], numero_ltd: 112 }]), /#112/);
+    await corregir8(SPR.dra, cMa.correccion);
+    aMa = await negMa.auditoria(JD);
+    assert.deepEqual([aMa.pendientes, aMa.mercado, aMa.filas], [0, [], []]);
+
+    // 8b) Un LTD en la mano sin numero y a la venta en Habbo: al publicarlo recibe el suyo. Y una venta que
+    // llego antes (quedo por asignar) casa con lo que publicas.
+    await evMa([compraVs('ma_ltd', SPR.ltd, 2, 500), compraVs('ma_dos', SPR.dos, 2, 20)]);
+    ventaMa.push(ofMa(SPR.ltd, 700, tS2, { numero_ltd: 33 }), ofMa(SPR.ltd, 710, tS2 + 60000, { numero_ltd: 34 }), ofMa(SPR.dos, 30, tS2));
+    await evMa([ventaVs('ma_dos_v', SPR.dos, 30, Date.now() - 2 * H, { keko: JD })]);
+    await fijarMa();
+    aMa = await negMa.auditoria(JD);
+    cMa = cajaMa(filaMa(aMa, SPR.ltd), 'sin_publicar');
+    assert.deepEqual([cMa.numero_ltd, cMa.ofertas.map((o) => [o.precio, o.numero_ltd])], [null, [[700, 33], [710, 34]]]);
+    await negMa.publicarOferta(refMa(SPR.ltd, { ofertas: idsOf(cMa) }));
+    assert.deepEqual((await lotesMa(SPR.ltd)).map((l) => [l.estado, l.cantidad, l.lista, l.numero_ltd]).sort((x, y) => x[3] - y[3]), [['publicado', 1, 700, 33], ['publicado', 1, 710, 34]]);
+    assert.equal(filaMa(aMa, SPR.dos).diferencia, -2);
+    const dos1 = await negMa.publicarOferta(refMa(SPR.dos, { ofertas: idsOf(cajaMa(filaMa(aMa, SPR.dos), 'sin_publicar')) }));
+    assert.deepEqual([dos1.ventas, (await lotesMa(SPR.dos)).map((l) => [l.estado, l.cantidad]).sort()], [1, [['comprado', 1], ['vendido', 1]]]);
+    await fijarMa();
+    cMa = cajaMa(filaMa(await negMa.auditoria(JD), SPR.dos), 'sin_publicar');
+    await negMa.publicarOferta(refMa(SPR.dos, { ofertas: idsOf(cMa) }));
+    assert.deepEqual((await lotesMa(SPR.dos)).map((l) => [l.estado, l.cantidad]).sort(), [['publicado', 1], ['vendido', 1]], 'y la que sigue a la venta, otra vez');
+    assert.equal((await negMa.auditoria(JD)).pendientes, 0);
+
+    // 9) Lo que la lectura no puede juzgar: lo publicado (a mano) o vendido despues de ella.
+    await evMa([compraVs('ma_hoy', SPR.hoy, 1, 40), compraVs('ma_ven', SPR.ven, 1, 40), publicarVs('ma_ven_p', SPR.ven, 1, 55, tS2)]);
+    ventaMa.push(ofMa(SPR.ven, 55, tS2));
+    manoMa[SPR.hoy] = 1;
+    await fijarMa();
+    const furniHoy = (await sqlMa('select id from public.furnis where sprite_id = $1', [SPR.hoy]))[0].id;
+    await sqlMa('update public.compras set pendiente = false where furni_id = $1', [furniHoy]);
+    await negMa.publicarFurni(furniHoy, { cantidad: 1, precio_lista: 66, keko: JD });
+    await negMa.vender((await lotesMa(SPR.ven))[0].id, { precio_venta: 55, moneda_venta: 'creditos' });
+    aMa = await negMa.auditoria(JD);
+    assert.deepEqual([aMa.pendientes, aMa.filas, aMa.mercado, aMa.aclarando.map((x) => [x.sprite_id, x.caso, x.falta])], [0, [], [], [[SPR.hoy, 'recien', 'lectura']]],
+      'lo que acabas de publicar se aclara, y lo que acabas de vender no sale como «sin registrar»');
+    await sqlMa("update public.compras set publicado_en = now() - interval '20 minutes' where furni_id = $1", [furniHoy]);
+    await sqlMa("update public.mercadillo_habbo set leida_en = now() - interval '40 minutes'");
+    aMa = await negMa.auditoria(JD);
+    fMa = filaMa(aMa, SPR.hoy);
+    assert.deepEqual([aMa.pendientes, fMa.categoria, fMa.mercado], [1, 'sobrante', { cajas: [], venta: { habbo: 0, app: 1 }, nuevas: 1, siguen: 0 }], 'pasados 10 min: sobra en la mano, y la lectura (de antes) no dice si volvio');
+    ventaMa = ventaMa.filter((o) => o.sprite_id !== SPR.ven);
+    ventaMa.push(ofMa(SPR.hoy, 66, Date.now() - 20 * 60000));
+    manoMa[SPR.hoy] = 0;
+    await fijarMa();
+    assert.equal((await negMa.auditoria(JD)).pendientes, 0);
+
+    // 10) Decoracion quitada de la auditoria: 2 en la mano no prueban que la publicada volviera.
+    await evMa([compraVs('ma_deco', SPR.deco, 1, 15), publicarVs('ma_deco_p', SPR.deco, 1, 25, tS2)]);
+    manoMa[SPR.deco] = 2;
+    ventaMa.push(ofMa(SPR.deco, 25, tS2));
+    await fijarMa();
+    fMa = filaMa(await negMa.auditoria(JD), SPR.deco);
+    await negMa.excluirDeAuditoria({ keko: JD, sprite_id: SPR.deco, tipo: 'suelo', unidades: 2, habbo: fMa.habbo, app: fMa.app });
+    ventaMa = ventaMa.filter((o) => o.sprite_id !== SPR.deco);
+    await fijarMa();
+    aMa = await negMa.auditoria(JD);
+    tMa = tarjetaMa(aMa, SPR.deco);
+    assert.deepEqual([filaMa(aMa, SPR.deco), tMa.cajas.map((c) => [c.caso, c.unidades, c.lotes.length])], [null, [['sin_oferta', 1, 1]]], 'no volvio: ya no esta a la venta');
+    await negMa.resolverSinOferta(refMa(SPR.deco, { accion: 'borrar', lotes: tMa.cajas[0].lotes }));
+
+    // 11) Un evento del Sniper que el inventario todavia no trae: se aclara (una compra acabada de llegar).
+    await evMa([compraVs('ma_reg', SPR.reg, 2, 12)]);
+    aMa = await negMa.auditoria(JD);
+    assert.deepEqual([aMa.pendientes, aMa.aclarando.map((x) => [x.sprite_id, x.caso, x.falta, x.unidades])], [0, [[SPR.reg, 'evento', 'inventario', 2]]]);
+    await sqlMa("update public.eventos_sniper set recibido_en = now() - interval '11 minutes' where id_externo = 'ma_reg'");
+    await sqlMa("update public.inventario_habbo set recibido_en = now() - interval '12 minutes'");
+    assert.deepEqual([(await negMa.auditoria(JD)).pendientes, filaMa(await negMa.auditoria(JD), SPR.reg).categoria], [1, 'faltante'], 'a los 10 minutos ya es una diferencia');
+    // Un evento de OTRO keko no aclara nada aqui.
+    await evMa([compraVs('ma_reg3', SPR.reg, 1, 12)], tkMa3);
+    assert.equal((await negMa.auditoria(JD)).pendientes, 1);
+    // Lo que se publico en Habbo sin que llegara el evento, con un evento posterior: se espera otra lectura.
+    manoMa[SPR.reg] = 1;
+    ventaMa.push(ofMa(SPR.reg, 33, Date.now() - H));
+    await fijarMa();
+    await evMa([compraVs('ma_reg4', SPR.reg, 1, 12)]);
+    aMa = await negMa.auditoria(JD);
+    assert.deepEqual([aMa.filas.map((f) => f.sprite_id), aMa.aclarando], [[SPR.reg], []], 'la diferencia ya estaba: sigue a la vista');
+    assert.ok(cajaMa(filaMa(aMa, SPR.reg), 'sin_publicar').evento_en, 'y la caja sabe que hay un evento mas nuevo que las fotos');
+
+    // 12) El resumen dice lo mismo que la Auditoria de cada keko (el numero del menu y los avisos).
+    await leeMa('Claudio4.8', tkMa3, [ofMa(SPR.fon, 120, tS2)]);
+    await pasaMa();
+    rMa = await negMa.revisionAuditoria();
+    for (const k of rMa.kekos) {
+      const a = await negMa.auditoria(k.keko);
+      const ver = (x) => [x.pendientes, x.hasta, x.filas.filter((f) => ['sobrante', 'faltante', 'ltd'].includes(f.categoria)).map((f) => [f.sprite_id, f.categoria, f.mercado.cajas.map((c) => [c.caso, c.unidades])]),
+        x.mercado.map((t) => [t.sprite_id, t.decide, t.cajas.map((c) => [c.caso, c.unidades])]), x.aclarando.map((t) => t.sprite_id)];
+      assert.deepEqual(ver(k), ver(a), k.keko);
+    }
+    assert.deepEqual([rMa.pendientes, rMa.kekos.map((k) => k.pendientes).reduce((x, y) => x + y, 0), rMa.kekos.length], [rMa.pendientes, rMa.pendientes, 2]);
+    assert.ok(rMa.pendientes >= 2);
+    assert.deepEqual(Object.keys((await negMa.resumenAuditoria()).kekos[0]).sort(), ['hasta', 'keko', 'leida_en', 'pendientes', 'recibido_en', 'resumen'], 'a la interfaz, sin el detalle');
+
+    // 13) Cada usuario lo suyo: otro no ve ni resuelve nada de aqui, ni con los numeros de tus lotes.
+    const mb = ma.comoAnon();
+    await mb.auth.signInWithPassword({ email: 'mb@prueba.local', password: 'clave-mb' });
+    const todoMa = JSON.stringify(await sqlMa('select * from public.compras order by id'));
+    assert.deepEqual((await mb.rpc('resumen_auditoria_mercadillo')).data, { kekos: [] });
+    assert.deepEqual((await mb.rpc('auditoria_con_mercadillo', { p_keko: null })).data, { keko: null, kekos: [], recientes: [], mercadillo: null });
+    assert.equal((await mb.rpc('auditoria_con_mercadillo', { p_keko: JD })).error.code, 'PT404');
+    const unaOf = ventaMa[ventaMa.length - 1].offer_id;
+    for (const [fn, args] of [['publicar_oferta', { p_ofertas: [unaOf] }], ['corregir_oferta', { p_cambios: [{ lote_id: mix[0].id, cantidad: 1, precio: 1, publicado_en: null }] }],
+      ['resolver_sin_oferta', { p_accion: 'borrar', p_lotes: [{ lote_id: mix[0].id, cantidad: 1 }] }], ['agregar_publicada', { p_ofertas: [unaOf], p_costo: 1 }]]) {
+      const x = { p_keko: JD, p_sprite_id: SPR.reg, p_tipo: 'suelo', ...args };
+      assert.equal((await mb.rpc(fn, x)).error.code, 'PT404', fn + ': de otro usuario');
+      assert.ok(['42501', 'PGRST202'].includes((await anonMa.rpc(fn, x)).error.code), fn + ': cerrada para la clave anon');
+    }
+    assert.equal((await mb.rpc('quitar_ofertas', { p_keko: JD, p_ofertas: [unaOf] })).error.code, 'PT404');
+    assert.deepEqual((await mb.from('exclusiones_mercadillo').select('*')).data, [], 'RLS');
+    assert.equal(JSON.stringify(await sqlMa('select * from public.compras order by id')), todoMa, 'ningun lote cambio');
+    for (const fn of ['auditoria_con_mercadillo', 'resumen_auditoria_mercadillo', 'mercadillo_en_vivo', 'quitar_ofertas']) {
+      assert.equal((await anonMa.rpc(fn, fn === 'quitar_ofertas' ? { p_keko: JD, p_ofertas: [1] } : fn === 'auditoria_con_mercadillo' ? { p_keko: JD } : {})).error.code, '42501', fn);
+    }
+    // La limpieza profunda del keko se lleva tambien sus exclusiones.
+    assert.ok((await sqlMa('select count(*)::int as n from public.exclusiones_mercadillo'))[0].n > 0);
+    const idTk = (await sqlMa("select id from public.tokens_sniper where nombre = 'Sniper-k2'"))[0].id;
+    await negMa.revocarToken(idTk);
+    assert.equal((await ma.rpc('eliminar_tokens_sniper', { p_ids: [idTk], p_limpieza: true })).error, null);
+    assert.equal((await sqlMa('select count(*)::int as n from public.exclusiones_mercadillo'))[0].n, 0);
+    await conexMa.detener();
+    await ma.cerrar();
+    ok('la Auditoria con el Mercadillo (migracion 25): una sola lista, cada furni una vez con sus dos cuentas; lo recien movido se aclara 10 minutos sin contar; publicar lo que esta a la venta (precio y hora de Habbo), devolver justo el lote que ya no esta, moverlo de keko, borrarlo o agregar ya publicado lo que la app no tenia; poner el numero de un LTD; quitar una oferta y volver a incluirla; si lo que viste cambio, 409 y ningun lote se toca; el numero del menu dice lo mismo; cada usuario lo suyo');
+
+    // Sin la migracion 25 (una base con la 24): la Auditoria, como siempre, y los botones piden instalarla.
+    const m24 = await crearClienteLocal({ omitir: ['20261021000000_auditoria_con_mercadillo.sql'] });
+    await m24.crearUsuario('m24@prueba.local', 'clave-m24');
+    await m24.auth.signInWithPassword({ email: 'm24@prueba.local', password: 'clave-m24' });
+    const conexM24 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: m24 });
+    await conexM24.iniciar();
+    const negM24 = crearServicioNegocio({ conexion: conexM24, furnidata: fdMa });
+    const tk24 = (await negM24.crearToken('Sniper-k2')).token;
+    const manda24 = async (fn, args) => assert.equal((await m24.comoAnon().rpc(fn, { token_sniper: tk24, keko: JD, hotel: 'es', ...args })).error, null);
+    await manda24('auditar_inventario', { inventario: [{ sprite_id: 7001, tipo: 'suelo', cantidad: 2 }] });
+    await m24.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: tk24, eventos: [compraVs('m24_c', 7001, 1, 9)] });
+    await manda24('auditar_mercadillo', { leida_en: Date.now(), ofertas: [ofMa(7001, 20, Date.now() - H)] });
+    const a24 = await negM24.auditoria(JD);
+    assert.deepEqual([a24.con_mercadillo, a24.mercadillo, a24.mercado, a24.pendientes, a24.hasta, a24.filas.map((f) => [f.categoria, f.diferencia, f.mercado])], [false, null, [], 1, null, [['sobrante', 1, undefined]]]);
+    const r24 = await negM24.resumenAuditoria();
+    assert.deepEqual([r24.pendientes, r24.kekos.map((k) => [k.keko, k.pendientes])], [1, [[JD, 1]]]);
+    for (const [fn, args] of [['publicarOferta', { ofertas: [1] }], ['corregirOferta', { cambios: [{ lote_id: 1, cantidad: 1, precio: 5 }] }],
+      ['resolverSinOferta', { accion: 'borrar', lotes: [{ lote_id: 1, cantidad: 1 }] }], ['agregarPublicada', { ofertas: [1], costo: 5 }], ['quitarOfertas', { ofertas: [1] }]]) {
+      await assert.rejects(negM24[fn]({ keko: JD, sprite_id: 7001, tipo: 'suelo', ...args }), (e) => e.code === 428 && /20261021000000_auditoria_con_mercadillo/.test(e.message), fn);
+    }
+    const mig25 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261021000000_auditoria_con_mercadillo.sql'), 'utf8');
+    // Con los permisos que Supabase da por defecto a lo nuevo: la migracion los tiene que quitar.
+    await m24.pg.exec('alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated;');
+    assert.equal((await crearServicioInstalacion().comprobar(m24.comoAnon())).siguiente, '20261021000000_auditoria_con_mercadillo.sql');
+    await m24.pg.exec(mig25);
+    assert.equal((await crearServicioInstalacion().comprobar(m24.comoAnon())).completa, true);
+    assert.equal((await negM24.auditoria(JD)).mercadillo.conteo.ofertas, 1);
+    await negM24.quitarOfertas({ keko: JD, ofertas: [idOfMa] });
+    await m24.pg.exec(mig25);
+    assert.equal((await negM24.auditoria(JD)).mercadillo.conteo.quitadas, 1, 'correrla otra vez no borra lo que quitaste');
+    assert.deepEqual((await m24.pg.query("select r.rolname || ' ' || p.priv as permiso from (values ('anon'), ('authenticated')) r(rolname) cross join (values ('select'), ('insert'), ('update'), ('delete'), ('truncate')) p(priv) "
+      + "where has_table_privilege(r.rolname, 'public.exclusiones_mercadillo', p.priv)")).rows.map((x) => x.permiso), ['authenticated select']);
+    assert.deepEqual((await m24.pg.query("select r.rolname || ' ' || f.proname as permiso from pg_proc f cross join (values ('anon'), ('authenticated')) r(rolname) where f.pronamespace = 'public'::regnamespace "
+      + "and f.proname in ('_ofertas_con_numero', '_auditoria_extras', '_diferencia_mercadillo', 'auditoria_con_mercadillo', 'resumen_auditoria_mercadillo', 'mercadillo_en_vivo', 'publicar_oferta', 'corregir_oferta', 'resolver_sin_oferta', 'agregar_publicada', 'quitar_ofertas') "
+      + "and has_function_privilege(r.rolname, f.oid, 'execute') order by 1")).rows.map((x) => x.permiso),
+    ['agregar_publicada', 'auditoria_con_mercadillo', 'corregir_oferta', 'mercadillo_en_vivo', 'publicar_oferta', 'quitar_ofertas', 'resolver_sin_oferta', 'resumen_auditoria_mercadillo'].map((x) => 'authenticated ' + x), 'las internas, cerradas para todos');
+    await conexM24.detener();
+    await m24.cerrar();
+    const m23 = await crearClienteLocal({ omitir: ['20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
+    await assert.rejects(m23.pg.exec(mig25), /Falta ejecutar antes 20261020000000_foto_mercadillo\.sql/, 'sin la 24 no entra');
+    await m23.cerrar();
+    ok('la Auditoria con el Mercadillo sin la migracion 25 (base con la 24): la lista y el numero de siempre, y los botones nuevos piden instalarla (428); entra dos veces sin perder lo que quitaste, sin abrir nada a la clave anon; sin la 24 no entra');
 
     // ── Limpieza de los fantasmas de antes de la 1.10.0 (scripts/limpiar-fantasmas, SQL Editor) ──
     // Lo caducado que volvio a la mano, se registro con «Entrada con costo» y se volvio a publicar dejo
@@ -3612,6 +4148,9 @@ async function main() {
     // ── Modo demo: «Venta» y «Venta por asignar» pasan por la funcion real del Sniper ──
     const { crearDemo } = require('../backend/services/demo');
     const dirDemo = fs.mkdtempSync(path.join(os.tmpdir(), 'hbi-demo-'));
+    // El demo elige furnis al azar: aqui, siempre la misma secuencia (si no, la prueba dependeria de la suerte).
+    const azarReal = Math.random; let semillaD = 7;
+    Math.random = () => { semillaD = (semillaD * 16807) % 2147483647; return semillaD / 2147483647; };
     const demoT = await crearDemo({ dirDatos: dirDemo });
     const conexDemo = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: demoT.cliente });
     await conexDemo.iniciar();
@@ -3628,6 +4167,7 @@ async function main() {
     assert.equal((await negDemo.ventasPorAsignar()).ventas.length, 1, 'y aparece en la bandeja');
     // «Regreso del Mercadillo»: pide algo publicado en KekoDemo; con eso, la oferta caduca y vuelve sola a Comprado.
     await rechaza(demoT.simularEvento('regreso'), /No hay nada publicado en KekoDemo/);
+    await rechaza(demoT.simularEvento('mercadillo'), /Simula antes el «Inventario»/);
     await demoT.simularEvento('inventario');
     assert.equal((await demoT.simularEvento('compra')).procesados, 1);
     assert.equal((await demoT.simularEvento('publicar')).procesados, 1);
@@ -3635,9 +4175,16 @@ async function main() {
     const loteDemo = (await negDemo.listarCompras()).find((c) => c.id === rDemo.lote_id);
     assert.deepEqual([rDemo.keko, rDemo.regresos.length > 0, rDemo.regresos[0].keko, rDemo.regresos[0].causa], ['KekoDemo', true, 'KekoDemo', 'caducada']);
     assert.ok(!loteDemo || loteDemo.estado === 'comprado', 'el lote que caduco ya no esta publicado (volvio a Comprado o a su lote de origen)');
+    // La foto del Mercadillo de KekoDemo: con lo publicado, una a otro precio y una de la mano que ya esta a la venta.
+    for (const t of ['compra', 'publicar', 'compra', 'publicar', 'compra', 'inventario']) await demoT.simularEvento(t);
+    rDemo = await demoT.simularEvento('mercadillo');
+    const audDemo = await negDemo.auditoria('KekoDemo');
+    const casosDemo = [...audDemo.filas.flatMap((x) => (x.mercado ? x.mercado.cajas : [])), ...audDemo.mercado.flatMap((x) => x.cajas), ...audDemo.aclarando].map((x) => x.caso);
+    assert.deepEqual([rDemo.guardada, audDemo.mercadillo.errores, casosDemo.includes('precio_distinto'), casosDemo.includes('sin_publicar')], [true, 0, true, true], JSON.stringify(casosDemo));
+    Math.random = azarReal;
     await demoT.cliente.cerrar();
     fs.rmSync(dirDemo, { recursive: true, force: true });
-    ok('modo demo: «Venta» vende una unidad publicada del Sniper demo, «Venta por asignar» deja una en la bandeja y «Regreso del Mercadillo» hace caducar una oferta de KekoDemo, que vuelve sola a Comprado, por las funciones reales del Sniper');
+    ok('modo demo: «Venta» vende una unidad publicada del Sniper demo, «Venta por asignar» deja una en la bandeja y «Regreso del Mercadillo» hace caducar una oferta de KekoDemo, que vuelve sola a Comprado; «Foto del Mercadillo» deja diferencias que ver en la Auditoria, por las funciones reales del Sniper');
 
     // ── Base local (demo): una migracion que cambio despues de aplicarse se vuelve a correr ──
     const dirHuella = fs.mkdtempSync(path.join(os.tmpdir(), 'hbi-huella-'));
@@ -3660,7 +4207,7 @@ async function main() {
     ok('base local del demo: una migracion que cambio despues de aplicarse se vuelve a correr junto con las posteriores; una base sin huellas vuelve a correr la ultima');
 
     // ── App actualizada sobre una base que aun no tiene la migracion 20261007000000 ──
-    const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await sinAuditoria.crearUsuario('dani@prueba.local', 'clave-dani');
     await sinAuditoria.auth.signInWithPassword({ email: 'dani@prueba.local', password: 'clave-dani' });
     const conexD = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinAuditoria });
@@ -3679,7 +4226,7 @@ async function main() {
     ok('app 1.1 sobre una base sin la migracion de auditoria: + Compra, la venta manual y los tokens siguen funcionando; la auditoria pide instalarla');
 
     // ── App 1.2 sobre una base con la migracion 11 pero sin la 12 ──
-    const sinKekos = await crearClienteLocal({ omitir: ['20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const sinKekos = await crearClienteLocal({ omitir: ['20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await sinKekos.crearUsuario('eva@prueba.local', 'clave-eva');
     await sinKekos.auth.signInWithPassword({ email: 'eva@prueba.local', password: 'clave-eva' });
     const conexE = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinKekos });
@@ -3692,7 +4239,7 @@ async function main() {
     ok('app 1.2 sobre una base sin la migracion de kekos: no hay lista (el formulario no pide keko) y la compra con keko sigue funcionando');
 
     // ── Base con la 12 pero sin la 13: el Sniper ya manda costos y la base los ignora ──
-    const sinCostos = await crearClienteLocal({ omitir: ['20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const sinCostos = await crearClienteLocal({ omitir: ['20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await sinCostos.crearUsuario('fede@prueba.local', 'clave-fede');
     await sinCostos.auth.signInWithPassword({ email: 'fede@prueba.local', password: 'clave-fede' });
     const conexF = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinCostos });
@@ -3709,7 +4256,7 @@ async function main() {
     ok('base sin la migracion de costos: el inventario del Sniper con costos entra igual (los ignora) y la bandeja no propone costo');
 
     // ── Base con la 13 pero sin la 14: el Sniper ya manda un elemento por costo ──
-    const sinTramos = await crearClienteLocal({ omitir: ['20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
+    const sinTramos = await crearClienteLocal({ omitir: ['20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql'] });
     await sinTramos.crearUsuario('gabi@prueba.local', 'clave-gabi');
     await sinTramos.auth.signInWithPassword({ email: 'gabi@prueba.local', password: 'clave-gabi' });
     const conexG = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinTramos });
@@ -3771,6 +4318,20 @@ async function main() {
     assert.deepEqual(evV.avisos, [], 'la misma foto otra vez (el Sniper la reenvia tras cada tanda): sin aviso');
     evV = await fotoV(2);
     assert.deepEqual([evV.avisos, evV.resumen.pendientes], [[], 0], 'resuelto: sin aviso y el numero del menu vuelve a 0');
+    // La foto del Mercadillo llega por el mismo canal (migracion 20261021000000). Una oferta que la app no
+    // tiene, recien vista y con el inventario de antes, se aclara: ni cuenta ni avisa. Al cumplirse los
+    // 10 minutos la app vuelve a mirar sola, sin otra foto, y entonces si.
+    const llegaMk = siguienteAuditoria();
+    const fotoMkV = await vivo.comoAnon().rpc('auditar_mercadillo', { token_sniper: tkV.token, keko: 'KekoV', hotel: 'es', leida_en: Date.now(),
+      ofertas: [{ offer_id: 77, sprite_id: 990077, tipo: 'suelo', precio_lista: 40, caduca_en: Date.now() + 100 * 3600000, numero_ltd: null }] });
+    assert.deepEqual([fotoMkV.error, fotoMkV.data.guardada], [null, true]);
+    evV = await llegaMk;
+    assert.deepEqual([evV.avisos, evV.resumen.pendientes, evV.resumen.kekos[0].leida_en !== null, evV.resumen.hasta > Date.now()], [[], 0, true, true]);
+    await vivo.pg.query("update public.mercadillo_diferencias set primera_vez = now() - interval '9 minutes 59.5 seconds'");
+    const alCumplirse = siguienteAuditoria();
+    assert.equal((await appVivo.negocio.resumenAuditoria()).pendientes, 0, 'abrir la app programa la revision');
+    evV = await alCumplirse;
+    assert.deepEqual([evV.resumen.pendientes, evV.resumen.hasta, evV.avisos.map((x) => x.breve)], [1, null, ['Auditoría de KekoV: 1 furni con una diferencia nueva']]);
     await appVivo.cerrar();
     ok('auditoria en vivo: la foto del Sniper llega al instante, el numero del menu se pone al dia y solo se avisa de diferencias nuevas');
 

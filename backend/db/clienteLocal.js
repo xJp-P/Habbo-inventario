@@ -88,6 +88,13 @@ const SQL_TIEMPO_REAL = `
       create trigger inventario_tiempo_real_local after insert or update on public.inventario_habbo
         for each row execute function public._local_notificar_inventario();
     end if;
+    -- La del Mercadillo (migracion 20261021000000), igual: solo el keko y la hora.
+    if exists (select 1 from pg_publication_tables
+                where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'mercadillo_habbo') then
+      drop trigger if exists mercadillo_tiempo_real_local on public.mercadillo_habbo;
+      create trigger mercadillo_tiempo_real_local after insert or update on public.mercadillo_habbo
+        for each row execute function public._local_notificar_inventario();
+    end if;
   end $$;
 `;
 

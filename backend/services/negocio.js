@@ -18,8 +18,11 @@ const { ClientError, monedaDesdeTexto, numeroValido, hoyStr, normalizar } = requ
 const { calcularResumen } = require('../core/calculos');
 const { datos, todas } = require('../db/respuestas');
 const { planFantasmas, resumenFantasmas, NOTA_ENTRADA } = require('../core/fantasmas');
+const { unirAuditoria } = require('../core/auditoria');
 
-function crearServicioNegocio({ conexion, furnidata }) {
+// alRevisarAuditoria(revision): el servidor programa con ella cuando volver a mirar lo que se
+// esta aclarando (backend/server.js).
+function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }) {
   const db = () => conexion.clienteListo();
 
   // ── Config ────────────────────────────────────────────────────────────────
@@ -663,33 +666,139 @@ function crearServicioNegocio({ conexion, furnidata }) {
     return Boolean(e && e.codigo === 'SIN_ESQUEMA');
   }
 
-  // Nombre e icono del catalogo para los furnis que la app no tiene registrados.
+  // Nombre e icono del catalogo para los furnis que la app no tiene registrados (sin tipo, un LTD
+  // que puede ser de suelo o de pared, no se sabe cual es).
   function conCatalogo(fila) {
-    const it = furnidata && fila.sprite_id !== null ? furnidata.porSpriteId(fila.sprite_id, fila.tipo) : null;
+    const it = furnidata && fila.sprite_id !== null && fila.tipo ? furnidata.porSpriteId(fila.sprite_id, fila.tipo) : null;
     return it ? { ...fila, catalogo: { nombre: it.nombre, classname: it.classname, revision: it.revision } } : fila;
   }
 
+  // Desde la v2.2.0 (migracion 20261021000000), con lo que ese keko tiene a la venta: las dos
+  // comparaciones se unen en una sola lista (core/auditoria.js). Sin esa migracion, o sin foto
+  // del Mercadillo de ese keko, como siempre: `mercadillo` null (y `con_mercadillo` dice cual).
   async function auditoria(keko) {
+    const p = { p_keko: nombreKeko(keko) };
     let r;
+    let conMercadillo = true;
     try {
-      r = await datos(db().rpc('auditoria_inventario', { p_keko: nombreKeko(keko) }));
+      r = await datos(db().rpc('auditoria_con_mercadillo', p));
     } catch (e) {
-      if (faltaMigracion(e)) {
-        throw new ClientError('Falta instalar la migracion 20261007000000_auditoria_inventario.sql en tu Supabase (usa el aviso de la app).', 428);
+      if (!faltaMigracion(e)) throw e;
+      conMercadillo = false;
+      try {
+        r = await datos(db().rpc('auditoria_inventario', p));
+      } catch (x) {
+        if (faltaMigracion(x)) {
+          throw new ClientError('Falta instalar la migracion 20261007000000_auditoria_inventario.sql en tu Supabase (usa el aviso de la app).', 428);
+        }
+        throw x;
       }
-      throw e;
     }
-    return { ...r, filas: (r.filas || []).map(conCatalogo), excluidos: (r.excluidos || []).map(conCatalogo),
+    const { recientes, ...resto } = r;
+    const u = unirAuditoria({ ...resto, recientes });
+    return { ...resto, con_mercadillo: conMercadillo, pendientes: u.pendientes, hasta: u.hasta,
+      filas: u.filas.map(conCatalogo), mercado: u.mercado.map(conCatalogo), aclarando: u.aclarando.map(conCatalogo),
+      excluidos: (r.excluidos || []).map(conCatalogo),
+      mercadillo: u.mercadillo && { ...u.mercadillo, quitadas: u.mercadillo.quitadas.map(conCatalogo) },
       volvieron: await regresosRecientes(r.keko) };
   }
 
-  async function resumenAuditoria() {
+  // Todos los kekos de una vez: { pendientes, hasta, kekos: [{ keko, recibido_en, leida_en,
+  // pendientes, resumen, filas, mercado, aclarando }] }. La usan el numero del menu y los avisos.
+  async function revisionAuditoria() {
+    let r;
     try {
-      return await datos(db().rpc('resumen_auditoria'));
+      r = await datos(db().rpc('resumen_auditoria_mercadillo'));
     } catch (e) {
-      if (faltaMigracion(e)) return { pendientes: 0, kekos: [], sin_migracion: true };
+      if (!faltaMigracion(e)) throw e;
+      try {
+        r = await datos(db().rpc('resumen_auditoria'));
+      } catch (x) {
+        if (faltaMigracion(x)) return { pendientes: 0, kekos: [], sin_migracion: true };
+        throw x;
+      }
+      const kekos = [];
+      for (const k of r.kekos || []) kekos.push({ ...k, ...unirAuditoria(await datos(db().rpc('auditoria_inventario', { p_keko: k.keko }))) });
+      return { pendientes: r.pendientes, hasta: null, kekos };
+    }
+    const kekos = (r.kekos || []).map((k) => {
+      const u = unirAuditoria(k);
+      return { keko: k.keko, recibido_en: k.recibido_en, leida_en: u.mercadillo ? u.mercadillo.leida_en : null, resumen: k.resumen,
+        pendientes: u.pendientes, hasta: u.hasta, filas: u.filas, mercado: u.mercado, aclarando: u.aclarando };
+    });
+    const horas = kekos.map((k) => k.hasta).filter(Boolean);
+    return { pendientes: kekos.reduce((s, k) => s + k.pendientes, 0), hasta: horas.length ? Math.min(...horas) : null, kekos };
+  }
+
+  // Para la interfaz, sin el detalle de cada furni.
+  function resumirRevision(r) {
+    return { ...r, kekos: r.kekos.map(({ filas, mercado, aclarando, mercadillo, ...k }) => k) };
+  }
+
+  async function resumenAuditoria() {
+    const r = await revisionAuditoria();
+    if (alRevisarAuditoria) alRevisarAuditoria(r);
+    return resumirRevision(r);
+  }
+
+  // ── Resolver lo del Mercadillo desde la Auditoria (migracion 20261021000000) ──
+  // Cada funcion de la base vuelve a comparar antes de tocar nada: si lo que viste ya cambio,
+  // responde 409 y no toca ningun lote.
+  const MIGRACION_MERCADILLO = 'Para resolver lo del Mercadillo instala la migración 20261021000000_auditoria_con_mercadillo.sql en tu Supabase (aviso ámbar de arriba).';
+
+  async function rpcMercadillo(nombre, args) {
+    try { return await datos(db().rpc(nombre, args)); } catch (e) {
+      if (faltaMigracion(e)) throw new ClientError(MIGRACION_MERCADILLO, 428);
       throw e;
     }
+  }
+
+  function furniDelMercadillo(entrada) {
+    const keko = nombreKeko(entrada.keko);
+    if (!keko) throw new ClientError('Falta el keko.');
+    return { p_keko: keko, p_sprite_id: numeroValido(entrada.sprite_id, { campo: 'El sprite', minimo: 1, entero: true }),
+      p_tipo: entrada.tipo === 'pared' ? 'pared' : 'suelo' };
+  }
+
+  function idsDeOfertas(v) {
+    const ids = (Array.isArray(v) ? v : []).map(Number);
+    if (!ids.length || ids.some((x) => !Number.isSafeInteger(x) || x < 0)) throw new ClientError('Faltan las ofertas de Habbo.');
+    return ids;
+  }
+
+  // A la venta en Habbo y en la app todavia en la mano.
+  async function publicarOferta(entrada = {}) {
+    return rpcMercadillo('publicar_oferta', { ...furniDelMercadillo(entrada), p_ofertas: idsDeOfertas(entrada.ofertas), p_numero_ltd: numeroLtd(entrada.numero_ltd) });
+  }
+
+  // El precio, la hora o el numero LTD de lo publicado, segun Habbo.
+  async function corregirOferta(entrada = {}) {
+    const cambios = (Array.isArray(entrada.cambios) ? entrada.cambios : []).map((c) => ({ lote_id: Number(c.lote_id), cantidad: Number(c.cantidad),
+      precio: Number(c.precio), publicado_en: c.publicado_en || null, numero_ltd: numeroLtd(c.numero_ltd) }));
+    if (!cambios.length) throw new ClientError('Falta qué corregir.');
+    return rpcMercadillo('corregir_oferta', { ...furniDelMercadillo(entrada), p_cambios: cambios, p_numero_ltd: numeroLtd(entrada.numero_ltd) });
+  }
+
+  // Publicada en la app y ya no a la venta: accion 'volvio' | 'mover' (con hacia) | 'borrar'.
+  async function resolverSinOferta(entrada = {}) {
+    const lotes = (Array.isArray(entrada.lotes) ? entrada.lotes : []).map((l) => ({ lote_id: Number(l.lote_id), cantidad: Number(l.cantidad) }));
+    return rpcMercadillo('resolver_sin_oferta', { ...furniDelMercadillo(entrada), p_accion: String(entrada.accion || ''), p_lotes: lotes,
+      p_hacia: nombreKeko(entrada.hacia), p_numero_ltd: numeroLtd(entrada.numero_ltd) });
+  }
+
+  // A la venta en Habbo y la app no la tiene: entra ya publicada, con su costo.
+  async function agregarPublicada(entrada = {}) {
+    const f = furniDelMercadillo(entrada);
+    const it = furnidata ? furnidata.porSpriteId(f.p_sprite_id, f.p_tipo) : null;
+    return rpcMercadillo('agregar_publicada', { ...f, p_ofertas: idsDeOfertas(entrada.ofertas),
+      p_costo: numeroValido(entrada.costo, { campo: 'El costo' }), p_moneda: monedaDesdeTexto(entrada.moneda),
+      p_nombre: it ? it.nombre : null, p_classname: it ? it.classname : null, p_revision: it ? it.revision : null, p_fecha: hoyStr() });
+  }
+
+  async function quitarOfertas(entrada = {}) {
+    const keko = nombreKeko(entrada.keko);
+    if (!keko) throw new ClientError('Falta el keko.');
+    return rpcMercadillo('quitar_ofertas', { p_keko: keko, p_ofertas: idsDeOfertas(entrada.ofertas), p_quitar: entrada.quitar !== false });
   }
 
   function lotesDe(v) {
@@ -975,7 +1084,8 @@ function crearServicioNegocio({ conexion, furnidata }) {
     importarExcel, listarTokens, crearToken, revocarToken, borrarToken, borrarTokensRevocados, vistaLimpieza,
     listarKekos, crearKeko, renombrarKeko, borrarKeko, asignarSinKeko,
     resolverNombre, sincronizarConCatalogo,
-    auditoria, resumenAuditoria, moverAKeko, darDeBaja, excluirDeAuditoria, entradaAuditoria,
+    auditoria, revisionAuditoria, resumirRevision, resumenAuditoria, moverAKeko, darDeBaja, excluirDeAuditoria, entradaAuditoria,
+    publicarOferta, corregirOferta, resolverSinOferta, agregarPublicada, quitarOfertas,
     ventasPorAsignar, aplicarVentaPorAsignar, descartarVentaPorAsignar, detalleVentas,
     devolverDelMercadillo, detalleRegresos, fantasmas, cambiarPrecioFurni, cambiarPrecioLote,
   };

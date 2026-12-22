@@ -26,14 +26,23 @@
 // Comprado»). Lo demas (lo que retiraste en Habbo sin que el Sniper lo viera, o lo publicado
 // sin keko) sale en el sobrante como «Puede ser lo que tenias publicado»: «Volvió del
 // Mercadillo» lo devuelve, tras una confirmacion, hasta lo que sobra en la foto.
+//
+// Con la foto del Mercadillo (v2.2.0, migracion 20261021000000; maqueta del 21-12-2026) cada
+// furni sigue saliendo UNA vez, con sus dos cuentas: en la mano y a la venta. Lo que el
+// Mercadillo explica va dentro de su tarjeta; lo que solo difiere alli, en su propia seccion; lo
+// recien movido, en gris, hasta que llegue la foto que lo aclare. Las piezas estan en
+// componentes/AuditoriaMercadillo.js y las reglas en backend/core/auditoria.js. Sin esa foto,
+// todo como antes.
 
 import { h, useState, useEffect } from '../core/react.js';
 import { API } from '../core/api.js';
 import { _submitGuard } from '../core/ui.js';
 import { fmtHace, leerNumero, fmtLg } from '../core/format.js';
 import { tramosDelSniper, porRegistrar, mismoCosto, textoCosto } from '../core/costos.js';
-import { NombreFurni, SelectorMoneda, Confirmar, EtiquetaLtd, EtiquetaCaducada } from '../componentes/base.js';
+import { NombreFurni, IconoFurni, SelectorMoneda, Confirmar, EtiquetaLtd, EtiquetaCaducada } from '../componentes/base.js';
+import { FotosAuditoria, Cuentas, CajaMercadillo, LineaAclarando, Aclarandose, otroDato } from '../componentes/AuditoriaMercadillo.js';
 import { ordenDevolver, restante, textoTiempo } from '../core/caducidad.js';
+import { sinExplicar } from '../core/auditoria.js';
 import { Ico } from '../componentes/iconos.js';
 
 function clave(f) { return f.tipo + ':' + f.sprite_id; }
@@ -192,11 +201,14 @@ export function AuditoriaView(props) {
   var sAb = useState(null); var abierto = sAb[0]; var setAbierto = sAb[1];
   var sNR = useState(false); var verNoReg = sNR[0]; var setVerNoReg = sNR[1];
   var sEx = useState(false); var verExcl = sEx[0]; var setVerExcl = sEx[1];
+  var sOf = useState(false); var verOfertas = sOf[0]; var setVerOfertas = sOf[1];
   var sConf = useState(null); var confirmacion = sConf[0]; var setConfirmacion = sConf[1];
   var sEnv = useState(false); var enviando = sEnv[0]; var setEnviando = sEnv[1];
   var sCmp = useState(false); var comparando = sCmp[0]; var setComparando = sCmp[1];
   // La primera carga fallo (v1.6.1): se dice y se ofrece reintentar, no un spinner eterno.
   var sFa = useState(false); var fallo = sFa[0]; var setFallo = sFa[1];
+  // La tarjeta recien resuelta se despide antes de que la lista se vuelva a pedir.
+  var sSale = useState(null); var saliendo = sSale[0]; var setSaliendo = sSale[1];
 
   function cargar(keko) {
     setFallo(false);
@@ -226,9 +238,9 @@ export function AuditoriaView(props) {
       var r = x[0];
       if (!r) return;
       if (!r.keko) { props.onAviso('Todavía no llega ningún inventario del Sniper'); return; }
-      var n = (r.filas || []).filter(function (f) { return f.categoria === 'sobrante' || f.categoria === 'faltante' || f.categoria === 'ltd'; }).length;
+      var n = r.pendientes;
       props.onAviso('Auditoría de ' + r.keko + ' al día: ' + (n ? n + pl(n, ' furni con diferencias', ' furnis con diferencias') : 'todo cuadra') +
-        ' · inventario enviado ' + fmtHace(r.recibido_en));
+        ' · inventario enviado ' + fmtHace(r.recibido_en) + (r.mercadillo ? ', Mercadillo leído ' + fmtHace(r.mercadillo.leida_en) : ''));
     });
   }
   function botonComparar() {
@@ -236,13 +248,17 @@ export function AuditoriaView(props) {
       h(Ico, { name: 'refresh', size: 14 }), comparando ? 'Comparando…' : 'Comparar de nuevo');
   }
 
-  function enviar(url, cuerpo, msg, metodo) {
+  // msg: texto, o una funcion de la respuesta. sale: la clave de la tarjeta que queda resuelta.
+  function enviar(url, cuerpo, msg, metodo, sale) {
     _submitGuard(enviando, setEnviando, function () {
       return (metodo === 'put' ? API.put(url, cuerpo) : API.post(url, cuerpo)).then(function (r) {
-        if (!r) return;
+        // Lo del Mercadillo se niega si ya cambio (409): se vuelve a pedir para ver como quedo.
+        if (!r) return url.indexOf('/mercadillo/') !== -1 ? cargar(aud.keko) : null;
         setAbierto(null);
-        props.onCambio(msg);
-        return cargar(aud.keko);
+        props.onCambio(typeof msg === 'function' ? msg(r) : msg);
+        if (sale) setSaliendo(sale);
+        return new Promise(function (listo) { setTimeout(listo, sale ? 260 : 0); })
+          .then(function () { return cargar(aud.keko); }).then(function (x) { setSaliendo(null); return x; });
       });
     });
   }
@@ -260,7 +276,7 @@ export function AuditoriaView(props) {
 
   if (!aud.keko) {
     return h('div', { className: 'contenedor fade-in' }, h('div', { className: 'card', style: { maxWidth: 640 } },
-      h('div', { className: 'card-titulo' }, h(Ico, { name: 'audit', size: 16 }), 'Auditoría de inventario'),
+      h('div', { className: 'card-titulo' }, h(Ico, { name: 'audit', size: 16 }), 'Auditoría'),
       h('p', { className: 'card-sub', style: { lineHeight: 1.6, marginTop: 8 } },
         'Todavía no llega ningún inventario. Cada sniper envía el inventario de su keko al iniciar sesión en Habbo; aquí verás solo las diferencias con lo que la app tiene en mano: sobrantes, faltantes y furnis sin registrar.'),
       props.demo ? h('div', { className: 'aviso aviso-ambar', style: { marginTop: 10 } }, 'Modo demo: en Ajustes → «Inventario» simulas el envío del inventario de un keko.') : null,
@@ -282,6 +298,8 @@ export function AuditoriaView(props) {
   var noReg = filas.filter(function (f) { return f.categoria === 'no_registrado'; });
   var sinKeko = filas.filter(function (f) { return f.categoria === 'sin_keko'; });
   var asignables = sobrantes.filter(function (f) { return f.sin_asignar > 0; });
+  var mercado = aud.mercado || [];
+  var conMerc = !!aud.mercadillo;
   var r = aud.resumen || {};
 
   function furniDe(f) {
@@ -313,6 +331,50 @@ export function AuditoriaView(props) {
   function excluir(f, unidadesExcl) {
     enviar('/api/auditoria/excluir', { keko: K, sprite_id: f.sprite_id, tipo: f.tipo, unidades: unidadesExcl, habbo: f.habbo, app: f.app },
       unidadesExcl ? nombreDe(f) + ': ' + unidades(unidadesExcl) + ' fuera de la auditoría' : nombreDe(f) + ' vuelve a la auditoría');
+  }
+
+  // Las unidades en la mano sin keko asignado de un furni: pueden ser las que estan a la venta.
+  function sinKekoEnMano(furniId) {
+    return furniId ? (props.compras || []).reduce(function (s, c) { return s + (c.furni_id === furniId && !c.keko && c.estado === 'comprado' ? c.cantidad : 0); }, 0) : 0;
+  }
+  // Lo que necesita cada caja del Mercadillo de una tarjeta (componentes/AuditoriaMercadillo.js).
+  function paraCaja(f, k, dentro, abiertoAqui, abrir) {
+    var nombre = nombreDe(f);
+    var firmes = (dentro ? f.mercado.cajas : f.cajas).filter(function (c) { return !c.aclarando; });
+    var ref = function (c) { return { keko: K, sprite_id: c.sprite_id, tipo: c.tipo, numero_ltd: c.numero_ltd }; };
+    return {
+      K: K, nombre: nombre, dentro: dentro, sale: firmes.length === 1 && (!dentro || f.categoria !== 'ltd'), ref: ref, enviando: enviando, onError: props.onError,
+      abierto: abiertoAqui, abrir: abrir, cerrar: function () { setAbierto(null); }, confirmar: setConfirmacion,
+      app: dentro ? { mano: f.app, venta: f.mercado.venta.app } : (f.app || { mano: 0, venta: 0 }),
+      falta: dentro && f.categoria === 'faltante' ? -f.diferencia : 0, sobra: dentro ? f.diferencia : 0, sinKekoEnMano: sinKekoEnMano(f.furni_id),
+      enLote: function (id) { var l = (props.compras || []).find(function (c) { return c.id === id; }); return l ? l.cantidad : 0; },
+      enviar: function (url, cuerpo, msg, op) { enviar(url, cuerpo, msg, null, op && op.sale ? k : null); },
+      resolver: function (c, accion, datos, msg, entera) {
+        enviar('/api/auditoria/mercadillo/resolver', Object.assign(ref(c), { accion: accion }, datos), msg, null, entera && firmes.length === 1 ? k : null);
+      },
+    };
+  }
+  function cajasDe(cajas, x) {
+    return cajas.map(function (c, i) {
+      return c.aclarando ? h(LineaAclarando, { key: 'a' + i, caja: c }) : h(CajaMercadillo, { key: c.caso + (c.numero_ltd || ''), caja: c, x: x });
+    });
+  }
+  // Un furni que solo difiere en el Mercadillo.
+  function FilaMercado(f) {
+    var k = 'mk:' + f.tipo + ':' + f.sprite_id;
+    var abiertoAqui = abierto && abierto.clave === k ? abierto.accion : null;
+    var x = paraCaja(f, k, false, abiertoAqui, function (accion) { setAbierto(abiertoAqui === accion ? null : { clave: k, accion: accion }); });
+    var numeros = [];
+    f.cajas.forEach(function (c) { if (c.numero_ltd) numeros.push(c.numero_ltd); });
+    var igual = f.habbo && f.habbo.venta === f.app.venta;
+    return h('div', { key: k, className: 'aud-fila' + (saliendo === k ? ' sale' : '') },
+      h('div', { className: 'aud-top' },
+        h('div', { style: { flex: 1, minWidth: 200 } }, h(NombreFurni, { furni: furniDe(f), ltds: numeros,
+          sub: f.furni_id ? null : (f.tipo ? 'No está en la app · sprite ' + f.sprite_id + (f.tipo === 'pared' ? ' (pared)' : '') : 'LTD de suelo o de pared · sprite ' + f.sprite_id) })),
+        f.habbo ? h(Cuentas, {
+          mano: f.habbo.mano || f.app.mano || !igual ? { habbo: f.habbo.mano, app: f.app.mano } : null, otraMano: f.habbo.mano !== f.app.mano ? 'fuera de la auditoría' : null,
+          venta: { habbo: f.habbo.venta, app: f.app.venta }, otraVenta: igual ? otroDato(f.cajas) : null }) : null),
+      cajasDe(f.cajas, x));
   }
 
   function formDe(f, accion) {
@@ -370,6 +432,9 @@ export function AuditoriaView(props) {
   function BloqueRegreso(f) {
     var x = regreso(f);
     if (!x.n) return null;
+    // Con la lectura del Mercadillo ya se sabe si lo publicado en este keko sigue a la venta: solo
+    // queda la duda con lo publicado sin keko, o con lo que publicaste despues de leerlo.
+    if (f.mercado && !f.mercado.nuevas && x.lotes.some(function (l) { return l.keko; })) return null;
     var sinKeko = x.lotes.some(function (l) { return !l.keko; });
     return h('div', { key: 'regreso', className: 'aud-regreso' },
       h('div', { className: 'aud-regreso-t' }, h(Ico, { name: 'store', size: 14 }), 'Puede ser lo que tenías publicado'),
@@ -387,7 +452,10 @@ export function AuditoriaView(props) {
     var k = clave(f);
     var abiertoAqui = abierto && abierto.clave === k ? abierto.accion : null;
     var abrir = function (accion) { setAbierto(abiertoAqui === accion ? null : { clave: k, accion: accion }); };
-    var falta = -f.diferencia;
+    var mk = f.mercado || null;
+    // Un faltante, sin las unidades que ya se sabe que estan a la venta.
+    var queda = f.categoria === 'faltante' ? sinExplicar(f) : f;
+    var falta = -queda.diferencia;
     var acciones = [];
     var notas = [];
     var lineas = null;
@@ -454,11 +522,11 @@ export function AuditoriaView(props) {
           h(Ico, { name: 'plus', size: 12 }), textoEntrada));
       }
       if (!nLineas) acciones.push(botonQuitar('a-la-derecha'));
-    } else if (f.categoria === 'faltante') {
+    } else if (f.categoria === 'faltante' && falta > 0) {
       acciones.push(h('button', { key: 'v', className: 'btn btn-chico' + (abiertoAqui === 'venta' ? ' activo' : ''), onClick: function () { abrir('venta'); } }, falta === 1 ? 'La vendí…' : 'Las vendí…'));
       acciones.push(h('button', { key: 'm', className: 'btn btn-chico' + (abiertoAqui === 'mover' ? ' activo' : ''), onClick: function () { abrir('mover'); } }, falta === 1 ? 'Está en otro keko' : 'Están en otro keko'));
       acciones.push(h('button', { key: 'b', className: 'btn btn-chico btn-peligro', onClick: function () {
-        var lotes = (f.lotes_ltd_faltantes || []).map(function (l) { return l.lote_id; });
+        var lotes = (queda.lotes_ltd_faltantes || []).map(function (l) { return l.lote_id; });
         setConfirmacion({ titulo: 'Borrar unidades', peligro: true, icono: 'trash', textoBoton: 'Borrar',
           mensaje: h('span', null, 'Se eliminan ', h('b', null, unidades(falta)), ' de «' + nombreDe(f) + '» del keko ' + K + ', sin registrar venta ni pérdida.'),
           accion: function () { enviar('/api/auditoria/baja', { furni_id: f.furni_id, cantidad: falta, keko: K, lote_ids: lotes.length ? lotes : null }, nombreDe(f) + ': ' + unidades(falta) + pl(falta, ' borrada', ' borradas')); } });
@@ -484,52 +552,66 @@ export function AuditoriaView(props) {
     }
 
     var dif = f.categoria === 'ltd' || f.categoria === 'sin_keko' ? null : f.diferencia;
-    return h('div', { key: k, className: 'aud-fila' },
+    var x = mk ? paraCaja(f, k, true, abiertoAqui, abrir) : null;
+    var enVenta = mk ? mk.venta.habbo + mk.venta.app > 0 : false;
+    return h('div', { key: k, className: 'aud-fila' + (saliendo === k ? ' sale' : '') },
       h('div', { className: 'aud-top' },
         h('div', { style: { flex: 1, minWidth: 200 } }, h(NombreFurni, { furni: furniDe(f),
           ltds: f.categoria === 'faltante' ? (f.ltds_faltantes || []) : (f.ltds_nuevos || []),
           sub: f.furni_id ? null : 'No está en la app · sprite ' + f.sprite_id + (f.tipo === 'pared' ? ' (pared)' : '') })),
-        h('span', { className: 'aud-cant' }, 'Habbo ', h('b', null, f.habbo), ' · App ', h('b', null, f.app),
-          f.excluidas ? h('span', { className: 'tenue' }, ' · ' + f.excluidas + ' excluidas') : null,
-          f.categoria === 'sin_keko' ? h('span', null, ' · Sin keko ', h('b', null, f.sin_asignar)) : null),
-        dif !== null ? h('span', { className: 'aud-dif ' + (dif > 0 ? 'mas' : 'menos') }, (dif > 0 ? '+' : '−') + Math.abs(dif)) : null,
+        mk ? h(Cuentas, { mano: { habbo: f.habbo, app: f.app }, otraMano: f.categoria === 'ltd' ? 'otro número' : f.excluidas ? (dif > 0 ? '+' : '−') + Math.abs(dif) + ' (' + f.excluidas + ' excluidas)' : null,
+          venta: enVenta ? mk.venta : null, otraVenta: mk.venta.habbo === mk.venta.app ? otroDato(mk.cajas) : null })
+          : [h('span', { key: 'c', className: 'aud-cant' }, 'Habbo ', h('b', null, f.habbo), ' · App ', h('b', null, f.app),
+            f.excluidas ? h('span', { className: 'tenue' }, ' · ' + f.excluidas + ' excluidas') : null,
+            f.categoria === 'sin_keko' ? h('span', null, ' · Sin keko ', h('b', null, f.sin_asignar)) : null),
+          dif !== null ? h('span', { key: 'd', className: 'aud-dif ' + (dif > 0 ? 'mas' : 'menos') }, (dif > 0 ? '+' : '−') + Math.abs(dif)) : null],
         quitarCabecera),
       f.categoria === 'ltd' ? h('div', { className: 'aud-nota' }, 'En la app: ',
         (f.ltds_faltantes || []).map(function (n) { return h(EtiquetaLtd, { key: 'a' + n, numero: n }); }),
         ' · En Habbo: ', (f.ltds_nuevos || []).map(function (n) { return h(EtiquetaLtd, { key: 'h' + n, numero: n }); })) : null,
       notas.map(function (t, i) { return h('div', { key: i, className: 'aud-nota' }, t); }),
+      // Lo publicado que sigue a la venta no es lo que sobra en la mano: se dice, para no dudar.
+      mk && f.categoria === 'sobrante' && mk.siguen > 0 ? h('div', { className: 'am-sigue' }, h(Ico, { name: 'store', size: 13 }),
+        h('span', null, mk.cajas.some(function (c) { return c.caso === 'volvieron'; })
+          ? [pl(mk.siguen, 'La otra que tienes publicada ', 'Las otras ' + mk.siguen + ' que tienes publicadas '), h('b', { key: 's' }, pl(mk.siguen, 'sigue a la venta', 'siguen a la venta')), '.']
+          : [pl(mk.siguen, 'La que tienes publicada ', 'Las ' + mk.siguen + ' que tienes publicadas '), h('b', { key: 's' }, pl(mk.siguen, 'sigue a la venta', 'siguen a la venta')), f.diferencia === 1 ? ': esta es otra unidad.' : ': estas son otras unidades.'])) : null,
+      mk ? cajasDe(mk.cajas, x) : null,
+      mk && f.categoria === 'faltante' && queda !== f && falta > 0 ? h('div', { className: 'am-resto' },
+        pl(falta, 'La otra no está', 'Las otras ' + falta + ' no están') + ' ni en la mano ni a la venta. ¿Qué pasó con ' + pl(falta, 'ella', 'ellas') + '?') : null,
       f.categoria === 'sobrante' ? BloqueRegreso(f) : null,
       lineas,
       acciones.length ? h('div', { className: 'aud-acc' }, acciones) : null,
       // La entrada de un tramo se abre bajo su linea; lo demas, al pie de la fila.
-      abiertoAqui && !(lineas && abiertoAqui.indexOf('entrada') === 0) ? formDe(f, abiertoAqui) : null);
+      abiertoAqui && abiertoAqui.indexOf('mk-') !== 0 && !(lineas && abiertoAqui.indexOf('entrada') === 0) ? formDe(queda, abiertoAqui) : null);
   }
 
-  function Seccion(titulo, icono, color, lista, extra) {
+  function Seccion(titulo, icono, color, lista, extra, dibujar) {
     if (!lista.length) return null;
     return h('div', { key: titulo, style: { display: 'flex', flexDirection: 'column', gap: 8 } },
       h('div', { className: 'aud-sec', style: { color: color } }, h(Ico, { name: icono, size: 15 }), titulo, h('span', { className: 'tenue', style: { fontWeight: 400 } }, '(' + lista.length + ')')),
       extra || null,
-      lista.map(Fila));
+      lista.map(dibujar || Fila));
   }
 
-  var hayDiferencias = sobrantes.length + faltantes.length + ltds.length > 0;
+  var hayDiferencias = aud.pendientes > 0;
 
-  // Lo que volvio solo del Mercadillo a este keko en las ultimas 24 h: su oferta caduco y la
-  // foto del Sniper lo trajo en la mano (la base lo paso a Comprado al recibirla).
-  function LineaVolvieron() {
+  // Lo que la app corrigio sola en este keko en las ultimas 24 h (decision 2). Hoy, lo que volvio
+  // del Mercadillo: su oferta caduco y la foto del Sniper lo trajo en la mano.
+  function CorregidoSolo() {
     var v = aud.volvieron || [];
     if (!v.length) return null;
-    var und = v.reduce(function (s, x) { return s + (Number(x.cantidad) || 0); }, 0);
-    var porNombre = {};
-    v.forEach(function (x) { var nom = typeof x.nombre === 'string' ? x.nombre : 'un furni'; porNombre[nom] = (porNombre[nom] || 0) + (Number(x.cantidad) || 0); });
-    var lista = Object.keys(porNombre).map(function (nom) { return porNombre[nom] + ' × ' + nom; }).join(', ');
     var ids = [];
     v.forEach(function (x) { (x.lotes || []).forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); }); });
-    return h('div', { className: 'aud-volvieron' }, h(Ico, { name: 'check', size: 15, sw: 2.4 }),
-      h('span', null, 'En las últimas 24 h ' + pl(und, 'volvió solo', 'volvieron solos') + ' del Mercadillo: ' + lista + '. '
-        + pl(und, 'Su oferta caducó y ya está', 'Sus ofertas caducaron y ya están') + ' en Comprado.'),
-      props.onVerInventario ? h('button', { className: 'btn btn-chico', onClick: function () { props.onVerInventario({ filtro: 'comprado', keko: K, lotes: ids }); } }, 'Ver en Comprado') : null);
+    return h('div', { className: 'am-solo' },
+      h('div', { className: 'am-solo-t' }, h(Ico, { name: 'check', size: 15, sw: 2.4 }), 'La app corrigió sola en las últimas 24 h',
+        props.onVerInventario ? h('button', { className: 'btn btn-chico', onClick: function () { props.onVerInventario({ filtro: 'comprado', keko: K, lotes: ids }); } }, 'Ver en Comprado') : null),
+      v.map(function (x, i) {
+        var n = Number(x.cantidad) || 0;
+        var nombre = typeof x.nombre === 'string' ? x.nombre : 'Un furni';
+        return h('div', { key: x.id || i, className: 'am-solo-l' }, h(IconoFurni, { furni: porFurni[x.furni_id] || { nombre: nombre } }),
+          h('span', null, h('b', null, nombre), (x.ltds || []).map(function (l) { return ' #' + l; }).join('') + ': ' + n + pl(n, ' volvió', ' volvieron') + ' a Comprado porque caducó su oferta.'),
+          h('span', { className: 'cuando' }, fmtHace(x.cuando)));
+      }));
   }
 
   return h('div', { className: 'contenedor fade-in', style: { display: 'flex', flexDirection: 'column', gap: 14 } },
@@ -542,32 +624,35 @@ export function AuditoriaView(props) {
     h('div', { className: 'card' },
       h('div', { style: { display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' } },
         h('div', { style: { flex: 1, minWidth: 240 } },
-          h('div', { className: 'card-titulo' }, h(Ico, { name: 'audit', size: 16 }), 'Auditoría de inventario'),
-          h('div', { className: 'card-sub' }, 'Inventario de Habbo del keko ', h('b', null, K), ' · enviado por el Sniper ' + fmtHace(aud.recibido_en))),
+          h('div', { className: 'card-titulo' }, h(Ico, { name: 'audit', size: 16 }), 'Auditoría'),
+          h('div', { className: 'card-sub' }, 'Lo que ', h('b', null, K), ' tiene en Habbo frente a lo que dice la app')),
         botonComparar()),
       (aud.kekos || []).length > 1 ? h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 } },
         aud.kekos.map(function (k) {
           return h('button', { key: k.keko, className: 'chip' + (k.keko === K ? ' activo' : ''), onClick: function () { setAbierto(null); cargar(k.keko); } }, k.keko);
         })) : null,
-      h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 } },
-        h(Chip, { clase: 'tag-verde' }, (r.coinciden || 0) + pl(r.coinciden || 0, ' coincide', ' coinciden')),
-        sobrantes.length ? h(Chip, { clase: 'tag-azul' }, sobrantes.length + ' con sobrantes') : null,
-        faltantes.length ? h(Chip, { clase: 'tag-rojo' }, faltantes.length + ' con faltantes') : null,
-        ltds.length ? h(Chip, { clase: 'tag-ambar' }, ltds.length + ' LTD con otro número') : null,
-        sinKeko.length ? h(Chip, { clase: 'tag-ambar' }, sinKeko.length + ' con unidades sin keko') : null,
-        noReg.length ? h(Chip, { clase: 'tag-gris' }, noReg.length + ' sin registrar') : null,
-        (aud.excluidos || []).length ? h(Chip, { clase: 'tag-gris' }, aud.excluidos.length + pl(aud.excluidos.length, ' excluido', ' excluidos')) : null),
-      LineaVolvieron()),
+      h(FotosAuditoria, { aud: aud, chipsMano: [
+        h(Chip, { key: 'ok', clase: 'tag-verde' }, (r.coinciden || 0) + pl(r.coinciden || 0, ' coincide', ' coinciden')),
+        sobrantes.length ? h(Chip, { key: 's', clase: 'tag-azul' }, sobrantes.length + ' con sobrantes') : null,
+        faltantes.length ? h(Chip, { key: 'f', clase: 'tag-rojo' }, faltantes.length + ' con faltantes') : null,
+        ltds.length ? h(Chip, { key: 'l', clase: 'tag-ambar' }, ltds.length + ' LTD con otro número') : null,
+        sinKeko.length ? h(Chip, { key: 'k', clase: 'tag-ambar' }, sinKeko.length + ' con unidades sin keko') : null,
+        noReg.length ? h(Chip, { key: 'n', clase: 'tag-gris' }, noReg.length + ' sin registrar') : null,
+        (aud.excluidos || []).length ? h(Chip, { key: 'x', clase: 'tag-gris' }, aud.excluidos.length + pl(aud.excluidos.length, ' excluido', ' excluidos')) : null] }),
+      CorregidoSolo()),
 
     hayDiferencias ? null : h('div', { className: 'aviso', style: { background: 'var(--green-bg)', color: 'var(--green)', fontSize: 13 } },
-      'Todo cuadra: lo que la app tiene en mano en ' + K + ' coincide con Habbo.'),
+      'Todo cuadra: lo que la app tiene en mano' + (conMerc ? ' y publicado' : '') + ' en ' + K + ' coincide con Habbo.'),
 
-    Seccion('Sobrantes: en Habbo hay más que en la app', 'mas', 'var(--blue)', sobrantes,
+    h(Aclarandose, { lista: aud.aclarando || [], nombreDe: nombreDe }),
+
+    Seccion('Sobrantes: en la mano hay más en Habbo que en la app', 'mas', 'var(--blue)', sobrantes,
       asignables.length > 1 ? h('div', { className: 'aviso', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 } },
         h('span', { style: { flex: 1, minWidth: 220 } }, asignables.length + ' furnis tienen unidades sin keko asignado (del Excel, compras manuales o del Sniper antes de la auditoría) que explican su sobrante.'),
         h('button', { className: 'btn btn-chico btn-verde', onClick: asignarTodo, disabled: enviando }, 'Asignarlas a ' + K)) : null),
-    Seccion('Faltantes: la app tiene unidades que no están en Habbo', 'menos', 'var(--red)', faltantes),
+    Seccion('Faltantes: la app tiene en la mano unidades que no están en Habbo', 'menos', 'var(--red)', faltantes),
     Seccion('LTD con otro número de serie', 'tag', 'var(--gold)', ltds),
+    Seccion('En el Mercadillo: lo publicado en la app no es lo que hay a la venta', 'store', 'var(--purple)', mercado, null, FilaMercado),
     Seccion('Sin keko asignado: la app las tiene, pero en este keko no hacen falta', 'alert', 'var(--yellow)', sinKeko),
 
     noReg.length ? h('div', { className: 'card' },
@@ -587,5 +672,18 @@ export function AuditoriaView(props) {
           h('div', { style: { flex: 1, minWidth: 200 } }, h(NombreFurni, { furni: furniDe(x) })),
           h('span', { className: 'aud-cant' }, unidades(x.unidades) + ' excluidas'),
           h('button', { className: 'btn btn-chico', onClick: function () { excluir(x, 0); }, disabled: enviando }, 'Incluir de nuevo'));
+      })) : null) : null,
+
+    conMerc && aud.mercadillo.quitadas.length ? h('div', { className: 'card' },
+      h('button', { className: 'plegable', onClick: function () { setVerOfertas(!verOfertas); } },
+        h(Ico, { name: verOfertas ? 'chevdown' : 'chevright', size: 14 }),
+        aud.mercadillo.quitadas.length + pl(aud.mercadillo.quitadas.length, ' oferta quitada de la auditoría (otra', ' ofertas quitadas de la auditoría (otra') + ' oferta nueva de ese furni volverá a aparecer)'),
+      verOfertas ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 } }, aud.mercadillo.quitadas.map(function (q) {
+        return h('div', { key: q.offer_id, className: 'aud-top', style: { padding: '4px 0' } },
+          h('div', { style: { flex: 1, minWidth: 200 } }, h(NombreFurni, { furni: furniDe(q), ltds: q.numero_ltd ? [q.numero_ltd] : [] })),
+          h('span', { className: 'aud-cant' }, 'a la venta a ', h('b', null, fmtLg(q.precio)), ' cr'),
+          h('button', { className: 'btn btn-chico', disabled: enviando, onClick: function () {
+            enviar('/api/auditoria/mercadillo/quitar', { keko: K, ofertas: [q.offer_id], quitar: false }, nombreDe(q) + ': su oferta vuelve a la auditoría');
+          } }, 'Incluir de nuevo'));
       })) : null) : null);
 }

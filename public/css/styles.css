@@ -608,9 +608,58 @@ input[type=number]{-moz-appearance:textfield}
 .aud-regreso-lote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;padding:5px 9px;border-radius:8px;background:var(--bg2);border:1px solid var(--border)}
 .aud-regreso-lote .mono{color:var(--text3)}
 .aud-regreso-pie{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-/* Auditoría: lo que volvió solo del Mercadillo */
-.aud-volvieron{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:8px 11px;border-radius:10px;background:var(--green-bg);border:1px solid var(--green-bd);color:var(--green);font-size:12.5px}
-.aud-volvieron span{flex:1;min-width:220px}
+
+/* ── Auditoría con el Mercadillo (v2.2.0; maqueta aprobada el 21-12-2026) ── */
+/* Las dos fotos de la cabecera: en la mano y en el Mercadillo */
+.am-fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:14px}
+.am-foto{border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.am-foto-t{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px}
+.am-foto-t .hora{margin-left:auto;font-weight:400;font-size:12px;color:var(--text2)}
+.am-foto-t .hora.vieja{color:var(--yellow);font-weight:600}
+.am-foto.vieja{border-color:var(--yellow-bd)}
+.am-foto.vacia{border-style:dashed;background:none;color:var(--text2)}
+.am-foto-n{font-size:12px;line-height:1.5;color:var(--text2)}
+.am-chips{display:flex;gap:6px;flex-wrap:wrap}
+.am-aviso{margin-top:10px;font-size:12.5px}
+/* Lo que la app corrigió sola (verde) y lo que se está aclarando (gris, punteado) */
+.am-solo{margin-top:12px;border:1px solid var(--green-bd);background:var(--green-bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.am-solo-t{display:flex;align-items:center;gap:7px;color:var(--green);font-weight:700;font-size:13px}
+.am-solo-t .btn{margin-left:auto}
+.am-solo-l{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12.5px;padding:5px 9px;border-radius:9px;background:var(--bg2);border:1px solid var(--border)}
+.am-solo-l .furni-ico{width:26px;height:26px;border-radius:6px}
+.am-solo-l .furni-ico img{max-width:24px;max-height:24px}
+.am-solo-l .cuando{margin-left:auto;color:var(--text3);white-space:nowrap}
+.am-espera{display:flex;gap:10px;align-items:flex-start;border:1px dashed var(--border2);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:var(--text2)}
+.am-espera b{color:var(--text)}
+.am-espera svg{margin-top:2px}
+/* Las dos cuentas de un furni */
+.am-cuentas{display:grid;grid-template-columns:auto auto minmax(66px,auto);gap:3px 10px;align-items:center;font-size:12px;color:var(--text2);white-space:nowrap}
+.am-cuentas .q{display:inline-flex;align-items:center;gap:5px}
+.am-cuentas b{color:var(--text);font-family:'Cascadia Code','Consolas',monospace}
+.am-cuentas .ok{color:var(--green);display:inline-flex;align-items:center;gap:3px;font-size:11.5px}
+/* Una diferencia del Mercadillo: dentro de la tarjeta (morado) o suelta en su sección */
+.am-caja{display:flex;flex-direction:column;gap:7px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--purple-bg) 70%,var(--bg2));border:1px solid var(--purple-bd)}
+.am-suelta{display:flex;flex-direction:column;gap:8px}
+.am-suelta + .am-suelta{border-top:1px solid var(--border);padding-top:9px}
+.am-caja-t{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--purple);flex-wrap:wrap}
+.am-caja-txt{font-size:12.5px;color:var(--text2);line-height:1.55}
+.am-caja-txt b{color:var(--text)}
+.am-porque{font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:flex-start;line-height:1.5}
+.am-porque svg{margin-top:3px;color:var(--yellow)}
+.am-pie{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.am-pie .btn.activo{border-color:var(--green);color:var(--green)}
+.am-resto{font-size:12px;color:var(--text2);line-height:1.5}
+.am-sigue{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--text2)}
+.am-sigue svg{color:var(--purple)}
+.am-sigue b{color:var(--text)}
+.am-cambio{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;padding:6px 10px;border-radius:9px;background:var(--bg3)}
+.am-cambio .de{color:var(--text3);text-decoration:line-through}
+.am-neto{font-size:12px;color:var(--text2);align-self:center}
+.am-neto b{color:var(--green);font-family:'Cascadia Code','Consolas',monospace}
+.aud-fila{transition:border-color .2s ease}
+.aud-fila:hover{border-color:var(--border2)}
+.aud-fila.sale{animation:amSale .26s ease forwards;pointer-events:none}
+@keyframes amSale{to{opacity:0;transform:translateX(14px)}}
 
 /* ── Furnis fantasma de antes de la 1.10.0 (v1.10.1; maqueta del 08-10-2026) ── */
 /* El aviso: ámbar, como lo «por revisar» (pide atención; no es un error tuyo) */

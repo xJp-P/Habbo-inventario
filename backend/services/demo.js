@@ -5,8 +5,8 @@
 // Levanta el Postgres local (PGlite) con el MISMO esquema de supabase/migrations
 // (empieza vacio; `npm run demo` importa el unico .xlsx de la raiz, si hay) y permite
 // simular eventos de un SniperMercadillo (compra, publicar, recuperar, venta, una venta
-// que queda por asignar, el envio del inventario de su keko para la auditoria y una oferta
-// que caduca y vuelve del Mercadillo) desde Ajustes. Los eventos pasan por la funcion SQL real registrar_eventos_sniper, con la
+// que queda por asignar, el envio del inventario de su keko para la auditoria, lo que ese keko
+// tiene a la venta y una oferta que caduca y vuelve del Mercadillo) desde Ajustes. Los eventos pasan por la funcion SQL real registrar_eventos_sniper, con la
 // clave "anon", un token de sniper y SOLO el sprite_id del furni, igual que los envia el
 // bot desde el VPS.
 //
@@ -217,8 +217,57 @@ async function crearDemo({ dirDatos }) {
     return { ...r.data, lote_id: lote.id };
   }
 
+  // Lo que KekoDemo tiene a la venta (migraciones 20261020000000 y 20261021000000): las ofertas
+  // de lo publicado en la app, con las diferencias que la Auditoria debe contar: una con otro
+  // precio, una que ya no esta (si hay varias), una unidad de la mano que ya se publico en Habbo
+  // y un furni que la app no tiene. Como el Sniper real, manda la lectura y detras el inventario.
+  async function simularMercadillo() {
+    const [furnis, compras] = await Promise.all([negocio.listarFurnis(), negocio.listarCompras()]);
+    const porId = new Map(furnis.filter((f) => f.sprite_id !== null).map((f) => [f.id, f]));
+    const previa = (await cliente.pg.query('select furnis from public.inventario_habbo where keko = $1', [KEKO])).rows[0];
+    if (!previa) throw new Error('Simula antes el «Inventario»: el Sniper demo aprende ahí su keko.');
+    const H168 = 168 * 3600000;
+    const ahora = Date.now();
+    const suyos = compras.filter((c) => c.keko === KEKO && porId.has(c.furni_id));
+    let id = ahora;
+    const oferta = (f, precio, publicada, ltd) => ({ offer_id: ++id, sprite_id: f.sprite_id, tipo: f.tipo, precio_lista: precio,
+      caduca_en: Math.floor(publicada / 60000) * 60000 + H168, numero_ltd: ltd || null });
+    const ofertas = [];
+    for (const l of suyos) {
+      if (l.estado !== 'publicado' || (l.moneda_lista || 'creditos') !== 'creditos') continue;
+      const publicada = l.publicado_en ? new Date(l.publicado_en).getTime() : ahora;
+      for (let i = 0; i < l.cantidad && ahora - publicada < H168; i++) ofertas.push(oferta(porId.get(l.furni_id), Math.round(Number(l.precio_lista)), publicada, l.numero_ltd));
+    }
+    if (ofertas.length > 1) ofertas.pop();
+    if (ofertas.length) ofertas[0].precio_lista += 5;
+    const foto = previa.furnis.map((x) => ({ ...x }));
+    // Lo ultimo que llego a la mano, de un furni sin nada publicado (con algo publicado, su oferta
+    // casaria con ese lote): en Habbo queda una menos de las que dice la app, y esta a la venta.
+    const publicados = new Set(suyos.filter((l) => l.estado === 'publicado').map((l) => l.furni_id));
+    const enMano = suyos.filter((l) => l.estado === 'comprado');
+    const mano = enMano.slice().sort((a, b) => b.id - a.id).find((l) => !l.numero_ltd && !publicados.has(l.furni_id));
+    if (mano) {
+      const f = porId.get(mano.furni_id);
+      const quedan = enMano.filter((l) => l.furni_id === f.id).reduce((n, l) => n + l.cantidad, 0) - 1;
+      const e = foto.find((x) => x.sprite_id === f.sprite_id && x.tipo === f.tipo);
+      if (e) e.cantidad = quedan;
+      else foto.push({ sprite_id: f.sprite_id, tipo: f.tipo, cantidad: quedan });
+      ofertas.push(oferta(f, Math.max(2, Math.round(Number(mano.precio_compra_cr || 10) * 1.4)), ahora - 25 * 60000));
+    }
+    const registrados = new Set(furnis.filter((f) => f.sprite_id !== null).map((f) => f.tipo + ':' + f.sprite_id));
+    const deco = DECORACION.map((c) => furnidata.porClase(c)).filter((f) => f && !registrados.has(f.tipo + ':' + f.sprite_id)).pop();
+    if (deco) ofertas.push(oferta(deco, 250, ahora - 26 * 3600000));
+    const r = await anon.rpc('auditar_mercadillo', { token_sniper: token, keko: KEKO, hotel: 'es', leida_en: ahora, ofertas });
+    if (r.error) throw new Error(r.error.message);
+    if (!r.data.guardada) throw new Error('La base no guardó la foto del Mercadillo: ' + r.data.causa);
+    const inv = await anon.rpc('auditar_inventario', { token_sniper: token, keko: KEKO, hotel: 'es', inventario: foto.filter((x) => x.cantidad > 0) });
+    if (inv.error) throw new Error(inv.error.message);
+    return { ...r.data, ofertas: ofertas.length };
+  }
+
   async function simularEvento(tipo) {
     if (tipo === 'inventario') return simularInventario();
+    if (tipo === 'mercadillo') return simularMercadillo();
     if (tipo === 'regreso') return simularRegreso();
     if (!['compra', 'publicar', 'recuperar', 'venta', 'venta-por-asignar'].includes(tipo)) throw new Error('Tipo de evento no valido.');
     const evento = tipo.startsWith('venta') ? await armarVenta(tipo === 'venta-por-asignar') : await armarEvento(tipo);

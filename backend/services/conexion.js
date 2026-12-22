@@ -19,7 +19,9 @@
 // tabla no esta publicada y Realtime rechazaria el canal, asi que primero se pregunta
 // `auditoria_en_vivo()` y, si no, no se escucha. Antes de escuchar se corre
 // `alEscucharInventario` (la base: lo que ya habia no se avisa); las fotos que llegan
-// juntas (~1,5 s) se entregan a `alRecibirInventario(kekos)`.
+// juntas (~1,5 s) se entregan a `alRecibirInventario(kekos)`. Por el mismo canal llega la del
+// Mercadillo (mercadillo_habbo) si `mercadillo_en_vivo()` dice que esta publicada (migracion
+// 20261021000000): la Auditoria se compara igual con una que con otra.
 
 const path = require('path');
 const { ClientError } = require('../core/util');
@@ -109,25 +111,30 @@ function crearServicioConexion({
   }
 
   async function escucharInventario() {
-    let publicada = false;
-    try {
-      const r = await cliente.rpc('auditoria_en_vivo');
-      publicada = !r.error && r.data === true;
-    } catch (_) { /* sin la migracion o sin conexion: no se escucha */ }
+    const enVivoEn = async (funcion) => {
+      try {
+        const r = await cliente.rpc(funcion);
+        return !r.error && r.data === true;
+      } catch (_) { return false; /* sin la migracion o sin conexion: no se escucha */ }
+    };
+    const publicada = await enVivoEn('auditoria_en_vivo');
+    const mercadillo = publicada && await enVivoEn('mercadillo_en_vivo');
     enVivo = publicada;
     if (!publicada || canalInventario || !usuario) return;
     if (alEscucharInventario) {
       try { await alEscucharInventario(); } catch (e) { log('No se pudo leer la auditoria inicial: ' + e.message); }
     }
     if (canalInventario || !usuario) return;
-    canalInventario = cliente
-      .channel('habbo-inventario-fotos')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventario_habbo' }, (carga) => {
-        const keko = carga.new && carga.new.keko;
-        if (!keko) return;
-        kekosRecibidos.add(keko);
-        if (!temporizadorInventario) temporizadorInventario = setTimeout(avisarInventario, esperaInventarioMs);
-      })
+    const alLlegar = (carga) => {
+      const keko = carga.new && carga.new.keko;
+      if (!keko) return;
+      kekosRecibidos.add(keko);
+      if (!temporizadorInventario) temporizadorInventario = setTimeout(avisarInventario, esperaInventarioMs);
+    };
+    let fotos = cliente.channel('habbo-inventario-fotos')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventario_habbo' }, alLlegar);
+    if (mercadillo) fotos = fotos.on('postgres_changes', { event: '*', schema: 'public', table: 'mercadillo_habbo' }, alLlegar);
+    canalInventario = fotos
       .subscribe((estado) => {
         if (estado === 'SUBSCRIBED') log('Auditoria en vivo: escuchando el inventario de los snipers.');
         else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') log('Auditoria en vivo: ' + estado + ' (se reintenta solo).');

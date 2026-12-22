@@ -62,24 +62,39 @@ async function crearApp({
   });
 
   // Auditoria en vivo (migracion 20261011000000): al llegar la foto del inventario de un
-  // sniper se compara ese keko y se publica `auditoria` con el resumen (el numero del menu)
-  // y los avisos de diferencias NUEVAS (core/avisos.js), que Electron muestra como
-  // notificacion del sistema si no estas mirando la app.
+  // sniper (o la de su Mercadillo, 20261021000000) se compara ese keko y se publica
+  // `auditoria` con el resumen (el numero del menu) y los avisos de diferencias NUEVAS
+  // (core/avisos.js), que Electron muestra como notificacion del sistema si no estas mirando
+  // la app.
   const detector = crearDetectorAuditoria();
   async function baseAuditoria() {
     detector.reiniciar();
-    const resumen = await negocio.resumenAuditoria();
-    for (const k of resumen.kekos || []) detector.base(k.keko, (await negocio.auditoria(k.keko)).filas);
+    const r = await negocio.revisionAuditoria();
+    for (const k of r.kekos) detector.base(k.keko, k.filas, k);
+    aclararDespues(r);
   }
   async function revisarAuditoria(kekos) {
+    const r = await negocio.revisionAuditoria();
     const avisos = [];
-    for (const keko of kekos) {
-      let a;
-      try { a = await negocio.auditoria(keko); } catch (e) { log('Auditoria en vivo de ' + keko + ': ' + e.message); continue; }
-      const aviso = detector.revisar(a.keko, a.filas);
+    for (const k of r.kekos) {
+      const aviso = kekos.includes(k.keko) ? detector.revisar(k.keko, k.filas, k) : null;
       if (aviso) avisos.push(aviso);
     }
-    eventos.emit('evento', { tipo: 'auditoria', resumen: await negocio.resumenAuditoria(), avisos });
+    aclararDespues(r);
+    eventos.emit('evento', { tipo: 'auditoria', resumen: negocio.resumirRevision(r), avisos });
+  }
+  // Lo que se esta aclarando deja de esperarse a los 10 minutos (core/auditoria.js) aunque no
+  // llegue otra foto: a esa hora se vuelve a mirar, para contarlo y avisar si sigue ahi.
+  let temporizadorAclarar = null;
+  function aclararDespues(r) {
+    if (temporizadorAclarar) clearTimeout(temporizadorAclarar);
+    temporizadorAclarar = null;
+    if (!r.hasta) return;
+    temporizadorAclarar = setTimeout(() => {
+      temporizadorAclarar = null;
+      const kekos = r.kekos.filter((k) => k.hasta).map((k) => k.keko);
+      revisarAuditoria(kekos).catch((e) => log('No se pudo revisar lo que se estaba aclarando: ' + e.message));
+    }, Math.max(1000, r.hasta - Date.now() + 500));
   }
   // Ventas del Sniper (migracion 20261015000000): lo que la base respondio a cada `venta`
   // de la rafaga -> un aviso por keko (core/avisos.js).
@@ -108,7 +123,7 @@ async function crearApp({
     alRecibirVentas: avisarVentas,
     alRecibirRegresos: avisarRegresos,
   });
-  negocio = crearServicioNegocio({ conexion, furnidata });
+  negocio = crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria: aclararDespues });
 
   if (iniciarCatalogo) await furnidata.iniciar();
   else furnidata.cargarCache();
@@ -163,6 +178,7 @@ async function crearApp({
   });
 
   async function cerrar() {
+    if (temporizadorAclarar) clearTimeout(temporizadorAclarar);
     furnidata.detener();
     await conexion.detener();
     if (demo) await demo.cliente.cerrar();
