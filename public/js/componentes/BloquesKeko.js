@@ -25,13 +25,15 @@ export function urlAvatar(nombre) {
   return 'https://www.habbo.es/habbo-imaging/avatarimage?user=' + encodeURIComponent(nombre) + '&headonly=1&direction=2&head_direction=2&size=l';
 }
 
-// Sin internet, o si el nombre no existe en Habbo, su inicial.
+// Sin internet, o si el nombre no existe en Habbo.es (la cuenta cambio de nombre o se cerro),
+// su inicial; al pasar el raton dice por que.
 export function AvatarKeko(props) {
   var k = props.keko;
   var tam = props.tam || 38;
   var s = useState(false); var fallo = s[0]; var setFallo = s[1];
   useEffect(function () { setFallo(false); }, [k.nombre]);
-  return h('div', { className: 'av-keko ' + k.origen, style: { width: tam, height: tam, fontSize: Math.round(tam * 0.42) }, 'aria-hidden': true },
+  return h('div', { className: 'av-keko ' + k.origen, style: { width: tam, height: tam, fontSize: Math.round(tam * 0.42) }, 'aria-hidden': true,
+    title: fallo && k.origen !== 'sin' ? 'Habbo.es no encuentra a «' + k.nombre + '»: si la cuenta cambió de nombre, renombra el keko en Ajustes y su cabeza vuelve (o no hay internet).' : null },
     k.origen === 'sin' ? h(Ico, { name: 'box', size: Math.round(tam * 0.5) })
       : !fallo ? h('img', { src: urlAvatar(k.nombre), alt: '', loading: 'lazy', onError: function () { setFallo(true); } })
       : k.nombre.charAt(0).toUpperCase());
