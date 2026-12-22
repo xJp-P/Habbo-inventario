@@ -6,8 +6,12 @@
 --
 -- Lo importante es lo que dice «LA CORREGIRIA SOLA»: todavia no lo hace. Comprueba en Habbo si
 -- habria acertado; de eso depende encenderlo.
+--
+-- Las PASAJERAS (duraron menos de 10 minutos y nunca se habrian corregido) no se listan: son lo
+-- normal entre una foto y la otra, p. ej. lo que caduca y aun no salio en el inventario. Cuantas
+-- hubo se dice en la fila de cada keko; para verlas, pon 0 en «pasajera_min».
 
-with p as (select 14 as dias, 'America/Bogota'::text as zona),
+with p as (select 14 as dias, 10 as pasajera_min, 'America/Bogota'::text as zona),
 kekos as (
   select distinct on (t.propietario, lower(t.keko)) t.propietario, t.keko
     from public.tokens_sniper t where t.keko is not null and not t.revocado order by t.propietario, lower(t.keko), t.id
@@ -20,7 +24,9 @@ foto as (
     left join public.inventario_habbo i on i.propietario = k.propietario and lower(i.keko) = lower(k.keko)
 ),
 diferencia as (
-  select d.*, coalesce(d.detalle->>'nombre', 'Sprite ' || d.sprite_id) || coalesce(' #' || d.numero_ltd, '') as furni,
+  select d.*, (d.resuelta_en is not null and d.habria_corregido_en is null
+                 and d.resuelta_en - d.primera_vez < make_interval(mins => p.pasajera_min)) as pasajera,
+         coalesce(d.detalle->>'nombre', 'Sprite ' || d.sprite_id) || coalesce(' #' || d.numero_ltd, '') as furni,
          case d.caso
            when 'sin_publicar'    then 'Falta en la mano y esta a la venta (se perdio un publicar)'
            when 'precio_distinto' then 'A la venta con otro precio u hora'
@@ -51,6 +57,8 @@ filas as (
                 || case when (r->>'dudosos')::integer > 0 then ' · dudosos ' || (r->>'dudosos') else '' end
                 || case when (r->>'publicadas_sin_sprite')::integer > 0 then ' · publicadas que no se pueden comparar (sin sprite) ' || (r->>'publicadas_sin_sprite') else '' end
                 || case when errores > 0 then format(' · OJO: %s oferta(s) con error', errores) else '' end
+                || coalesce((select format(' · pasajeras sin listar %s', count(*)) from diferencia d
+                              where d.pasajera and d.propietario = foto.propietario and lower(d.keko) = lower(foto.keko) having count(*) > 0), '')
          end as detalle
     from foto
   union all
@@ -60,6 +68,9 @@ filas as (
          d.furni, d.unidades,
          d.que || '. '
            || case when d.cambio is not null then 'Habria hecho: ' || d.cambio || '. ' else '' end
+           || case when d.habria_corregido_en is not null then format('Con el Mercadillo leido a las %s y el inventario recibido a las %s. ',
+                     to_char(d.habria_leida_en at time zone (select zona from p), 'DD-MM HH24:MI:SS'),
+                     to_char(d.habria_inventario_en at time zone (select zona from p), 'DD-MM HH24:MI:SS')) else '' end
            || case when d.habria_corregido_en is null and d.caso in ('sin_publicar', 'precio_distinto') then
                 case d.detalle->>'freno' when 'no_cuadra' then 'No la toca: mano + a la venta no suman lo mismo en Habbo y en la app. '
                                          when 'evento_posterior' then 'No la toca: ese furni se movio despues de las fotos. '
@@ -69,7 +80,7 @@ filas as (
                      coalesce(d.detalle->'app'->>'mano', '?'), coalesce(d.detalle->'app'->>'venta', '?'))
            || format('Visto en %s foto(s)', d.veces)
            || coalesce(', hasta el ' || to_char(d.resuelta_en at time zone (select zona from p), 'DD-MM HH24:MI'), '') || '.'
-    from diferencia d
+    from diferencia d where not d.pasajera
 )
 select keko, to_char(momento at time zone (select zona from p), 'DD-MM HH24:MI') as hora_colombia, estado, furni, und, detalle
   from filas

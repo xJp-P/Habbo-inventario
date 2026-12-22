@@ -311,7 +311,7 @@ POST {SUPABASE_URL}/rest/v1/rpc/auditar_mercadillo
 | Campo | Obligatorio | Qué es |
 |---|---|---|
 | `keko` | Sí | La cuenta de esas ofertas: la misma del último `auditar_inventario` de ese token |
-| `leida_en` | Sí | Cuándo se terminó de leer la lista en Habbo: milisegundos UTC (13 cifras) |
+| `leida_en` | Sí | Cuándo se **pidió** la lista a Habbo, no cuándo llegó: milisegundos UTC (13 cifras). Una respuesta pedida antes de publicar no trae la oferta nueva aunque llegue después |
 | `ofertas` | Sí | **Todas** las ofertas activas de ese keko, una por unidad (máximo 5000). `[]` significa «lo leí y no hay nada a la venta» |
 | `offer_id` | Sí | El id de la oferta en Habbo. No se puede repetir dentro de la foto |
 | `sprite_id` | Sí | El furni |
@@ -326,10 +326,35 @@ POST {SUPABASE_URL}/rest/v1/rpc/auditar_mercadillo
 | Regla | Detalle |
 |---|---|
 | Orden | Por la misma cola, **detrás** de los eventos pendientes. Si también hay una foto del inventario por enviar, esa va antes |
-| Cuándo | Al cambiar el conjunto de `offer_id`. Si es igual a la última aceptada, una vez por hora |
+| Cuándo | Al cambiar el conjunto de `offer_id`, tras cada foto del inventario (ver «El reenvío») y, si nada cambia, una vez por hora |
 | Solo completa | Con la lista leída entera en **esta** conexión y el keko conocido. Si no se pudo leer, no se envía nada (no es lo mismo que `[]`) |
-| Nunca vieja | No se envía una lectura anterior al último `publicar` o `recuperar` puesto en la cola: se vuelve a leer |
-| Sin inventar eventos | El bot **no** debe generar un `publicar` a partir de la foto: de eso se encarga la base |
+| Nunca vieja | No se envía (ni se reenvía) una lectura pedida antes del último `publicar` o `recuperar` puesto en la cola: se vuelve a leer |
+| Las ventas, antes | Si falta una oferta que ni caducó ni se retiró, primero se lee «vendido» y se envía su `venta` |
+| Sin inventar eventos | El bot **no** debe generar un `publicar` a partir de la foto: de eso se encarga la base. Única excepción: «Una venta sin respuesta» |
+
+### El reenvío tras la foto del inventario
+
+La foto del inventario espera a que la mano se calme (30 s sin cambios y 2 min entre fotos), así que la del Mercadillo suele llegar **antes**. Mientras tanto, algo recién publicado cuyo evento se perdió se ve como `sin_registrar`: a la venta y, según el último inventario, todavía en la mano. Por eso, tras cada foto del inventario **aceptada y con cambios**, el bot reenvía la del Mercadillo:
+
+| Caso | Qué se envía |
+|---|---|
+| Hay una lectura nueva | Esa, con su `leida_en` |
+| No la hay y la última sigue valiendo (completa, de esta conexión y no «vieja») | La misma, con el **mismo** `leida_en` |
+| La última ya no vale | Nada: se vuelve a leer |
+
+Un reenvío se reconoce porque `leida_en` es idéntico al de la foto guardada. La base compara otra vez, pero la sigue tratando como la misma lectura: no la cuenta de nuevo y conserva la hora que le dio la primera vez, aunque el reloj del VPS vaya adelantado.
+
+### Una venta sin respuesta
+
+Si el bot vio salir una publicación y Habbo no contestó a tiempo, puede confirmarla leyendo «en venta» y enviar su `publicar`. No es un evento inventado: es una venta real cuyo resultado se perdió.
+
+| Regla | Detalle |
+|---|---|
+| Orden | Ese `publicar` va siempre **delante** de la foto en la que se vio la oferta |
+| `fecha` | La de la baja del inventario o la de la oferta (`caduca_en` − 168 h) |
+| `cantidad` | Las unidades confirmadas, no las pedidas |
+| Una sola vez | Un único `publicar` por publicación, aunque después llegue el resultado de Habbo |
+| Sin rastro | Si salió de la mano y no está ni a la venta ni vendida, no se envía nada: la Auditoría mostrará la diferencia |
 
 ### Respuesta
 
@@ -360,7 +385,7 @@ Con `guardada: false` la foto no se guardó, `resumen` es `null` y `causa` dice 
 |---|---|
 | `sin_inventario` | Ese token todavía no ha enviado ninguna foto del inventario (sección 5): se envía esa primero |
 | `otro_keko` | El keko no es el que la base conoce para ese token |
-| `atrasada` | Ya hay guardada una lectura más nueva |
+| `atrasada` | Ya hay guardada una lectura más nueva. Reenviar la **misma** no es estar atrasada |
 
 Las ofertas mal formadas o repetidas van a `errores` (`[{ "indice": 3, "error": "…" }]`) y las demás se guardan. Con una sola en `errores`, la foto cuenta como incompleta y no serviría para corregir nada.
 

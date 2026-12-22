@@ -21,7 +21,11 @@
 --        sin_registrar   a la venta en Habbo y la app no la tiene en ese keko
 --        dudoso          un LTD que no se sabe si es de suelo o de pared
 --   3. mercadillo_diferencias: cada diferencia, desde cuando se ve, cuantas fotos la han
---      visto, y si la app la HABRIA corregido sola y como.
+--      visto, y si la app la HABRIA corregido sola, como y con que dos fotos.
+--
+-- La foto del inventario sale con calma (30 s sin cambios, 2 min entre fotos), asi que la del
+-- Mercadillo suele llegar antes. Por eso el Sniper la REENVIA, con el mismo leida_en, tras cada
+-- foto del inventario con cambios: se compara otra vez, pero sigue siendo la misma lectura.
 --
 -- OBSERVACION: esta migracion NO cambia ningun lote. «automatico» dice lo que se corregiria
 -- solo cuando se encienda (otra migracion), y solo es true si:
@@ -86,6 +90,12 @@ create table if not exists public.mercadillo_diferencias (
 create unique index if not exists mercadillo_diferencias_abierta
   on public.mercadillo_diferencias (propietario, lower(keko), sprite_id, coalesce(tipo, ''), coalesce(numero_ltd, 0), caso)
   where resuelta_en is null;
+
+-- La hora que mando el bot, tal cual: con ella se reconoce un reenvio de la misma lectura.
+alter table public.mercadillo_habbo add column if not exists leida_bot bigint;
+-- Las dos fotos con las que la habria corregido: cuando se leyo el Mercadillo y cuando llego el inventario.
+alter table public.mercadillo_diferencias add column if not exists habria_leida_en timestamptz;
+alter table public.mercadillo_diferencias add column if not exists habria_inventario_en timestamptz;
 
 alter table public.mercadillo_habbo       enable row level security;
 alter table public.mercadillo_diferencias enable row level security;
@@ -514,16 +524,21 @@ begin
                         and (f->>'numero_ltd')::integer is not distinct from d.numero_ltd and f->>'caso' = d.caso);
 
   insert into public.mercadillo_diferencias as d
-    (propietario, keko, sprite_id, tipo, numero_ltd, caso, unidades, automatico, detalle, habria_corregido_en, correccion)
+    (propietario, keko, sprite_id, tipo, numero_ltd, caso, unidades, automatico, detalle, habria_corregido_en, correccion, habria_leida_en, habria_inventario_en)
   select p_propietario, p_keko, (f->>'sprite_id')::integer, f->>'tipo', (f->>'numero_ltd')::integer, f->>'caso', (f->>'unidades')::integer,
          (f->>'automatico')::boolean, f, case when (f->>'automatico')::boolean then now() end,
-         case when (f->>'automatico')::boolean then f->'correccion' end
+         case when (f->>'automatico')::boolean then f->'correccion' end,
+         case when (f->>'automatico')::boolean then (p_comparacion->>'leida_en')::timestamptz end,
+         case when (f->>'automatico')::boolean then (p_comparacion->>'inventario_en')::timestamptz end
     from jsonb_array_elements(p_comparacion->'furnis') f
   on conflict (propietario, lower(keko), sprite_id, coalesce(tipo, ''), coalesce(numero_ltd, 0), caso) where resuelta_en is null
   do update set unidades = excluded.unidades, automatico = excluded.automatico, detalle = excluded.detalle, ultima_vez = now(),
                 veces = d.veces + case when p_nueva then 1 else 0 end,
+                -- La primera vez que la habria corregido, entera: no se pisa.
                 habria_corregido_en = coalesce(d.habria_corregido_en, excluded.habria_corregido_en),
-                correccion = coalesce(d.correccion, excluded.correccion);
+                correccion = coalesce(d.correccion, excluded.correccion),
+                habria_leida_en = coalesce(d.habria_leida_en, excluded.habria_leida_en),
+                habria_inventario_en = coalesce(d.habria_inventario_en, excluded.habria_inventario_en);
 
   delete from public.mercadillo_diferencias d
    where d.propietario = p_propietario and d.resuelta_en < now() - interval '60 days';
@@ -545,6 +560,8 @@ declare
   v_keko text := nullif(trim(coalesce(keko, '')), '');
   v_leida timestamptz;
   v_antes timestamptz;
+  v_antes_bot bigint;
+  v_reenvio boolean;
   v_causa text;
   v_ofertas jsonb;
   v_errores jsonb;
@@ -567,11 +584,14 @@ begin
   if jsonb_array_length(ofertas) > 5000 then
     raise exception using errcode = 'PT400', message = 'Maximo 5000 ofertas por foto.';
   end if;
-  -- Un reloj adelantado no puede hacer la foto mas nueva que su llegada.
-  v_leida := least(to_timestamp(leida_en / 1000.0), now());
-
   update public.tokens_sniper set ultimo_uso = now() where id = t.id;
-  select max(x.leida_en) into v_antes from public.mercadillo_habbo x where x.propietario = t.propietario and lower(x.keko) = lower(v_keko);
+  select x.leida_en, x.leida_bot into v_antes, v_antes_bot from public.mercadillo_habbo x
+   where x.propietario = t.propietario and lower(x.keko) = lower(v_keko) order by x.leida_en desc limit 1;
+  -- Un reloj adelantado no puede hacer la foto mas nueva que su llegada. Y un reenvio de la misma
+  -- lectura conserva la hora que se le dio la primera vez: si no, con ese reloj pasaria por nueva
+  -- y taparia lo que se movio despues de leerla.
+  v_reenvio := coalesce(v_antes_bot = leida_en, false);
+  v_leida := case when v_reenvio then v_antes else least(to_timestamp(leida_en / 1000.0), now()) end;
   v_causa := case
     when t.keko is null or not exists (select 1 from public.inventario_habbo i where i.propietario = t.propietario and lower(i.keko) = lower(t.keko)) then 'sin_inventario'
     when lower(t.keko) <> lower(v_keko) then 'otro_keko'
@@ -620,14 +640,14 @@ begin
     into v_ofertas, v_errores
     from finales f;
 
-  insert into public.mercadillo_habbo (propietario, keko, token_id, leida_en, recibido_en, errores, ofertas)
-  values (t.propietario, t.keko, t.id, v_leida, now(), jsonb_array_length(v_errores), v_ofertas)
+  insert into public.mercadillo_habbo (propietario, keko, token_id, leida_en, leida_bot, recibido_en, errores, ofertas)
+  values (t.propietario, t.keko, t.id, v_leida, leida_en, now(), jsonb_array_length(v_errores), v_ofertas)
   on conflict on constraint mercadillo_habbo_pkey do update
-    set token_id = excluded.token_id, leida_en = excluded.leida_en, recibido_en = excluded.recibido_en,
+    set token_id = excluded.token_id, leida_en = excluded.leida_en, leida_bot = excluded.leida_bot, recibido_en = excluded.recibido_en,
         errores = excluded.errores, ofertas = excluded.ofertas;
 
   v_comparacion := public._comparar_mercadillo(t.propietario, t.keko);
-  perform public._anotar_diferencias_mercadillo(t.propietario, t.keko, v_comparacion, v_antes is distinct from v_leida);
+  perform public._anotar_diferencias_mercadillo(t.propietario, t.keko, v_comparacion, not v_reenvio);
   -- `cambios`: lo que la app corrigio sola. En observacion, nunca nada.
   return jsonb_build_object('guardada', true, 'keko', t.keko, 'recibidas', jsonb_array_length(ofertas), 'errores', v_errores,
                             'cambios', '[]'::jsonb, 'resumen', v_comparacion->'resumen');

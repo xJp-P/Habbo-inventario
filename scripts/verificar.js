@@ -3267,6 +3267,74 @@ async function main() {
       JSON.stringify([{ offer_id: 4, precio: 12, publicado_en: hMk(4) }, { offer_id: 1, precio: 10, publicado_en: hMk(1) }, { offer_id: 2, precio: 10, publicado_en: hMk(1) }, { offer_id: 3, precio: 10, publicado_en: hMk(1) }])]))[0].r;
     assert.deepEqual(reparte.map((x) => [x.lote_id, x.cantidad, x.precio]), [[9, 2, 10], [3, 1, 10], [3, 1, 12]]);
 
+    // 9b) El orden real de llegada: la del Mercadillo antes que la del inventario (que espera a la calma). El Sniper
+    //     reenvia la misma lectura tras cada foto del inventario con cambios, y ahi se ve de verdad que paso.
+    const V9 = 995009;
+    const bitMk = (sprite) => sqlMk('select caso, veces, resuelta_en is not null as cerrada, habria_corregido_en is not null as corregiria, habria_leida_en, habria_inventario_en '
+      + 'from public.mercadillo_diferencias where sprite_id = $1 order by id', [sprite]);
+    const cortoMk = async (sprite) => (await bitMk(sprite)).map((d) => [d.caso, d.veces, d.cerrada, d.corregiria]);
+    const horasMk = async () => (await sqlMk("select m.leida_en, i.recibido_en from public.mercadillo_habbo m join public.inventario_habbo i on i.propietario = m.propietario and i.keko = m.keko where m.keko = '-JDark'"))[0];
+    const respiro = () => new Promise((res) => setTimeout(res, 15));
+    await evMk([compraVs('mk_9c', V9, 1, 70)]);
+    await quietoMk();
+    await fotoMk([{ sprite_id: V9, cantidad: 1 }]);
+    await respiro();
+    const of9 = ofe(V9, 90, Date.now() - 15000);
+    const leida9 = Date.now();
+    await merc([of9], { leida_en: leida9 });
+    assert.deepEqual([casosMk(await filasMk(V9)), await cortoMk(V9)], [[['sin_registrar', 1, false, 'solo_aviso']], [['sin_registrar', 1, false, false]]], 'el inventario aun la tiene en la mano');
+    await respiro();
+    await fotoMk([]);
+    assert.deepEqual([casosMk(await filasMk(V9)), await cortoMk(V9)], [[['sin_publicar', 1, true, null]], [['sin_registrar', 1, false, false]]], 'en vivo ya se ve; la bitacora espera la foto');
+    const inv9 = (await horasMk()).recibido_en;
+    await merc([of9], { leida_en: leida9 });
+    assert.deepEqual(await cortoMk(V9), [['sin_registrar', 1, true, false], ['sin_publicar', 1, false, true]], 'el reenvio lo anota, y sigue siendo una sola lectura');
+    // Con que dos fotos la habria corregido: las de la primera vez, aunque lleguen mas.
+    const fotos9 = async () => (await bitMk(V9)).map((d) => [d.habria_leida_en && new Date(d.habria_leida_en).getTime(), d.habria_inventario_en && new Date(d.habria_inventario_en).getTime()]);
+    assert.deepEqual(await fotos9(), [[null, null], [leida9, new Date(inv9).getTime()]]);
+    await respiro();
+    await fotoMk([{ sprite_id: 995998, cantidad: 1 }]);
+    await merc([of9]);
+    assert.deepEqual([(await cortoMk(V9))[1], (await fotos9())[1]], [['sin_publicar', 2, false, true], [leida9, new Date(inv9).getTime()]], 'una lectura nueva cuenta, y no pisa la primera');
+
+    // 9c) El reloj del VPS adelantado 10 minutos: un reenvio conserva la hora de la primera vez. Si no, la misma lectura
+    //     pasaria por nueva, contaria doble y taparia lo que se movio despues de leerla.
+    const V10 = 995010;
+    await evMk([compraVs('mk_10c', V10, 1, 70)]);
+    await quietoMk();
+    await fotoMk([]);
+    const of10 = ofe(V10, 50, Date.now() - 15000);
+    const adelantada = Date.now() + 10 * 60000;
+    await merc([of10], { leida_en: adelantada });
+    const hora10 = (await horasMk()).leida_en;
+    assert.deepEqual([casosMk(await filasMk(V10)), await cortoMk(V10)], [[['sin_publicar', 1, true, null]], [['sin_publicar', 1, false, true]]]);
+    await respiro();
+    await sqlMk("update public.compras c set notas = 'movido' from public.furnis f where f.id = c.furni_id and f.sprite_id = $1", [V10]);
+    await respiro();
+    await fotoMk([{ sprite_id: 995998, cantidad: 2 }]);
+    await merc([of10], { leida_en: adelantada });
+    assert.equal(new Date((await horasMk()).leida_en).getTime(), new Date(hora10).getTime(), 'la hora guardada no se mueve');
+    assert.deepEqual([casosMk(await filasMk(V10)), await cortoMk(V10)], [[['sin_publicar', 1, false, 'evento_posterior']], [['sin_publicar', 1, false, true]]], 'sigue frenada y no cuenta doble');
+    await respiro();
+    await merc([of10], { leida_en: adelantada + 1000 });
+    assert.deepEqual([casosMk(await filasMk(V10)), await cortoMk(V10)], [[['sin_publicar', 1, true, null]], [['sin_publicar', 2, false, true]]], 'una lectura nueva si, aun con ese reloj');
+    await respiro();
+    assert.equal((await merc([of10])).guardada, true, 'y al corregirse el reloj no se queda bloqueada');
+
+    // 9d) Lo que manda el Sniper delante de la foto la deja cuadrada: el publicar de una venta que Habbo no contesto
+    //     (con la hora de la oferta y solo las unidades que salieron) y la venta de una oferta que ya no esta.
+    const V11 = 995011;
+    await evMk([compraVs('mk_11c', V11, 5, 70)]);
+    await quietoMk();
+    await fotoMk([{ sprite_id: V11, cantidad: 3 }]);
+    const de11 = [ofe(V11, 60, Date.now() - 20000), ofe(V11, 60, Date.now() - 20000)];
+    await evMk([publicarVs('mk_11p', V11, 2, 60, de11[0].caduca_en - H168Mk)]);
+    await merc(de11);
+    assert.deepEqual([await filasMk(V11), await cortoMk(V11)], [[], []]);
+    await evMk([ventaVs('mk_11v', V11, 60, Date.now(), { keko: '-JDark' })]);
+    await merc([de11[0]]);
+    assert.deepEqual([await filasMk(V11), await cortoMk(V11)], [[], []], 'ni una diferencia pasajera');
+
     // 10) Privado: la clave anon solo tiene la entrada del Sniper; cada usuario ve lo suyo y nadie escribe a mano.
     for (const [fn, args] of [['auditoria_mercadillo', { p_keko: '-JDark' }], ['_comparar_mercadillo', { p_propietario: '00000000-0000-0000-0000-000000000000', p_keko: '-JDark' }], ['_casar_ofertas', { p_lotes: [], p_ofertas: [] }]]) {
       assert.equal((await anonMk.rpc(fn, args)).error.code, '42501', fn + ' cerrada a la clave anon');
@@ -3280,9 +3348,32 @@ async function main() {
     // La consulta de observacion: solo lectura, y cuenta lo que habria hecho.
     const observar = fs.readFileSync(path.join(__dirname, 'observar-mercadillo.sql'), 'utf8');
     assert.doesNotMatch(observar.replace(/--.*$/gm, ''), /\b(delete|drop|update|insert|truncate|alter|create)\b/i);
-    await mk.pg.exec('begin transaction read only');
-    const verMk = (await mk.pg.query(observar)).rows;
-    await mk.pg.exec('rollback');
+    const verObservar = async () => {
+      await mk.pg.exec('begin transaction read only');
+      const filas = (await mk.pg.query(observar)).rows;
+      await mk.pg.exec('rollback');
+      return filas;
+    };
+    // Las pasajeras (menos de 10 min y nunca se habrian corregido) se cuentan, pero no se listan. Lo que se habria
+    // corregido sale siempre, dure lo que dure; y lo que sigue abierto, tambien.
+    const deMk = (filas, sprite) => filas.filter((f) => new RegExp(String(sprite)).test(f.furni || '')).map((f) => f.estado);
+    const pasajerasMk = (filas) => Number((/pasajeras sin listar (\d+)/.exec(filas.find((f) => f.keko === '-JDark' && f.estado === 'FOTO').detalle) || [0, 0])[1]);
+    let verMk = await verObservar();
+    const cuantasMk = (await sqlMk("select count(*)::int as n from public.mercadillo_diferencias where resuelta_en is not null and habria_corregido_en is null"))[0].n;
+    assert.ok(cuantasMk > 3);
+    assert.equal(pasajerasMk(verMk), cuantasMk, 'dice cuantas aparto');
+    assert.deepEqual(deMk(verMk, V9), ['LA CORREGIRIA SOLA · ya cuadra'], 'el sin_registrar que duro un instante no sale; lo que habria corregido, si');
+    assert.ok(verMk.some((f) => f.estado === 'Solo aviso · sigue asi'), 'lo abierto sale aunque sea de ahora');
+    await sqlMk("update public.mercadillo_diferencias set primera_vez = resuelta_en - interval '9 minutes 59 seconds' where sprite_id = $1", [V9]);
+    assert.equal(deMk(await verObservar(), V9).length, 1, 'a 9:59, aun pasajera');
+    await sqlMk("update public.mercadillo_diferencias set primera_vez = resuelta_en - interval '10 minutes' where sprite_id = $1", [V9]);
+    verMk = await verObservar();
+    assert.deepEqual([deMk(verMk, V9), pasajerasMk(verMk)], [['LA CORREGIRIA SOLA · ya cuadra', 'Solo aviso · ya cuadra'], cuantasMk - 1], 'a los 10 minutos ya no es pasajera');
+    // Y ahora todas, con mas de 10 minutos.
+    await sqlMk("update public.mercadillo_diferencias set primera_vez = primera_vez - interval '1 hour'");
+    verMk = await verObservar();
+    assert.equal(pasajerasMk(verMk), 0);
+    assert.match(verMk.find((f) => new RegExp(String(V9)).test(f.furni || '') && /^LA CORREGIRIA/.test(f.estado)).detalle, /Con el Mercadillo leido a las \d\d-\d\d \d\d:\d\d:\d\d y el inventario recibido a las \d\d-\d\d \d\d:\d\d:\d\d\. /);
     assert.deepEqual(verMk.filter((f) => f.estado === 'FOTO').map((f) => [f.keko, /^Leida hace 0 min/.test(f.detalle), /no llego su foto/.test(f.detalle)]),
       [['-JDark', true, false], ['Claudio4.8', false, true]]);
     const verHel = verMk.find((f) => /^LA CORREGIRIA SOLA · ya cuadra/.test(f.estado) && /1634/.test(f.furni) && /se perdio un publicar/.test(f.detalle));
@@ -3302,7 +3393,7 @@ async function main() {
       assert.deepEqual([...new Set((await sqlMk(`select keko from public.${tabla}`)).map((x) => x.keko))], ['Claudio4.8'], tabla);
     }
     await mk.cerrar();
-    ok('la foto del Mercadillo, en observacion (migracion 24): la Heladera (sin publicar, con el lote, el precio y la hora que pondria) y ningun lote cambia en ningun envio; solo corregiria si la suma cuadra, nada se movio despues de las DOS fotos y la foto vino completa; venta en camino, vuelta a la mano y lo no registrado solo avisan; varios precios, lingos, partes de un lote y LTD por numero; 150 casos al azar; la bitacora cuenta lecturas nuevas y se cierra; cerrada a anon; la consulta de observacion es de solo lectura; la limpieza profunda la borra');
+    ok('la foto del Mercadillo, en observacion (migracion 24): la Heladera (sin publicar, con el lote, el precio y la hora que pondria) y ningun lote cambia en ningun envio; solo corregiria si la suma cuadra, nada se movio despues de las DOS fotos y la foto vino completa; venta en camino, vuelta a la mano y lo no registrado solo avisan; varios precios, lingos, partes de un lote y LTD por numero; 150 casos al azar; el reenvio tras el inventario la aclara sin contar otra lectura ni moverle la hora (reloj adelantado); la bitacora cuenta lecturas nuevas, guarda las dos fotos y se cierra; cerrada a anon; la consulta de observacion es de solo lectura y aparta las pasajeras; la limpieza profunda la borra');
 
     // Sin la migracion 24 (una base con la 23): el Sniper recibe «no existe» y lo demas sigue; entra dos veces; sin la 23, no.
     const p23 = await crearClienteLocal({ omitir: ['20261020000000_foto_mercadillo.sql'] });
@@ -3329,8 +3420,11 @@ async function main() {
       + "where f.proname in ('_tipo_de_oferta', '_casar_ofertas', '_repartir_ofertas', '_comparar_mercadillo', '_anotar_diferencias_mercadillo', 'auditar_mercadillo', 'auditoria_mercadillo') "
       + "and f.pronamespace = 'public'::regnamespace and has_function_privilege(r.rolname, f.oid, 'execute') order by 1")).rows.map((x) => x.permiso),
     ['anon auditar_mercadillo', 'authenticated auditar_mercadillo', 'authenticated auditoria_mercadillo'], 'las internas, cerradas para todos');
+    // Una base con la primera version de la 24 (nunca salio de las pruebas): correrla otra vez agrega lo que falta.
+    await p23.pg.exec('alter table public.mercadillo_habbo drop column leida_bot; alter table public.mercadillo_diferencias drop column habria_leida_en, drop column habria_inventario_en;');
     await p23.pg.exec(mig24);
     assert.equal((await p23.pg.query('select count(*)::int as n from public.mercadillo_habbo')).rows[0].n, 1, 'correrla otra vez no borra lo guardado');
+    assert.equal((await mercP23()).data.guardada, true);
     assert.equal((await crearServicioInstalacion().comprobar(p23.comoAnon())).completa, true);
     await p23.cerrar();
     const p22b = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql'] });
