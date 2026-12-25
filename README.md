@@ -58,7 +58,7 @@ Tiempo aproximado: **10 minutos**. Solo necesitas una cuenta gratuita de Supabas
 | Paso | Qué haces | Dónde |
 |---|---|---|
 | [1](#paso-1--crear-el-proyecto-en-supabase) | Crear el proyecto | supabase.com |
-| [2](#paso-2--ejecutar-las-migraciones-en-orden) | Instalar la base de datos (26 archivos `.sql`, en orden) | SQL Editor de Supabase |
+| [2](#paso-2--ejecutar-las-migraciones-en-orden) | Instalar la base de datos (25 archivos `.sql`, en orden) | SQL Editor de Supabase |
 | [3](#paso-3--crear-tu-usuario-y-cerrar-el-registro) | Crear tu usuario y cerrar el registro | Authentication de Supabase |
 | [4](#paso-4--copiar-la-url-y-la-clave-pública) | Copiar la URL y la clave pública | Project Settings de Supabase |
 | [5](#paso-5--conectar-la-app) | Conectar la app: con el instalador **o** desde el código con `.env` | Tu PC |
@@ -110,7 +110,8 @@ Las migraciones son los archivos de [`supabase/migrations/`](supabase/migrations
 | 23 | `20261019000000_publicar_lo_caducado.sql` | El Sniper puede volver a publicar lo que acaba de caducar aunque su inventario aún no haya llegado (reutiliza ese lote); nunca toma unidades de otro keko al publicar |
 | 24 | `20261020000000_foto_mercadillo.sql` | Recibe la foto de lo que cada keko tiene a la venta en Habbo y la compara con lo publicado en la app. No cambia ningún lote |
 | 25 | `20261021000000_auditoria_con_mercadillo.sql` | La Auditoría muestra las diferencias con lo que hay a la venta y las resuelves con un clic. Nada se corrige solo |
-| 26 | `20261022000000_resumen_widget.sql` | El resumen para el widget del iPhone: un token propio, revocable y de solo lectura, y la función que lo lee. No cambia ningún lote |
+
+Si en la carpeta ves algún archivo que no está en esta tabla, es opcional: la app funciona completa sin él y nunca te lo pide.
 
 Para cada archivo, en orden:
 

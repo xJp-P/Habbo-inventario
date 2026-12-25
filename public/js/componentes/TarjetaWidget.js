@@ -103,7 +103,7 @@ export function TarjetaWidget(props) {
       ? h('button', { className: 'btn btn-chico', onClick: function () { cargar(); } }, h(Ico, { name: 'refresh', size: 12 }), 'Reintentar')
       : h('div', { className: 'card-sub' }, 'Cargando…');
   } else if (!datos.disponible) {
-    cuerpo = h('div', { className: 'aviso aviso-ambar', style: { fontSize: 13 } }, 'Para usar el widget instala la migración 20261022000000_resumen_widget.sql (aviso ámbar de arriba).');
+    cuerpo = h('div', { className: 'aviso aviso-ambar', style: { fontSize: 13 } }, 'Para usar el widget instala la migración 20261022000000_resumen_widget.sql en el SQL Editor de tu Supabase.');
   } else {
     cuerpo = [
       nuevo ? h('div', { key: 'n' }, cajaNuevo()) : null,

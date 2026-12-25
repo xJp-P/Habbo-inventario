@@ -10,12 +10,6 @@ migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
 ## [2.3.0] - en curso
 
-### Añadido
-
-- **La base para un widget del iPhone.** Una función nueva, `resumen_widget`, entrega las cifras
-  del Resumen y las de cada keko a un widget, con un token propio que solo sirve para leer y se
-  puede revocar. No cambia ningún lote.
-
 ### Cambiado
 
 - En el Resumen, «por cobrar» ahora dice **«por vender»**: «Ganancia por vender», la columna «Por
@@ -23,8 +17,7 @@ migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
 ### Migraciones de Supabase
 
-- `20261022000000_resumen_widget.sql` (la 26). Sin ella, la app funciona igual; solo falta el
-  resumen para el widget.
+Ninguna: no hay que ejecutar nada.
 
 ## [2.2.0] - 2026-12-21
 

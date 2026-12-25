@@ -27,7 +27,7 @@ const { crearServicioNegocio } = require('../backend/services/negocio');
 const { crearServicioFurnidata } = require('../backend/services/furnidata');
 const ExcelJS = require('exceljs');
 const { leerExcel, importarDatos } = require('../backend/services/importarExcel');
-const { crearServicioInstalacion, MIGRACIONES } = require('../backend/services/instalacion');
+const { crearServicioInstalacion, MIGRACIONES, OPCIONALES } = require('../backend/services/instalacion');
 const { validarConfiguracion, leerConfiguracion, fetchConEspera } = require('../backend/db/supabase');
 const { crearRegistroErrores } = require('../backend/core/registro');
 const { datos: datosSupabase } = require('../backend/db/respuestas');
@@ -942,6 +942,8 @@ async function main() {
   ok('ancho de la pantalla: hasta 1180 px todo igual que siempre; con mas, lo que sobra se reparte entre las columnas (los botones y el numero de lote no crecen, manual y Sniper siguen alineados); Auditoria y Ajustes de a dos desde 1360 px');
 
   // ── La tarjeta «Widget del iPhone» de Ajustes (core/widget.js, v2.3.0) ──
+  // Decision del dueño: lo que leen los demas usuarios no lo nombra (el CHANGELOG son las notas del Release).
+  for (const f of ['README.md', 'CHANGELOG.md', 'public/js/datos/changelogs.js']) assert.ok(!/widget/i.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')), f + ' no nombra el widget');
   const wid = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'widget.js')).href);
   const conexWid = datosParaSniper({ url: 'https://ejemplo.supabase.co', anonKey: 'clave-publica' });
   assert.deepEqual(wid.datosDelWidget(conexWid, 'hbw_x').map((d) => [d.nombre, d.valor]),
@@ -1089,7 +1091,8 @@ async function main() {
   ok('exportar CSV en la app de escritorio: «Guardar como» en Descargas con el nombre del archivo, con BOM y .csv; cancelar no guarda; nombres sin carpetas; «Mostrar» solo lo guardado');
 
   // ── Lo que se publica: el README al dia con las migraciones y ninguna maqueta en la app ──
-  const migs = fs.readdirSync(path.join(__dirname, '..', 'supabase', 'migrations')).filter((f) => f.endsWith('.sql')).sort();
+  // Las opcionales (la app no las necesita) no van en la tabla: nadie tiene que correrlas.
+  const migs = fs.readdirSync(path.join(__dirname, '..', 'supabase', 'migrations')).filter((f) => f.endsWith('.sql') && !OPCIONALES.some((o) => o.archivo === f)).sort();
   const readmeTxt = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
   const enTabla = [...readmeTxt.matchAll(/^\| (\d+) \| `(\d{14}_\w+\.sql)` \|/gm)];
   assert.deepEqual(enTabla.map((m) => m[2]), migs, 'la tabla del README lista todas las migraciones, en orden');
@@ -4067,7 +4070,7 @@ async function main() {
     await m24.pg.exec('alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated;');
     assert.equal((await crearServicioInstalacion().comprobar(m24.comoAnon())).siguiente, '20261021000000_auditoria_con_mercadillo.sql');
     await m24.pg.exec(mig25);
-    assert.equal((await crearServicioInstalacion().comprobar(m24.comoAnon())).siguiente, '20261022000000_resumen_widget.sql', 'el asistente ya ve la 25');
+    assert.equal((await crearServicioInstalacion().comprobar(m24.comoAnon())).completa, true);
     assert.equal((await negM24.auditoria(JD)).mercadillo.conteo.ofertas, 1);
     await negM24.quitarOfertas({ keko: JD, ofertas: [idOfMa] });
     await m24.pg.exec(mig25);
@@ -4613,7 +4616,6 @@ async function main() {
     assert.equal((await sqlWi(sqlRevocar)).length, 3);
     for (const t of [...creados, tokWb]) assert.deepEqual(await errWi(leeWi(t)), E401);
     assert.equal((await anonWi.rpc('estado_sniper', { p_token: tkSn })).error, null, 'los de los Snipers siguen vivos');
-    await wi.cerrar();
     ok('widget: el token solo lee y solo lo de su dueño; no escribe mas que su ultimo uso; invalido, revocado o de un Sniper, 401; zona que no existe o que Postgres leeria al reves («UTC-5»), 400; no sirve para nada de un Sniper; los archivos para crearlo y revocarlo');
 
     // Sin la migracion 26 (una base con la 25): la app sigue igual y solo la ofrece.
@@ -4621,7 +4623,14 @@ async function main() {
     await w25.crearUsuario('w25@prueba.local', 'clave-w25');
     assert.ok(['42883', 'PGRST202'].includes((await w25.rpc('resumen_widget', { p_token: 'x', p_zona: 'UTC' })).error.code), 'sin la 26: 404 en Supabase');
     const est25 = await crearServicioInstalacion().comprobar(w25.comoAnon());
-    assert.deepEqual([est25.completa, est25.siguiente], [false, '20261022000000_resumen_widget.sql'], 'el asistente ve que falta la 26');
+    // La 26 es opcional (decision del dueño): sin ella no falta nada, asi que no hay aviso ambar.
+    assert.deepEqual([est25.instaladas, est25.total, est25.completa, est25.siguiente], [MIGRACIONES.length, MIGRACIONES.length, true, null], 'sin la 26 la app esta completa');
+    assert.ok(!est25.migraciones.some((m) => /widget/.test(m.archivo + m.titulo)), 'ni la nombra');
+    for (const [base, falta] of [[w25, true], [wi, false]]) {
+      const rSonda = await OPCIONALES[0].sonda(base.comoAnon());
+      assert.equal(['42883', 'PGRST202'].includes(rSonda.error.code), falta, 'su sonda, por si algun dia hace falta: ' + rSonda.error.code);
+    }
+    await wi.cerrar();
     // La tarjeta de Ajustes: sin la 26 solo pide instalarla; despues funciona, y cada usuario ve lo suyo.
     const uid25b = await w25.crearUsuario('w25b@prueba.local', 'clave-w25b');
     await w25.auth.signInWithPassword({ email: 'w25@prueba.local', password: 'clave-w25' });
@@ -4655,7 +4664,7 @@ async function main() {
     const w24 = await crearClienteLocal({ omitir: ['20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
     await assert.rejects(w24.pg.exec(mig26), /Falta ejecutar antes 20261021000000_auditoria_con_mercadillo\.sql/, 'sin la 25 no entra');
     await w24.cerrar();
-    ok('widget sin la migracion 26 (base con la 25): el asistente ve que falta; entra dos veces y conserva los tokens; con los permisos por defecto de Supabase solo queda abierta la funcion del widget; sin la 25 no entra');
+    ok('widget sin la migracion 26 (base con la 25): es opcional, la app esta completa y no la pide; entra dos veces y conserva los tokens; con los permisos por defecto de Supabase solo queda abierta la funcion del widget; sin la 25 no entra');
 
     // ── App actualizada sobre una base que aun no tiene la migracion 20261007000000 ──
     const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
@@ -5068,7 +5077,15 @@ async function main() {
 
     // ── Asistente de configuracion: que migraciones tiene la base, solo con la clave publica ──
     const archivosMig = fs.readdirSync(path.join(__dirname, '..', 'supabase', 'migrations')).filter((x) => x.endsWith('.sql')).sort();
-    assert.deepEqual(MIGRACIONES.map((m) => m.archivo), archivosMig, 'cada migracion de supabase/migrations tiene su sonda en backend/services/instalacion.js');
+    const todasMig = archivosMig.splice(0);
+    assert.deepEqual([...MIGRACIONES, ...OPCIONALES].map((m) => m.archivo).sort(), todasMig, 'cada migracion de supabase/migrations tiene su sonda en backend/services/instalacion.js');
+    archivosMig.push(...MIGRACIONES.map((m) => m.archivo));
+    assert.deepEqual(archivosMig, [...archivosMig].sort(), 'en orden');
+    // Ninguna obligatoria puede exigir una opcional: quien no la corrio se quedaria sin poder instalar la siguiente.
+    for (const m of MIGRACIONES) {
+      const sqlM = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', m.archivo), 'utf8');
+      for (const o of OPCIONALES) assert.ok(!sqlM.includes(o.archivo.replace('.sql', '')), m.archivo + ' no puede depender de ' + o.archivo);
+    }
     const instalacion = crearServicioInstalacion();
     const filasBase = async () => (await clienteA.pg.query('select (select count(*) from public.compras) + (select count(*) from public.eventos_sniper) as n')).rows[0].n;
     const filasAntes = await filasBase();
@@ -5076,7 +5093,7 @@ async function main() {
     assert.deepEqual([estMig.instaladas, estMig.completa, estMig.siguiente, estMig.error], [archivosMig.length, true, null, null]);
     assert.equal(await filasBase(), filasAntes, 'las sondas no escriben nada');
     for (const [desde, instaladas] of [['00000000000000', 0], ['20260928000000', 1], ['20260930000000', 3], ['20261005000000', 8]]) {
-      const parcial = await crearClienteLocal({ omitir: archivosMig.filter((x) => x >= desde) });
+      const parcial = await crearClienteLocal({ omitir: todasMig.filter((x) => x >= desde) });
       estMig = await instalacion.comprobar(parcial.comoAnon());
       assert.deepEqual([estMig.instaladas, estMig.siguiente, estMig.completa], [instaladas, archivosMig[instaladas], false], `base sin ${desde} y posteriores`);
       assert.deepEqual(estMig.migraciones.map((m) => m.instalada), archivosMig.map((_, i) => i < instaladas));

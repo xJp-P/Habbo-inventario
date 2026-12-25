@@ -574,7 +574,7 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
   // Aparte de los de los Snipers: solo leen resumen_widget. La huella se guarda pero la base no
   // deja volver a leerla, asi que siempre se piden columnas concretas. Sin la migracion:
   // { disponible: false } y la tarjeta de Ajustes pide instalarla.
-  const MIGRACION_WIDGET = 'Para usar el widget instala la migración 20261022000000_resumen_widget.sql en tu Supabase (aviso ámbar de arriba).';
+  const MIGRACION_WIDGET = 'Para usar el widget instala la migración 20261022000000_resumen_widget.sql en el SQL Editor de tu Supabase.';
   const conMigracionWidget = async (promesa) => {
     try { return await datos(promesa); } catch (e) {
       if (faltaMigracion(e)) throw new ClientError(MIGRACION_WIDGET, 428);

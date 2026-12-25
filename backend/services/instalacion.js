@@ -13,7 +13,8 @@
 // Como anon no puede ejecutar las funciones de la app, las sondas nunca escriben nada;
 // las funciones del sniper y del widget que anon si ejecuta reciben un token invalido y cortan.
 //
-// Cada migracion nueva DEBE sumar aqui su sonda: `npm run verificar` lo exige.
+// Cada migracion nueva DEBE sumar aqui su sonda (en MIGRACIONES o, si la app no la necesita, en
+// OPCIONALES): `npm run verificar` lo exige.
 
 const fs = require('fs');
 const path = require('path');
@@ -53,6 +54,12 @@ const MIGRACIONES = [
   { archivo: '20261019000000_publicar_lo_caducado.sql', titulo: 'El Sniper vuelve a publicar lo que caducó en el Mercadillo', sonda: funcion('oferta_caducada_en', { p_publicado_en: '2026-01-01T00:00:00Z', p_momento: '2026-01-09T00:00:00Z' }) },
   { archivo: '20261020000000_foto_mercadillo.sql', titulo: 'La foto del Mercadillo que envía el Sniper (en observación)', sonda: funcion('auditoria_mercadillo', { p_keko: 'sonda' }) },
   { archivo: '20261021000000_auditoria_con_mercadillo.sql', titulo: 'La Auditoría con el Mercadillo y sus botones', sonda: funcion('auditoria_con_mercadillo', { p_keko: 'sonda' }) },
+];
+
+// Las que la app NO necesita (v2.3.0, decision del dueño): ni se cuentan, ni se piden, ni salen
+// en el asistente o en el aviso ambar; sin ellas no falta ninguna funcion. Una migracion nueva
+// obligatoria nunca puede exigir una de estas: comprueba la ultima de MIGRACIONES.
+const OPCIONALES = [
   { archivo: '20261022000000_resumen_widget.sql', titulo: 'El resumen para el widget del iPhone (token de solo lectura)', sonda: funcion('resumen_widget', { p_token: TOKEN_SONDA, p_zona: 'UTC' }) },
 ];
 
@@ -118,4 +125,4 @@ function crearServicioInstalacion() {
   return { listar, leerSql, leerLimpieza, comprobar };
 }
 
-module.exports = { crearServicioInstalacion, MIGRACIONES, DIR_MIGRACIONES };
+module.exports = { crearServicioInstalacion, MIGRACIONES, OPCIONALES, DIR_MIGRACIONES };
