@@ -560,7 +560,7 @@ de la 2.9.9, la 3.0.0).
 - **Auditoría: «Vinieron de otro keko» ya no se inventa un origen**. Con un sobrante, la
   bandeja ofrecía «Volvieron de <keko> (N allá)» por **cada** otro keko que tuviera
   unidades de ese furni en la app, incluidos los kekos manuales. Era una conjetura escrita
-  como un hecho (p. ej. «Volvieron de xJp (10 allá)» en un sobrante de -JDark, con xJp
+  como un hecho (p. ej. «Volvieron de zBodega (10 allá)» en un sobrante de -DemoNoche, con zBodega
   como keko manual) y pulsarla por error descuadraba el stock de ese keko. Ahora solo se
   sugiere con **evidencia**: el otro keko tiene Sniper y su propia foto dice que allí
   faltan unidades de ese furni («Vinieron de KekoB (allá faltan 2)»). Para lo demás hay un

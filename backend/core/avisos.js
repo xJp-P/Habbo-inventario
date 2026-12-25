@@ -92,7 +92,7 @@ function avisoCatalogo({ anterior, version, nuevos }) {
 }
 
 // ── Ventas del Sniper (migracion 20261015000000) ──
-// Un aviso por keko y por rafaga: «Vendido en Ux_Data» con lo vendido y la ganancia, o
+// Un aviso por keko y por rafaga: «Vendido en Sol_Demo» con lo vendido y la ganancia, o
 // «Venta por asignar» si la base no supo de que lote salio (al hacer clic se abre la
 // bandeja). Dentro de los 2 minutos siguientes a un aviso de ese keko, el nuevo va sin
 // sonido (reemplaza al anterior en pantalla).

@@ -20,9 +20,9 @@ Content-Type: application/json
   "token_sniper": "hbi_…",
   "eventos": [
     { "tipo_evento": "compra",    "id_externo": "123456789", "sprite_id": 4623, "cantidad": 1, "precio": 100, "moneda": "creditos", "hotel": "es", "notas": "Costo extra: 10 diamantes", "numero_ltd": 45 },
-    { "tipo_evento": "publicar",  "id_externo": "pub_1790571239704_4623_8841", "sprite_id": 4623, "cantidad": 1, "precio_lista": 125, "moneda": "creditos", "hotel": "es", "fecha": 1790571239704 },
-    { "tipo_evento": "recuperar", "id_externo": "rec_1790571239962_4623_1203", "sprite_id": 4623, "cantidad": 1, "hotel": "es" },
-    { "tipo_evento": "venta",     "id_externo": "ven_174670943", "oferta_id": null, "keko": "Ux_Data", "sprite_id": 4623, "tipo": "suelo", "precio": 125, "numero_ltd": null, "fecha": 1790792395000, "hotel": "es" }
+    { "tipo_evento": "publicar",  "id_externo": "pub_1000000000001_4623_0001", "sprite_id": 4623, "cantidad": 1, "precio_lista": 125, "moneda": "creditos", "hotel": "es", "fecha": 1790571239704 },
+    { "tipo_evento": "recuperar", "id_externo": "rec_1000000000002_4623_0002", "sprite_id": 4623, "cantidad": 1, "hotel": "es" },
+    { "tipo_evento": "venta",     "id_externo": "ven_100000001", "oferta_id": null, "keko": "Sol_Demo", "sprite_id": 4623, "tipo": "suelo", "precio": 125, "numero_ltd": null, "fecha": 1790792395000, "hotel": "es" }
   ]
 }
 ```
@@ -206,10 +206,10 @@ El Sniper lee la pestaña «vendido» de «Mis ventas» (`GetMarketplaceOwnOffer
 ```json
 {
   "tipo_evento": "venta",
-  "id_externo": "ven_174670943",
+  "id_externo": "ven_100000001",
   "oferta_id": null,
   "hotel": "es",
-  "keko": "Ux_Data",
+  "keko": "Sol_Demo",
   "sprite_id": 4623,
   "tipo": "suelo",
   "precio": 128,
@@ -256,8 +256,8 @@ Si no hay un lote con el que casar, la venta **no se rechaza**: el bot la marca 
 Cada venta casada, en `eventos`:
 
 ```json
-{ "indice": 0, "id_externo": "ven_174670943", "tipo_evento": "venta", "por_asignar": false,
-  "furni_id": 12, "nombre": "Corona Estrella", "keko": "Ux_Data",
+{ "indice": 0, "id_externo": "ven_100000001", "tipo_evento": "venta", "por_asignar": false,
+  "furni_id": 12, "nombre": "Corona Estrella", "keko": "Sol_Demo",
   "lote_id": 58, "lote_vendido_id": 91, "dividida": true,
   "precio": 128, "comision": 3, "neto": 125, "precio_lista": 128, "mismo_precio": true,
   "numero_ltd": null, "ganancia_cr": 10 }
@@ -269,9 +269,9 @@ Cada venta casada, en `eventos`:
 Una venta por asignar cuenta como **procesada** (se quita de la cola), y el total del envío trae `por_asignar` con cuántas hubo:
 
 ```json
-{ "indice": 1, "id_externo": "ven_174670944", "tipo_evento": "venta", "por_asignar": true,
-  "causa": "despues", "motivo": "Lo publicado de Corona Estrella en Ux_Data se publicó después de la venta.",
-  "venta_por_asignar_id": 7, "furni_id": 12, "nombre": "Corona Estrella", "keko": "Ux_Data",
+{ "indice": 1, "id_externo": "ven_100000002", "tipo_evento": "venta", "por_asignar": true,
+  "causa": "despues", "motivo": "Lo publicado de Corona Estrella en Sol_Demo se publicó después de la venta.",
+  "venta_por_asignar_id": 7, "furni_id": 12, "nombre": "Corona Estrella", "keko": "Sol_Demo",
   "precio": 128, "comision": 3, "neto": 125, "numero_ltd": null }
 ```
 
@@ -285,7 +285,7 @@ A `errores`, sin registrarse, solo va lo mal formado: sin `keko`, `sprite_id`, `
 
 ## 7. La foto del Mercadillo (requiere `20261020000000_foto_mercadillo.sql`)
 
-Los eventos dicen lo que **cambió**; esta foto dice lo que **hay a la venta** en ese momento. Sirve para descubrir un `publicar` que nunca llegó (el 21-12-2026 un furni de `-JDark` se volvió a publicar, el evento se perdió y la app lo siguió mostrando en la mano) o un precio distinto.
+Los eventos dicen lo que **cambió**; esta foto dice lo que **hay a la venta** en ese momento. Sirve para descubrir un `publicar` que nunca llegó (el 21-12-2026 un furni de `-DemoNoche` se volvió a publicar, el evento se perdió y la app lo siguió mostrando en la mano) o un precio distinto.
 
 > **En observación.** La base guarda la foto, la compara y anota qué corregiría. Todavía **no cambia ningún lote**: `cambios` llega siempre vacío. Se encenderá con otra migración, sin cambios en este contrato.
 
@@ -298,12 +298,12 @@ POST {SUPABASE_URL}/rest/v1/rpc/auditar_mercadillo
 ```json
 {
   "token_sniper": "hbi_…",
-  "keko": "-JDark",
+  "keko": "-DemoNoche",
   "hotel": "es",
   "leida_en": 1797890100000,
   "ofertas": [
-    { "offer_id": 174670943, "sprite_id": 1634, "tipo": "suelo", "precio_lista": 86, "caduca_en": 1798494000000, "numero_ltd": null },
-    { "offer_id": 174670951, "sprite_id": 4306, "tipo": null, "precio_lista": 900, "caduca_en": 1798494000000, "numero_ltd": 497, "tirada_ltd": 1500 }
+    { "offer_id": 100000001, "sprite_id": 1634, "tipo": "suelo", "precio_lista": 86, "caduca_en": 1798494000000, "numero_ltd": null },
+    { "offer_id": 100000004, "sprite_id": 4306, "tipo": null, "precio_lista": 900, "caduca_en": 1798494000000, "numero_ltd": 497, "tirada_ltd": 1500 }
   ]
 }
 ```
@@ -361,7 +361,7 @@ Si el bot vio salir una publicación y Habbo no contestó a tiempo, puede confir
 HTTP 200 siempre que la petición se entienda:
 
 ```json
-{ "guardada": true, "keko": "-JDark", "recibidas": 2, "errores": [], "cambios": [],
+{ "guardada": true, "keko": "-DemoNoche", "recibidas": 2, "errores": [], "cambios": [],
   "resumen": { "cuadran": 1, "sin_publicar": 1, "precio_distinto": 0, "volvieron": 0, "sin_oferta": 0, "sin_registrar": 0,
                "dudosos": 0, "vencidas": 0, "automaticas": 1, "publicadas_sin_sprite": 0 } }
 ```

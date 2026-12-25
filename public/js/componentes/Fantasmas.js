@@ -24,7 +24,7 @@ export function EtiquetaFantasma(props) {
     h(Ico, { name: 'fantasma', size: 11, sw: 2 }), props.n ? props.n + ' fantasma' : 'Fantasma');
 }
 
-// «Ux_Data, -JDark y Claudio4.8», con los nombres en negrita.
+// «Sol_Demo, -DemoNoche y Demo4.8», con los nombres en negrita.
 function listaKekos(kekos) {
   var partes = [];
   kekos.forEach(function (k, i) {

@@ -283,20 +283,20 @@ async function main() {
   const { crearAvisosVentas } = require('../backend/core/avisos');
   let relojV = 0;
   const avV = crearAvisosVentas({ ahora: () => relojV });
-  const ventaAv = (extra) => ({ keko: 'Ux_Data', nombre: 'Corona Estrella', precio: 128, ganancia_cr: 10, por_asignar: false, ...extra });
+  const ventaAv = (extra) => ({ keko: 'Sol_Demo', nombre: 'Corona Estrella', precio: 128, ganancia_cr: 10, por_asignar: false, ...extra });
   let aV = avV.avisar([ventaAv()]);
   assert.deepEqual([aV.length, aV[0].titulo, aV[0].cuerpo, aV[0].silencioso, aV[0].destino],
-    [1, 'Vendido en Ux_Data', '1 × Corona Estrella a 128 cr · +10 cr de ganancia', false, { vista: 'inventario', filtro: 'vendido', keko: 'Ux_Data' }]);
+    [1, 'Vendido en Sol_Demo', '1 × Corona Estrella a 128 cr · +10 cr de ganancia', false, { vista: 'inventario', filtro: 'vendido', keko: 'Sol_Demo' }]);
   relojV = 30 * 1000;
-  aV = avV.avisar([ventaAv(), ventaAv(), ventaAv({ nombre: 'Cama Criogénica Negra', numero_ltd: 1475, precio: 210, ganancia_cr: 5 }), ventaAv({ keko: '-JDark', nombre: 'Trono HC', ganancia_cr: -3 })]);
+  aV = avV.avisar([ventaAv(), ventaAv(), ventaAv({ nombre: 'Cama Criogénica Negra', numero_ltd: 1475, precio: 210, ganancia_cr: 5 }), ventaAv({ keko: '-DemoNoche', nombre: 'Trono HC', ganancia_cr: -3 })]);
   assert.deepEqual(aV.map((a) => [a.titulo, a.cuerpo, a.silencioso]), [
-    ['Vendido en Ux_Data: 3 ventas', '2 × Corona Estrella y 1 × Cama Criogénica Negra #1475 · +25 cr de ganancia', true],
-    ['Vendido en -JDark', '1 × Trono HC a 128 cr · 3 cr de pérdida', false]], 'un aviso por keko; el segundo de Ux_Data en 2 min, sin sonido');
+    ['Vendido en Sol_Demo: 3 ventas', '2 × Corona Estrella y 1 × Cama Criogénica Negra #1475 · +25 cr de ganancia', true],
+    ['Vendido en -DemoNoche', '1 × Trono HC a 128 cr · 3 cr de pérdida', false]], 'un aviso por keko; el segundo de Sol_Demo en 2 min, sin sonido');
   aV = avV.avisar([ventaAv({ por_asignar: true, nombre: null, sprite_id: 98765, ganancia_cr: null, precio: 300 })]);
   assert.deepEqual([aV[0].titulo, aV[0].cuerpo, aV[0].destino.filtro],
-    ['Venta por asignar en Ux_Data', '1 × un furni sin registrar (sprite 98765) a 300 cr: no se supo de qué lote salió. Ábrela para asignarla.', 'por_asignar']);
+    ['Venta por asignar en Sol_Demo', '1 × un furni sin registrar (sprite 98765) a 300 cr: no se supo de qué lote salió. Ábrela para asignarla.', 'por_asignar']);
   aV = avV.avisar([ventaAv(), ventaAv({ por_asignar: true }), ventaAv({ por_asignar: true, nombre: 'Trono HC' })]);
-  assert.deepEqual([aV[0].titulo, aV[0].cuerpo, aV[0].destino.filtro], ['Vendido en Ux_Data: 3 ventas', '1 × Corona Estrella · +10 cr de ganancia · 2 quedaron por asignar', 'por_asignar']);
+  assert.deepEqual([aV[0].titulo, aV[0].cuerpo, aV[0].destino.filtro], ['Vendido en Sol_Demo: 3 ventas', '1 × Corona Estrella · +10 cr de ganancia · 2 quedaron por asignar', 'por_asignar']);
   aV = avV.avisar(['A', 'B', 'C', 'D', 'E'].map((x) => ventaAv({ nombre: 'Furni ' + x })));
   assert.equal(aV[0].cuerpo, '1 × Furni A, 1 × Furni B y 3 furnis más · +50 cr de ganancia', 'una lista larga se resume');
   ok('avisos de ventas del Sniper: uno por keko y rafaga (lo vendido agrupado, LTD con su numero, ganancia o perdida; las por asignar abren la bandeja); seguidos, sin sonido');
@@ -305,18 +305,18 @@ async function main() {
   const { crearAvisosRegresos } = require('../backend/core/avisos');
   let relojR = 0;
   const avR = crearAvisosRegresos({ ahora: () => relojR });
-  const regAv = (extra) => ({ keko: 'Ux_Data', nombre: 'Trono HC', sprite_id: 4623, cantidad: 1, ltds: [], ...extra });
+  const regAv = (extra) => ({ keko: 'Sol_Demo', nombre: 'Trono HC', sprite_id: 4623, cantidad: 1, ltds: [], ...extra });
   let aR = avR.avisar([regAv()]);
-  assert.deepEqual([aR.length, aR[0].titulo, aR[0].cuerpo, aR[0].breve, aR[0].silencioso, aR[0].destino, aR[0].unidades], [1, 'Volvió del Mercadillo en Ux_Data',
-    '1 × Trono HC: su oferta caducó sin venderse. Ya está en Comprado, listo para publicarlo otra vez.', 'Volvió del Mercadillo en Ux_Data: 1 × Trono HC', false,
-    { vista: 'inventario', filtro: 'comprado', keko: 'Ux_Data', lotes: [] }, 1]);
+  assert.deepEqual([aR.length, aR[0].titulo, aR[0].cuerpo, aR[0].breve, aR[0].silencioso, aR[0].destino, aR[0].unidades], [1, 'Volvió del Mercadillo en Sol_Demo',
+    '1 × Trono HC: su oferta caducó sin venderse. Ya está en Comprado, listo para publicarlo otra vez.', 'Volvió del Mercadillo en Sol_Demo: 1 × Trono HC', false,
+    { vista: 'inventario', filtro: 'comprado', keko: 'Sol_Demo', lotes: [] }, 1]);
   assert.deepEqual(avR.avisar([regAv({ lotes: [41, 42] }), regAv({ lotes: [42, 43] })])[0].destino.lotes, [41, 42, 43], '«Ver» ilumina los lotes donde quedo lo que volvio');
   relojR = 60 * 1000;
-  aR = avR.avisar([regAv({ cantidad: 2 }), regAv({ nombre: 'Cama Criogénica Negra', ltds: [1475] }), regAv({ keko: '-JDark', nombre: null, sprite_id: 98765 })]);
+  aR = avR.avisar([regAv({ cantidad: 2 }), regAv({ nombre: 'Cama Criogénica Negra', ltds: [1475] }), regAv({ keko: '-DemoNoche', nombre: null, sprite_id: 98765 })]);
   assert.deepEqual(aR.map((a) => [a.titulo, a.cuerpo, a.silencioso]), [
-    ['Volvieron 3 furnis del Mercadillo en Ux_Data', '2 × Trono HC y 1 × Cama Criogénica Negra #1475: sus ofertas caducaron sin venderse. Ya están en Comprado, listos para publicarlos otra vez.', true],
-    ['Volvió del Mercadillo en -JDark', '1 × un furni sin registrar (sprite 98765): su oferta caducó sin venderse. Ya está en Comprado, listo para publicarlo otra vez.', false]],
-    'un aviso por keko y por rafaga, por unidades; el segundo de Ux_Data en 2 min, sin sonido');
+    ['Volvieron 3 furnis del Mercadillo en Sol_Demo', '2 × Trono HC y 1 × Cama Criogénica Negra #1475: sus ofertas caducaron sin venderse. Ya están en Comprado, listos para publicarlos otra vez.', true],
+    ['Volvió del Mercadillo en -DemoNoche', '1 × un furni sin registrar (sprite 98765): su oferta caducó sin venderse. Ya está en Comprado, listo para publicarlo otra vez.', false]],
+    'un aviso por keko y por rafaga, por unidades; el segundo de Sol_Demo en 2 min, sin sonido');
   relojR = 4 * 60 * 1000;
   assert.equal(avR.avisar([regAv()])[0].silencioso, false, 'pasados 2 minutos, con sonido otra vez');
   assert.deepEqual(avR.avisar([]), []);
@@ -360,17 +360,17 @@ async function main() {
   {
     const fzi = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'fantasmas.js')).href);
     const fila = (keko, lotes, unidades, reciente = true) => ({ keko, lotes_fantasma: lotes, unidades, inventario_reciente: reciente, inventario_en: '2026-10-08T12:00:00Z' });
-    const r = { disponible: true, unidades: 6, fantasmas: [fila('Ux_Data', [84, 83], 2), fila('-JDark', [105], 2, false), fila('Ux_Data', [9], 2)] };
+    const r = { disponible: true, unidades: 6, fantasmas: [fila('Sol_Demo', [84, 83], 2), fila('-DemoNoche', [105], 2, false), fila('Sol_Demo', [9], 2)] };
     assert.equal(fzi.firmaFantasmas(r), '9,83,84,105', 'la firma: los lotes, ordenados como numeros');
     assert.deepEqual([fzi.avisoVisible(r, ''), fzi.avisoVisible(r, '9,83,84,105'), fzi.avisoVisible(r, '83,84,105'), fzi.avisoVisible({ disponible: true, unidades: 0, fantasmas: [] }, ''),
-      fzi.avisoVisible({ disponible: false, unidades: 3, fantasmas: [fila('Ux_Data', [5], 3)] }, ''), fzi.avisoVisible(null, '')], [true, false, true, false, false, false],
+      fzi.avisoVisible({ disponible: false, unidades: 3, fantasmas: [fila('Sol_Demo', [5], 3)] }, ''), fzi.avisoVisible(null, '')], [true, false, true, false, false, false],
       '«Ahora no» lo oculta hasta que la lista cambie; sin fantasmas o sin datos, no sale');
     const ids = fzi.idsFantasma(r);
     assert.deepEqual([ids.size, ids.has(83), fzi.unidadesFantasma([{ id: 83, cantidad: 1 }, { id: '84', cantidad: '2' }, { id: 7, cantidad: 5 }], ids), fzi.unidadesFantasma([{ id: 83, cantidad: 1 }], new Set())],
       [4, true, 3, 0]);
-    assert.deepEqual(fzi.porKeko(r).map((g) => [g.keko, g.filas.length, g.unidades, g.reciente]), [['Ux_Data', 2, 4, true], ['-JDark', 1, 2, false]], 'por keko, en el orden en que llegan');
-    assert.deepEqual(fzi.textoAviso(r), { titulo: 'Tienes 6 furnis fantasma de antes de la 1.10.0', kekos: ['Ux_Data', '-JDark'] });
-    assert.equal(fzi.textoAviso({ unidades: 1, fantasmas: [fila('Ux_Data', [1], 1)] }).titulo, 'Tienes 1 furni fantasma de antes de la 1.10.0');
+    assert.deepEqual(fzi.porKeko(r).map((g) => [g.keko, g.filas.length, g.unidades, g.reciente]), [['Sol_Demo', 2, 4, true], ['-DemoNoche', 1, 2, false]], 'por keko, en el orden en que llegan');
+    assert.deepEqual(fzi.textoAviso(r), { titulo: 'Tienes 6 furnis fantasma de antes de la 1.10.0', kekos: ['Sol_Demo', '-DemoNoche'] });
+    assert.equal(fzi.textoAviso({ unidades: 1, fantasmas: [fila('Sol_Demo', [1], 1)] }).titulo, 'Tienes 1 furni fantasma de antes de la 1.10.0');
     const guardado = {};
     const almacenFz = { getItem: (k) => guardado[k] || null, setItem: (k, v) => { guardado[k] = v; } };
     fzi.guardarAhoraNo(almacenFz, '9,83');
@@ -382,20 +382,20 @@ async function main() {
 
   const ventasJs = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'ventas.js')).href);
   const lotesV = [
-    { id: 1, furni_id: 10, estado: 'publicado', keko: 'Ux_Data', precio_lista: 128, publicado_en: '2026-09-30T02:00:00Z' },
+    { id: 1, furni_id: 10, estado: 'publicado', keko: 'Sol_Demo', precio_lista: 128, publicado_en: '2026-09-30T02:00:00Z' },
     { id: 2, furni_id: 10, estado: 'publicado', keko: null, precio_lista: 128, publicado_en: '2026-09-29T02:00:00Z' },
     { id: 3, furni_id: 10, estado: 'publicado', keko: 'Bodega', precio_lista: 128, publicado_en: '2026-09-28T02:00:00Z' },
-    { id: 4, furni_id: 10, estado: 'publicado', keko: 'ux_data', precio_lista: 140, publicado_en: '2026-09-27T02:00:00Z' },
-    { id: 5, furni_id: 11, estado: 'publicado', keko: 'Ux_Data', precio_lista: 210, numero_ltd: 1600 },
-    { id: 6, furni_id: 10, estado: 'vendido', keko: 'Ux_Data', vendido_por: 'sniper' },
+    { id: 4, furni_id: 10, estado: 'publicado', keko: 'sol_demo', precio_lista: 140, publicado_en: '2026-09-27T02:00:00Z' },
+    { id: 5, furni_id: 11, estado: 'publicado', keko: 'Sol_Demo', precio_lista: 210, numero_ltd: 1600 },
+    { id: 6, furni_id: 10, estado: 'vendido', keko: 'Sol_Demo', vendido_por: 'sniper' },
   ];
-  assert.deepEqual(ventasJs.candidatosDeVenta({ furni_id: 10, keko: 'UX_DATA', precio: 128 }, lotesV, []).map((c) => c.lote.id), [1, 4, 2],
+  assert.deepEqual(ventasJs.candidatosDeVenta({ furni_id: 10, keko: 'SOL_DEMO', precio: 128 }, lotesV, []).map((c) => c.lote.id), [1, 4, 2],
     'solo ese keko (sin distinguir mayusculas) o sin keko, nunca Bodega; el keko antes que lo sin keko y el mismo precio primero');
-  const ltdV = ventasJs.candidatosDeVenta({ furni_id: 11, keko: 'Ux_Data', precio: 210, numero_ltd: 1601 }, lotesV, []);
+  const ltdV = ventasJs.candidatosDeVenta({ furni_id: 11, keko: 'Sol_Demo', precio: 210, numero_ltd: 1601 }, lotesV, []);
   assert.deepEqual([ltdV.length, ltdV[0].bloqueado, ltdV[0].motivo], [1, true, 'Es el LTD #1600 y la venta fue del #1601: no puede ser este.']);
-  assert.deepEqual(ventasJs.candidatosDeVenta({ furni_id: null, sprite_id: 77, tipo: null, keko: 'Ux_Data', precio: 128 }, lotesV, [{ id: 10, sprite_id: 77, tipo: 'suelo' }]).map((c) => c.lote.id),
+  assert.deepEqual(ventasJs.candidatosDeVenta({ furni_id: null, sprite_id: 77, tipo: null, keko: 'Sol_Demo', precio: 128 }, lotesV, [{ id: 10, sprite_id: 77, tipo: 'suelo' }]).map((c) => c.lote.id),
     [1, 4, 2], 'sin furni_id (la app no lo tenia al llegar): por su sprite');
-  assert.deepEqual([ventasJs.kekoConVentasSniper(lotesV, [], 'UX_data'), ventasJs.kekoConVentasSniper(lotesV, [], 'Bodega'),
+  assert.deepEqual([ventasJs.kekoConVentasSniper(lotesV, [], 'SOL_demo'), ventasJs.kekoConVentasSniper(lotesV, [], 'Bodega'),
     ventasJs.kekoConVentasSniper(lotesV, [{ keko: 'Bodega' }], 'bodega'), ventasJs.kekoConVentasSniper(lotesV, [], null)], [true, false, true, false],
     'el «Vendido» a mano pregunta solo en un keko cuyo Sniper ya registra ventas (o tiene alguna por asignar)');
   const ahoraV = new Date(2026, 9, 1, 15, 0).getTime();
@@ -479,11 +479,11 @@ async function main() {
     'un nombre con otro formato no llega al globo (tumbaria el bloque entero; la fila del lote tiene su barrera)');
   // Los furnis abiertos, en este equipo.
   const memG = { d: {}, getItem(k) { return k in this.d ? this.d[k] : null; }, setItem(k, v) { this.d[k] = v; } };
-  let abiertosG = gruposJs.alternarAbierto([], gruposJs.claveGrupo('XJP ', 'comprado', 1), true);
+  let abiertosG = gruposJs.alternarAbierto([], gruposJs.claveGrupo('ZBODEGA ', 'comprado', 1), true);
   abiertosG = gruposJs.alternarAbierto(abiertosG, gruposJs.claveGrupo(null, 'publicado', 2), true);
   gruposJs.guardarAbiertos(abiertosG, memG);
-  assert.deepEqual(gruposJs.leerAbiertos(memG), ['xjp|comprado|1', '(sin keko)|publicado|2'], 'se recuerdan (el keko sin distinguir mayusculas)');
-  assert.deepEqual(gruposJs.alternarAbierto(abiertosG, 'xjp|comprado|1', false), ['(sin keko)|publicado|2'], 'cerrar lo quita');
+  assert.deepEqual(gruposJs.leerAbiertos(memG), ['zbodega|comprado|1', '(sin keko)|publicado|2'], 'se recuerdan (el keko sin distinguir mayusculas)');
+  assert.deepEqual(gruposJs.alternarAbierto(abiertosG, 'zbodega|comprado|1', false), ['(sin keko)|publicado|2'], 'cerrar lo quita');
   gruposJs.guardarAbiertos(Array.from({ length: 350 }, (_, i) => 'k|comprado|' + i), memG);
   const leidosG = gruposJs.leerAbiertos(memG);
   assert.deepEqual([leidosG.length, leidosG[0], leidosG[299]], [300, 'k|comprado|50', 'k|comprado|349'], 'tope de 300: se olvidan los mas viejos');
@@ -505,7 +505,7 @@ async function main() {
     vendido_por: null, vendido_en: null, fecha_venta: null, fuente: 'manual', keko: null, numero_ltd: null, publicado_en: null, ...x });
   const comprasH = [
     // Sniper, hoy 14:10, LTD #1475: 45 de lista -> 42 netos + 3; costo 23.
-    venH({ id: 1, furni_id: 10, nombre: 'Cara con Cicatrices', classname: 'clothing_r26_scarface', keko: 'Claudio4.8', precio_venta_real: 42, comision_venta: 3, comision_pagada_cr: 3,
+    venH({ id: 1, furni_id: 10, nombre: 'Cara con Cicatrices', classname: 'clothing_r26_scarface', keko: 'Demo4.8', precio_venta_real: 42, comision_venta: 3, comision_pagada_cr: 3,
       precio_venta_cr: 42, costo_total_cr: 23, ganancia_cr: 19, vendido_por: 'sniper', vendido_en: enH(3, 14, 10), fecha_venta: '2026-10-03', numero_ltd: 1475, publicado_en: enH(3, 10, 10) }),
     // A mano desde la 1.9.0 (hoy 09:00): tradeo de 2 a 150 c/u; costo 95 c/u.
     venH({ id: 2, furni_id: 11, nombre: 'Pato HC', keko: 'Bodega Uno', cantidad: 2, precio_venta_real: 150, precio_venta_cr: 150, costo_total_cr: 190, ganancia_cr: 110,
@@ -513,15 +513,15 @@ async function main() {
     // A mano antes de la 1.9.0 (sin hora), hoy: tradeo de 4 lingos (200 cr a la tasa de 50).
     venH({ id: 3, furni_id: 11, nombre: 'Pato HC', keko: 'bodega uno', precio_venta_real: 4, moneda_venta_real: 'lingos', precio_venta_cr: 200, costo_total_cr: 95, ganancia_cr: 105, fecha_venta: '2026-10-03' }),
     // Sniper, ayer 23:30 (en UTC ya era el 3: fecha_venta dice 3, pero para el usuario fue el 2), con perdida.
-    venH({ id: 4, furni_id: 12, nombre: 'Alas Brillantes', keko: 'Claudio4.8', precio_venta_real: 15, comision_venta: 1, comision_pagada_cr: 1, precio_venta_cr: 15, costo_total_cr: 18, ganancia_cr: -3,
+    venH({ id: 4, furni_id: 12, nombre: 'Alas Brillantes', keko: 'Demo4.8', precio_venta_real: 15, comision_venta: 1, comision_pagada_cr: 1, precio_venta_cr: 15, costo_total_cr: 18, ganancia_cr: -3,
       vendido_por: 'sniper', vendido_en: enH(2, 23, 30), fecha_venta: '2026-10-03' }),
     // Del Excel: sin dia ni marca.
     venH({ id: 5, furni_id: 13, nombre: 'Trono HC', fuente: 'excel', precio_venta_real: 500, precio_venta_cr: 500, costo_total_cr: 400, ganancia_cr: 100 }),
     { id: 6, estado: 'comprado', furni_id: 13, nombre: 'Trono HC', cantidad: 3, costo_total_cr: 1200 },
     // A mano antes de la 1.9.0, hace 40 dias.
-    venH({ id: 7, furni_id: 14, nombre: 'Dragón Hanami', keko: 'xJp', precio_venta_real: 650, precio_venta_cr: 650, costo_total_cr: 450, ganancia_cr: 200, fecha_venta: '2026-08-24' }),
+    venH({ id: 7, furni_id: 14, nombre: 'Dragón Hanami', keko: 'zBodega', precio_venta_real: 650, precio_venta_cr: 650, costo_total_cr: 450, ganancia_cr: 200, fecha_venta: '2026-08-24' }),
   ];
-  const pendH = [{ id: 9, keko: 'Claudio4.8', sprite_id: 4306, tipo: null, furni_id: null, precio: 320, numero_ltd: null, vendido_en: enH(3, 11),
+  const pendH = [{ id: 9, keko: 'Demo4.8', sprite_id: 4306, tipo: null, furni_id: null, precio: 320, numero_ltd: null, vendido_en: enH(3, 11),
     causa: 'espacio', motivo: 'Hay dos furnis con ese sprite.', catalogo: { nombre: 'Fontana Monstruo Punzante', classname: 'mnstr_waterfall', revision: 1 } }];
   const filasH = hist.filasHistorial(comprasH, pendH, []);
   const fH = (clave, lista = filasH) => lista.find((x) => x.clave === clave);
@@ -576,7 +576,7 @@ async function main() {
   assert.deepEqual(hist.metricas([]), { ventas: 0, unidades: 0, furnis: 0, entro: 0, comision: 0, costo: 0, ganancia: 0, margen: null,
     sniper: { ventas: 0, ganancia: 0 }, manual: { ventas: 0, ganancia: 0 }, mejor: null, porAsignar: 0 });
   assert.deepEqual(hist.kekosDe(filasH).map((k) => [k.clave, k.nombre, k.ventas]),
-    [['claudio4.8', 'Claudio4.8', 3], ['bodega uno', 'Bodega Uno', 2], ['xjp', 'xJp', 1], ['', null, 1]], 'el menu de kekos: de mas a menos ventas, «Sin keko» al final');
+    [['demo4.8', 'Demo4.8', 3], ['bodega uno', 'Bodega Uno', 2], ['zbodega', 'zBodega', 1], ['', null, 1]], 'el menu de kekos: de mas a menos ventas, «Sin keko» al final');
   // El grafico: un punto por dia; por semana (de lunes) o por mes en rangos largos.
   const s7 = hist.serieDiaria(hist.filtrar(filasH, { ...hist.FILTROS_INICIALES, rango: '7' }, ahoraH), { rango: '7' }, ahoraH);
   assert.deepEqual([s7.por, s7.puntos.length, s7.desde, s7.hasta, s7.total], ['dia', 7, '2026-09-27', '2026-10-03', { ventas: 4, ganancia: 231, porAsignar: 1, sinDia: 0 }]);
@@ -601,8 +601,8 @@ async function main() {
   const lineasCsv = csvH.split('\r\n');
   assert.ok(csvH.startsWith('﻿') && csvH.endsWith('\r\n'), 'BOM y fin de linea de Windows');
   assert.equal(lineasCsv[0], '﻿Fecha;Hora;Furni;LTD;Keko;Cantidad;Precio c/u;Moneda;Comisión (cr);Entró (cr);Costo (cr);Ganancia (cr);Margen;Origen;Registrada por;Lote');
-  assert.equal(lineasCsv[1], '2026-10-03;14:10;Cara con Cicatrices;1475;Claudio4.8;1;45;Créditos;3;42;23;19;82,61%;Sniper;El Sniper;1');
-  assert.equal(lineasCsv[2], '2026-10-03;11:00;Fontana Monstruo Punzante;;Claudio4.8;1;320;Créditos;7;313;;;;Por asignar;El Sniper;', 'la por asignar: sin costo, ganancia ni lote');
+  assert.equal(lineasCsv[1], '2026-10-03;14:10;Cara con Cicatrices;1475;Demo4.8;1;45;Créditos;3;42;23;19;82,61%;Sniper;El Sniper;1');
+  assert.equal(lineasCsv[2], '2026-10-03;11:00;Fontana Monstruo Punzante;;Demo4.8;1;320;Créditos;7;313;;;;Por asignar;El Sniper;', 'la por asignar: sin costo, ganancia ni lote');
   assert.equal(lineasCsv[4], '2026-10-03;;Pato HC;;bodega uno;1;4;Lingos;0;200;95;105;110,53%;Manual;Tú (antes de la 1.9.0);3', 'sin hora; lingos');
   const raroH = hist.csv([{ ...f1, nombre: 'Sofá "Rey"; edición', keko: '=HYPERLINK("x")', costo: 22.5, ganancia: -0.5, margen: null, entro: 22 }]).split('\r\n')[1];
   assert.equal(raroH.split(';')[2] + ';' + raroH.split(';')[3], '"Sofá ""Rey""; edición"', 'comillas y «;» dentro de un texto');
@@ -647,33 +647,33 @@ async function main() {
   const venT = (x) => loteT({ estado: 'vendido', cantidad: 1, comision_cr: 0, moneda_venta_real: 'creditos', comision_venta: null, vendido_por: 'sniper', fuente: 'sniper', ...x,
     precio_venta_cr: (x.costo_total_cr + x.ganancia_cr) / (x.cantidad || 1) });
   const comprasT = [
-    loteT({ id: 1, estado: 'comprado', pendiente: true, keko: 'Ux_Data', furni_id: 10, nombre: 'Patito de Fuego Plateado', cantidad: 4, costo_total_cr: 472, fecha_compra: '2026-10-09' }),
-    loteT({ id: 2, estado: 'comprado', keko: 'Ux_Data', furni_id: 11, nombre: 'Alas Brillantes', cantidad: 3, costo_total_cr: 300, fecha_compra: '2026-09-25' }),   // 14 dias: dormido
-    loteT({ id: 3, estado: 'comprado', keko: 'xJp', furni_id: 12, nombre: 'Araña Venenosa en la Cabeza', cantidad: 2, costo_total_cr: 100, fecha_compra: '2026-09-26' }),   // 13: no
+    loteT({ id: 1, estado: 'comprado', pendiente: true, keko: 'Sol_Demo', furni_id: 10, nombre: 'Patito de Fuego Plateado', cantidad: 4, costo_total_cr: 472, fecha_compra: '2026-10-09' }),
+    loteT({ id: 2, estado: 'comprado', keko: 'Sol_Demo', furni_id: 11, nombre: 'Alas Brillantes', cantidad: 3, costo_total_cr: 300, fecha_compra: '2026-09-25' }),   // 14 dias: dormido
+    loteT({ id: 3, estado: 'comprado', keko: 'zBodega', furni_id: 12, nombre: 'Araña Venenosa en la Cabeza', cantidad: 2, costo_total_cr: 100, fecha_compra: '2026-09-26' }),   // 13: no
     loteT({ id: 4, estado: 'comprado', keko: null, furni_id: 13, nombre: 'Caja de música victoriana', cantidad: 1, costo_total_cr: 50, fecha_compra: '2026-09-01' }),   // 38: viejo
-    loteT({ id: 5, estado: 'comprado', keko: 'Claudio4.8', furni_id: 14, nombre: 'Dragón Bebé', cantidad: 5, costo_total_cr: 200, fecha_compra: null }),   // sin fecha: no
-    loteT({ id: 6, estado: 'publicado', keko: 'Ux_Data', furni_id: 20, nombre: 'Corona de Oro de 24 kt', numero_ltd: 45, cantidad: 1, costo_total_cr: 900, ganancia_cr: 957, comision_cr: 43,
+    loteT({ id: 5, estado: 'comprado', keko: 'Demo4.8', furni_id: 14, nombre: 'Dragón Bebé', cantidad: 5, costo_total_cr: 200, fecha_compra: null }),   // sin fecha: no
+    loteT({ id: 6, estado: 'publicado', keko: 'Sol_Demo', furni_id: 20, nombre: 'Corona de Oro de 24 kt', numero_ltd: 45, cantidad: 1, costo_total_cr: 900, ganancia_cr: 957, comision_cr: 43,
       publicado_en: haceT(2 * DT), publicado_por: 'sniper', fecha_compra: '2026-10-05' }),
-    loteT({ id: 7, estado: 'publicado', keko: '-JDark', furni_id: 21, nombre: 'Dragón Fiel', cantidad: 2, costo_total_cr: 190, ganancia_cr: -10, comision_cr: 2,
+    loteT({ id: 7, estado: 'publicado', keko: '-DemoNoche', furni_id: 21, nombre: 'Dragón Fiel', cantidad: 2, costo_total_cr: 190, ganancia_cr: -10, comision_cr: 2,
       publicado_en: haceT(8 * DT), publicado_por: 'sniper', fecha_compra: '2026-09-30' }),   // caducada y con perdida
-    loteT({ id: 8, estado: 'publicado', keko: '-JDark', furni_id: 22, nombre: 'Lámpara Dragón Oro Rosa', cantidad: 1, costo_total_cr: 340, ganancia_cr: 120, comision_cr: 10,
+    loteT({ id: 8, estado: 'publicado', keko: '-DemoNoche', furni_id: 22, nombre: 'Lámpara Dragón Oro Rosa', cantidad: 1, costo_total_cr: 340, ganancia_cr: 120, comision_cr: 10,
       publicado_en: haceT(167 * HT), publicado_por: 'sniper', fecha_compra: '2026-10-01' }),   // caduca en 1 h
-    loteT({ id: 9, estado: 'publicado', keko: 'xJp', furni_id: 23, nombre: 'Dragón Helado', cantidad: 1, costo_total_cr: 180, ganancia_cr: 70, comision_cr: 7,
+    loteT({ id: 9, estado: 'publicado', keko: 'zBodega', furni_id: 23, nombre: 'Dragón Helado', cantidad: 1, costo_total_cr: 180, ganancia_cr: 70, comision_cr: 7,
       publicado_en: haceT(9 * DT), publicado_por: 'manual', fecha_compra: '2026-09-28' }),   // tuya: la app no la sigue
-    venT({ id: 10, keko: 'Ux_Data', furni_id: 11, nombre: 'Alas Brillantes', costo_total_cr: 38, ganancia_cr: 22, comision_pagada_cr: 2, comision_venta: 2, vendido_en: enT(9, 9, 10), fecha_venta: '2026-10-09' }),
-    venT({ id: 11, keko: 'xJp', furni_id: 30, nombre: 'Pato HC', cantidad: 2, costo_total_cr: 190, ganancia_cr: 110, vendido_por: 'manual', fuente: 'manual', vendido_en: enT(9, 5, 12), fecha_venta: '2026-10-05' }),
-    venT({ id: 12, keko: 'Ux_Data', furni_id: 11, nombre: 'Alas Brillantes', costo_total_cr: 60, ganancia_cr: 40, comision_pagada_cr: 3, comision_venta: 3, vendido_en: enT(9, 1, 20), fecha_venta: '2026-10-02' }),
-    venT({ id: 13, keko: 'Claudio4.8', furni_id: 14, nombre: 'Dragón Bebé', costo_total_cr: 45, ganancia_cr: 15, comision_pagada_cr: 1, comision_venta: 1, vendido_en: enT(8, 20, 8), fecha_venta: '2026-09-20' }),
-    venT({ id: 14, keko: 'xJp', furni_id: 30, nombre: 'Pato HC', costo_total_cr: 95, ganancia_cr: 50, vendido_por: 'manual', fuente: 'manual', vendido_en: null, fecha_venta: '2026-09-05' }),
-    venT({ id: 15, keko: 'Ux_Data', furni_id: 11, nombre: 'Alas Brillantes', costo_total_cr: 38, ganancia_cr: -5, comision_pagada_cr: 1, comision_venta: 1, vendido_en: enT(9, 2, 23, 30), fecha_venta: '2026-10-03' }),
+    venT({ id: 10, keko: 'Sol_Demo', furni_id: 11, nombre: 'Alas Brillantes', costo_total_cr: 38, ganancia_cr: 22, comision_pagada_cr: 2, comision_venta: 2, vendido_en: enT(9, 9, 10), fecha_venta: '2026-10-09' }),
+    venT({ id: 11, keko: 'zBodega', furni_id: 30, nombre: 'Pato HC', cantidad: 2, costo_total_cr: 190, ganancia_cr: 110, vendido_por: 'manual', fuente: 'manual', vendido_en: enT(9, 5, 12), fecha_venta: '2026-10-05' }),
+    venT({ id: 12, keko: 'Sol_Demo', furni_id: 11, nombre: 'Alas Brillantes', costo_total_cr: 60, ganancia_cr: 40, comision_pagada_cr: 3, comision_venta: 3, vendido_en: enT(9, 1, 20), fecha_venta: '2026-10-02' }),
+    venT({ id: 13, keko: 'Demo4.8', furni_id: 14, nombre: 'Dragón Bebé', costo_total_cr: 45, ganancia_cr: 15, comision_pagada_cr: 1, comision_venta: 1, vendido_en: enT(8, 20, 8), fecha_venta: '2026-09-20' }),
+    venT({ id: 14, keko: 'zBodega', furni_id: 30, nombre: 'Pato HC', costo_total_cr: 95, ganancia_cr: 50, vendido_por: 'manual', fuente: 'manual', vendido_en: null, fecha_venta: '2026-09-05' }),
+    venT({ id: 15, keko: 'Sol_Demo', furni_id: 11, nombre: 'Alas Brillantes', costo_total_cr: 38, ganancia_cr: -5, comision_pagada_cr: 1, comision_venta: 1, vendido_en: enT(9, 2, 23, 30), fecha_venta: '2026-10-03' }),
     venT({ id: 16, keko: null, furni_id: 31, nombre: 'Trono HC', costo_total_cr: 400, ganancia_cr: 100, vendido_por: null, fuente: 'excel', vendido_en: null, fecha_venta: null }),
   ];
   const filasT = hist.filasHistorial(comprasT, [], []);
-  const kekosT = [{ id: 1, nombre: 'xJp', origen: 'manual', desde: '2026-08-01T00:00:00Z' }, { nombre: 'Ux_Data', origen: 'sniper', desde: '2026-09-01T00:00:00Z' },
-    { nombre: '-JDark', origen: 'sniper', desde: '2026-09-02T00:00:00Z' }, { nombre: 'Claudio4.8', origen: 'sniper', desde: '2026-09-03T00:00:00Z' }];
-  const audT = { pendientes: 3, kekos: [{ keko: 'Ux_Data', recibido_en: haceT(2 * 60000), pendientes: 3 }, { keko: 'Claudio4.8', recibido_en: haceT(3 * 60000), pendientes: 0 }] };
-  const paT = { disponible: true, ventas: [{ id: 90, keko: '-JDark', precio: 320 }] };
-  const fzT = { disponible: true, unidades: 2, fantasmas: [{ keko: 'Ux_Data', unidades: 2, lotes_fantasma: [77] }] };
+  const kekosT = [{ id: 1, nombre: 'zBodega', origen: 'manual', desde: '2026-08-01T00:00:00Z' }, { nombre: 'Sol_Demo', origen: 'sniper', desde: '2026-09-01T00:00:00Z' },
+    { nombre: '-DemoNoche', origen: 'sniper', desde: '2026-09-02T00:00:00Z' }, { nombre: 'Demo4.8', origen: 'sniper', desde: '2026-09-03T00:00:00Z' }];
+  const audT = { pendientes: 3, kekos: [{ keko: 'Sol_Demo', recibido_en: haceT(2 * 60000), pendientes: 3 }, { keko: 'Demo4.8', recibido_en: haceT(3 * 60000), pendientes: 0 }] };
+  const paT = { disponible: true, ventas: [{ id: 90, keko: '-DemoNoche', precio: 320 }] };
+  const fzT = { disponible: true, unidades: 2, fantasmas: [{ keko: 'Sol_Demo', unidades: 2, lotes_fantasma: [77] }] };
   const casiT = (a, b, que) => assert.ok(Math.abs(Number(a) - Number(b)) < 1e-9, `${que} (${a} vs ${b})`);
 
   // La cifra doble: cr enteros con punto de miles; L con dos decimales; sin iconos y siempre «L».
@@ -707,7 +707,7 @@ async function main() {
   const todoT = realT('todo');
   assert.deepEqual([todoT.entro, todoT.ganancia, todoT.costo, todoT.comision, todoT.unidades, todoT.ventas],
     [viejoT.vendido.retorno_cr, viejoT.vendido.ganancia_cr, viejoT.vendido.costo_cr, viejoT.vendido.comision_cr, viejoT.vendido.unidades, viejoT.vendido.lotes], '«Todo» = las ventas del Resumen viejo (con lo del Excel)');
-  assert.deepEqual([realT('30', 'ux_data').ganancia, realT('30', 'xjp').ganancia, realT('todo', '').ganancia], [57, 110, 100], 'por keko; «» es «Sin keko», no «todos»');
+  assert.deepEqual([realT('30', 'sol_demo').ganancia, realT('30', 'zbodega').ganancia, realT('todo', '').ganancia], [57, 110, 100], 'por keko; «» es «Sin keko», no «todos»');
   assert.equal(realT('raro').ganancia, 182, 'un periodo desconocido es el de siempre (30 dias)');
   const varT = (a, b) => tab.variacion({ ganancia: a }, b === undefined ? null : { ganancia: b });
   assert.deepEqual([varT(10), varT(0, 0), varT(10, 0), varT(-5, 0), varT(100, 100), varT(50, 100), varT(10, -20)],
@@ -736,18 +736,18 @@ async function main() {
     [['perdida', 1], ['por_asignar', 1], ['por_revisar', 4], ['fantasmas', 2], ['auditoria', 3], ['caducadas', 2], ['caducan_hoy', 1]]);
   const porT = Object.fromEntries(atT('todos').map((a) => [a.tipo, a]));
   assert.deepEqual([porT.perdida.titulo, porT.perdida.detalle, porT.perdida.dinero, porT.perdida.destino], ['1 furni publicado deja pérdida', 'Dragón Fiel: su precio no cubre lo que costó', -10, { vista: 'mercadillo' }]);
-  assert.deepEqual([porT.por_revisar.dinero, porT.auditoria.detalle, porT.auditoria.destino, porT.caducan_hoy.detalle], [472, 'Ux_Data', { vista: 'auditoria', keko: 'Ux_Data' }, 'Lámpara Dragón Oro Rosa en 1 h'],
+  assert.deepEqual([porT.por_revisar.dinero, porT.auditoria.detalle, porT.auditoria.destino, porT.caducan_hoy.detalle], [472, 'Sol_Demo', { vista: 'auditoria', keko: 'Sol_Demo' }, 'Lámpara Dragón Oro Rosa en 1 h'],
     'la Auditoria de un solo keko abre ese keko');
-  assert.deepEqual([atT('xjp'), atT('-jdark').map((a) => a.tipo), atT('ux_data').map((a) => a.tipo)],
+  assert.deepEqual([atT('zbodega'), atT('-demonoche').map((a) => a.tipo), atT('sol_demo').map((a) => a.tipo)],
     [[], ['perdida', 'por_asignar', 'caducadas', 'caducan_hoy'], ['por_revisar', 'fantasmas', 'auditoria']], 'cada keko ve solo lo suyo');
-  assert.deepEqual(atT('-jdark')[0].destino, { vista: 'mercadillo', keko: '-jdark' });
+  assert.deepEqual(atT('-demonoche')[0].destino, { vista: 'mercadillo', keko: '-demonoche' });
   assert.deepEqual(tab.atencion({ compras: [loteT({ id: 98, estado: 'publicado', keko: 'X', furni_id: 1, nombre: 'Trono HC', cantidad: 1, costo_total_cr: 10, ganancia_cr: 5, comision_cr: 1, publicado_por: 'sniper', publicado_en: haceT(130 * HT) })] }, 'todos', ahoraT), [], 'una oferta que caduca en 38 h no «caduca hoy»');
   assert.deepEqual(tab.atencion({ compras: [], porAsignar: { disponible: false }, auditoria: null, fantasmas: { disponible: false, unidades: 9 } }, 'todos', ahoraT), [], 'sin las migraciones (o sin datos): nada');
   assert.deepEqual(tab.perdidas(comprasT).map((g) => [g.furni_id, g.valor]), [[21, -10]]);
 
   // Por keko: en el orden de la app; la suma de las filas es el total.
   const pkT = tab.porKeko(comprasT, filasT, kekosT, audT, '30', ahoraT);
-  assert.deepEqual(pkT.map((k) => [k.clave, k.origen]), [['xjp', 'manual'], ['ux_data', 'sniper'], ['-jdark', 'sniper'], ['claudio4.8', 'sniper'], ['', 'sin']]);
+  assert.deepEqual(pkT.map((k) => [k.clave, k.origen]), [['zbodega', 'manual'], ['sol_demo', 'sniper'], ['-demonoche', 'sniper'], ['demo4.8', 'sniper'], ['', 'sin']]);
   casiT(pkT.reduce((s, k) => s + k.capital, 0), capT.total.costo, 'la suma del capital de los kekos');
   casiT(pkT.reduce((s, k) => s + k.porCobrar, 0), pcT.ganancia, 'la suma de lo por cobrar');
   casiT(pkT.reduce((s, k) => s + k.realizada, 0), realT('30').ganancia, 'la suma de lo realizado');
@@ -761,19 +761,19 @@ async function main() {
 
   // Los chips de keko y el keko guardado.
   const chipsT = tab.kekosDelResumen(comprasT, kekosT);
-  assert.deepEqual(chipsT.map((k) => k.clave), ['xjp', 'ux_data', '-jdark', 'claudio4.8', '']);
-  assert.deepEqual([tab.kekoVigente('borrado', chipsT), tab.kekoVigente('', chipsT), tab.kekoVigente('todos', []), tab.kekoVigente('xjp', chipsT)], ['todos', '', 'todos', 'xjp']);
+  assert.deepEqual(chipsT.map((k) => k.clave), ['zbodega', 'sol_demo', '-demonoche', 'demo4.8', '']);
+  assert.deepEqual([tab.kekoVigente('borrado', chipsT), tab.kekoVigente('', chipsT), tab.kekoVigente('todos', []), tab.kekoVigente('zbodega', chipsT)], ['todos', '', 'todos', 'zbodega']);
 
   // Todo junto, con un keko elegido.
-  const tbT = tab.tablero({ compras: comprasT, filas: filasT, kekos: kekosT, auditoria: audT, porAsignar: paT, fantasmas: fzT }, { keko: 'ux_data', periodo: '30' }, ahoraT);
+  const tbT = tab.tablero({ compras: comprasT, filas: filasT, kekos: kekosT, auditoria: audT, porAsignar: paT, fantasmas: fzT }, { keko: 'sol_demo', periodo: '30' }, ahoraT);
   assert.deepEqual([tbT.capital.total.costo, tbT.porCobrar.ganancia, tbT.realizado.ganancia, tbT.variacion.tipo, tbT.atencion.length, tbT.porKeko.length, tbT.destacados.dormido.lotes.length],
     [472 + 300 + 900, 957, 57, 'nuevo', 3, 5, 1], 'el keko filtra todo menos la tabla «Por keko» (sirve para cambiar de keko)');
 
   // Las preferencias: se recuerdan; lo roto o raro vuelve a lo de siempre.
   const memT = { datos: {}, getItem(k) { return this.datos[k] || null; }, setItem(k, v) { this.datos[k] = v; } };
-  tab.guardarPreferencias(memT, { keko: 'ux_data', periodo: '7', moneda: 'L', destacados: 'dormido' });
-  assert.deepEqual(tab.leerPreferencias(memT), { keko: 'ux_data', periodo: '7', moneda: 'L', destacados: 'dormido' });
-  assert.deepEqual(tab.leerPreferencias({ getItem: () => '{"keko":" Ux_Data ","periodo":"90","moneda":"lg","destacados":"x"}' }), { ...tab.PREFERENCIAS_INICIALES, keko: 'ux_data' });
+  tab.guardarPreferencias(memT, { keko: 'sol_demo', periodo: '7', moneda: 'L', destacados: 'dormido' });
+  assert.deepEqual(tab.leerPreferencias(memT), { keko: 'sol_demo', periodo: '7', moneda: 'L', destacados: 'dormido' });
+  assert.deepEqual(tab.leerPreferencias({ getItem: () => '{"keko":" Sol_Demo ","periodo":"90","moneda":"lg","destacados":"x"}' }), { ...tab.PREFERENCIAS_INICIALES, keko: 'sol_demo' });
   const rotoT = { getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); } };
   assert.deepEqual([tab.leerPreferencias(rotoT), tab.leerPreferencias(null), tab.leerPreferencias({ getItem: () => '{roto' })], [tab.PREFERENCIAS_INICIALES, tab.PREFERENCIAS_INICIALES, tab.PREFERENCIAS_INICIALES]);
   tab.guardarPreferencias(rotoT, tab.PREFERENCIAS_INICIALES);
@@ -795,25 +795,25 @@ async function main() {
   const kekM = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'kekos.js')).href);
   const preM = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'precio.js')).href);
   const snM = kekM.clavesSniper(kekosT);
-  assert.deepEqual([kekM.clavesSniper(null), kekM.clavesSniper(undefined), Object.keys(snM).sort()], [null, null, ['-jdark', 'claudio4.8', 'ux_data']]);
-  assert.deepEqual([{ keko: 'xJp' }, { keko: ' XJP ' }, { keko: 'UX_DATA' }, { keko: null }, { keko: '' }, { keko: 'Bodega nueva' }].map((l) => kekM.enKekoManual(l, snM)),
+  assert.deepEqual([kekM.clavesSniper(null), kekM.clavesSniper(undefined), Object.keys(snM).sort()], [null, null, ['-demonoche', 'demo4.8', 'sol_demo']]);
+  assert.deepEqual([{ keko: 'zBodega' }, { keko: ' ZBODEGA ' }, { keko: 'SOL_DEMO' }, { keko: null }, { keko: '' }, { keko: 'Bodega nueva' }].map((l) => kekM.enKekoManual(l, snM)),
     [true, true, false, false, false, true], 'manual: el keko que no es de un Sniper (tambien el que la lista no conoce); sin keko, nunca');
-  assert.deepEqual([kekM.enKekoManual({ keko: 'xJp' }, null), kekM.enKekoManual({ keko: 'xJp' }, kekM.clavesSniper([]))], [false, true],
+  assert.deepEqual([kekM.enKekoManual({ keko: 'zBodega' }, null), kekM.enKekoManual({ keko: 'zBodega' }, kekM.clavesSniper([]))], [false, true],
     'sin la lista de kekos, nada es manual; con la lista vacia, todo keko lo es');
 
   // La caducidad que se muestra: en un keko manual no se sigue (aunque lo hubiera publicado el
   // Sniper o no diga quien); en uno con Sniper y en «Sin keko», como siempre. Retirar no cambia.
   const pubM = (id, keko, horas, extra) => pubC(id, horas, { keko, ...extra });
-  const lotesM = [pubM(1, 'xJp', 200, { publicado_por: 'manual' }), pubM(2, 'xJp', 300, { publicado_por: null, cantidad: 2 }),
-    pubM(3, 'Ux_Data', 200, { cantidad: 3 }), pubM(4, null, 400), pubM(5, 'Ux_Data', 10)];
+  const lotesM = [pubM(1, 'zBodega', 200, { publicado_por: 'manual' }), pubM(2, 'zBodega', 300, { publicado_por: null, cantidad: 2 }),
+    pubM(3, 'Sol_Demo', 200, { cantidad: 3 }), pubM(4, null, 400), pubM(5, 'Sol_Demo', 10)];
   assert.deepEqual(lotesM.map((l) => cad.sigueCaducidad(l, snM)), [false, false, true, true, true]);
   assert.deepEqual(lotesM.map((l) => cad.caducadaVisible(l, AHORA_C, snM)), [false, false, true, true, false]);
   assert.deepEqual([cad.unidadesCaducadas(lotesM, AHORA_C), cad.unidadesCaducadas(lotesM, AHORA_C, snM), cad.unidadesCaducadas(lotesM, AHORA_C, null)], [7, 4, 7],
     'la etiqueta «N caducadas» sin lo de los kekos manuales; sin la lista, como antes');
   assert.deepEqual(lotesM.map((l) => cad.retirable(l, AHORA_C)), [true, true, true, true, false], 'lo que se puede retirar sigue siendo lo de la base');
 
-  // El Resumen: con -JDark como keko manual, su caducada y su «caduca hoy» dejan de avisar.
-  const snSinJ = kekM.clavesSniper(kekosT.map((k) => (k.nombre === '-JDark' ? { ...k, origen: 'manual' } : k)));
+  // El Resumen: con -DemoNoche como keko manual, su caducada y su «caduca hoy» dejan de avisar.
+  const snSinJ = kekM.clavesSniper(kekosT.map((k) => (k.nombre === '-DemoNoche' ? { ...k, origen: 'manual' } : k)));
   const atM = (sn) => tab.atencion({ ...fuentesT, sniper: sn }, 'todos', ahoraT).map((a) => a.tipo);
   assert.deepEqual(atM(snM), atT('todos').map((a) => a.tipo), 'con los kekos de verdad, la bandeja de siempre');
   assert.deepEqual(atM(snSinJ), ['perdida', 'por_asignar', 'por_revisar', 'fantasmas', 'auditoria'], 'en un keko manual, sin «caducadas» ni «caduca hoy»');
@@ -823,13 +823,13 @@ async function main() {
   assert.deepEqual([tabM.ciclo[2].caducadas, tabM.atencion.some((a) => a.tipo === 'caducadas' || a.tipo === 'caducan_hoy')], [0, false], 'tablero pasa `sniper` al ciclo y a la bandeja');
 
   // El plan de cambiar el precio (core/precio.js): lo que hara cambiar_precio_lista.
-  const pubP = (id, horas, cantidad, compra, lista, extra) => ({ id, estado: 'publicado', keko: 'xJp', cantidad, precio_compra_cr: compra, precio_lista: lista,
+  const pubP = (id, horas, cantidad, compra, lista, extra) => ({ id, estado: 'publicado', keko: 'zBodega', cantidad, precio_compra_cr: compra, precio_lista: lista,
     moneda_lista: 'creditos', precio_lista_cr: lista, publicado_por: 'manual', publicado_en: new Date(AHORA_C - horas * HC).toISOString(), ...extra });
   const lotesP = [pubP(53, 72, 2, 300, 420), pubP(52, 240, 1, 280, 360), pubP(51, 290, 2, 260, 360), pubP(56, 720, 2, 300, 9, { moneda_lista: 'lingos', precio_lista_cr: 450 })];
-  assert.deepEqual([preM.precioEditable(lotesP[0], snM), preM.precioEditable({ ...lotesP[0], keko: 'Ux_Data' }, snM), preM.precioEditable({ ...lotesP[0], keko: null }, snM),
+  assert.deepEqual([preM.precioEditable(lotesP[0], snM), preM.precioEditable({ ...lotesP[0], keko: 'Sol_Demo' }, snM), preM.precioEditable({ ...lotesP[0], keko: null }, snM),
     preM.precioEditable({ ...lotesP[0], estado: 'comprado' }, snM), preM.precioEditable(lotesP[0], null)], [true, false, false, false, false],
     'solo lo publicado en un keko manual; nunca en uno con Sniper ni sin keko, ni sin la lista de kekos');
-  const grP = preM.gruposDePrecio(lotesP.concat([{ id: 60, estado: 'vendido', keko: 'xJp', cantidad: 1, precio_lista: 360, moneda_lista: 'creditos', precio_lista_cr: 360 }]));
+  const grP = preM.gruposDePrecio(lotesP.concat([{ id: 60, estado: 'vendido', keko: 'zBodega', cantidad: 1, precio_lista: 360, moneda_lista: 'creditos', precio_lista_cr: 360 }]));
   assert.deepEqual(grP.map((g) => [g.moneda_lista, g.precio_lista, g.unidades, g.lotes.map((l) => l.id)]), [['creditos', 360, 3, [51, 52]], ['creditos', 420, 2, [53]], ['lingos', 9, 2, [56]]],
     'por precio y moneda, del mas barato al mas caro (sin lo vendido); dentro, lo publicado hace mas tiempo primero');
   let plP = preM.planCambioPrecio(grP[0], 3, 400);
@@ -1006,28 +1006,28 @@ async function main() {
   ventanaFalsa.min = true;
   avisador.alEvento({ tipo: 'catalogo-nuevo', titulo: 'Catálogo', cuerpo: 'Nuevo' });
   assert.equal(NotificacionFalsa.creadas.length, 1, 'el aviso del catalogo esta apagado en las preferencias');
-  const evVen = { tipo: 'ventas', avisos: [{ keko: 'Ux_Data', titulo: 'Vendido en Ux_Data', cuerpo: '1 × Corona Estrella a 128 cr · +10 cr de ganancia', silencioso: false,
-    destino: { vista: 'inventario', filtro: 'vendido', keko: 'Ux_Data' } }] };
+  const evVen = { tipo: 'ventas', avisos: [{ keko: 'Sol_Demo', titulo: 'Vendido en Sol_Demo', cuerpo: '1 × Corona Estrella a 128 cr · +10 cr de ganancia', silencioso: false,
+    destino: { vista: 'inventario', filtro: 'vendido', keko: 'Sol_Demo' } }] };
   avisador.alEvento(evVen);
   const toastV = NotificacionFalsa.creadas[NotificacionFalsa.creadas.length - 1];
-  assert.deepEqual([NotificacionFalsa.creadas.length, toastV.o.title, toastV.o.id, toastV.o.id.length <= 16], [2, 'Vendido en Ux_Data', notif.idVentas('Ux_Data'), true]);
+  assert.deepEqual([NotificacionFalsa.creadas.length, toastV.o.title, toastV.o.id, toastV.o.id.length <= 16], [2, 'Vendido en Sol_Demo', notif.idVentas('Sol_Demo'), true]);
   toastV.manejadores.click();
-  assert.deepEqual(abiertos[abiertos.length - 1], { vista: 'inventario', filtro: 'vendido', keko: 'Ux_Data' }, 'el clic en el aviso de ventas abre Vendido de ese keko');
+  assert.deepEqual(abiertos[abiertos.length - 1], { vista: 'inventario', filtro: 'vendido', keko: 'Sol_Demo' }, 'el clic en el aviso de ventas abre Vendido de ese keko');
   pref.guardar({ ventas: false });
   ventanaFalsa.min = true;
   avisador.alEvento(evVen);
   assert.equal(NotificacionFalsa.creadas.length, 2, 'con las ventas apagadas en Ajustes, no sale');
   pref.guardar({ ventas: true });
   // Lo que volvio del Mercadillo: va con el interruptor del inventario y el clic abre Comprado.
-  const evReg = { tipo: 'regresos', avisos: [{ keko: 'Ux_Data', titulo: 'Volvió del Mercadillo en Ux_Data', cuerpo: '1 × Trono HC: su oferta caducó sin venderse.', silencioso: false,
-    destino: { vista: 'inventario', filtro: 'comprado', keko: 'Ux_Data' } }] };
+  const evReg = { tipo: 'regresos', avisos: [{ keko: 'Sol_Demo', titulo: 'Volvió del Mercadillo en Sol_Demo', cuerpo: '1 × Trono HC: su oferta caducó sin venderse.', silencioso: false,
+    destino: { vista: 'inventario', filtro: 'comprado', keko: 'Sol_Demo' } }] };
   ventanaFalsa.min = true;
   avisador.alEvento(evReg);
   const toastR = NotificacionFalsa.creadas[NotificacionFalsa.creadas.length - 1];
-  assert.deepEqual([NotificacionFalsa.creadas.length, toastR.o.title, toastR.o.id, toastR.o.id.length <= 16, toastR.o.id !== notif.idVentas('Ux_Data')],
-    [3, 'Volvió del Mercadillo en Ux_Data', notif.idRegresos('Ux_Data'), true, true], 'su propio id corto por keko (no reemplaza al de las ventas)');
+  assert.deepEqual([NotificacionFalsa.creadas.length, toastR.o.title, toastR.o.id, toastR.o.id.length <= 16, toastR.o.id !== notif.idVentas('Sol_Demo')],
+    [3, 'Volvió del Mercadillo en Sol_Demo', notif.idRegresos('Sol_Demo'), true, true], 'su propio id corto por keko (no reemplaza al de las ventas)');
   toastR.manejadores.click();
-  assert.deepEqual(abiertos[abiertos.length - 1], { vista: 'inventario', filtro: 'comprado', keko: 'Ux_Data' }, 'el clic abre Comprado de ese keko');
+  assert.deepEqual(abiertos[abiertos.length - 1], { vista: 'inventario', filtro: 'comprado', keko: 'Sol_Demo' }, 'el clic abre Comprado de ese keko');
   pref.guardar({ inventario: false });
   ventanaFalsa.min = true;
   avisador.alEvento(evReg);
@@ -1107,6 +1107,62 @@ async function main() {
   const candado = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package-lock.json'), 'utf8'));
   assert.deepEqual([candado.version, candado.packages[''].version], [paquete.version, paquete.version], 'package-lock.json con la misma version');
   ok(`publicar: el README lista las ${migs.length} migraciones en orden, package-lock lleva la misma version y las maquetas no van en el instalador`);
+
+  // ── Nada personal del dueño en lo que se publica (v2.3.1) ──
+  // Los nombres reales de sus kekos estuvieron en ejemplos y pruebas hasta la 2.3.0. La lista de lo
+  // que no puede volver es privada: .claude/nombres-privados.txt, que git ignora (escribirla aqui
+  // la publicaria). Si aparece algo, se dice donde y que linea de la lista es, no el nombre.
+  // Con «+» delante, lo que si puede salir (la cuenta de GitHub: de ella dependen las actualizaciones).
+  const leerPrivados = (texto) => {
+    const lineas = texto.split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter((l) => l && !l.startsWith('#'));
+    return { nombres: lineas.filter((l) => !l.startsWith('+')), permitidos: lineas.filter((l) => l.startsWith('+')).map((l) => l.slice(1).trim()) };
+  };
+  const buscarPrivados = (texto, { nombres, permitidos }) => {
+    const esLetra = (c) => /[a-z0-9]/.test(c || '');
+    // Un nombre corto, solo entero: tres letras seguidas salen por casualidad en cualquier codigo.
+    const lugares = (t, n, entero) => {
+      const r = [];
+      for (let en = t.indexOf(n); en >= 0; en = t.indexOf(n, en + 1)) if (!entero || (!esLetra(t[en - 1]) && !esLetra(t[en + n.length]))) r.push(en);
+      return r;
+    };
+    let limpio = texto.replace(/sha\d+-[A-Za-z0-9+/=]+/g, '').toLowerCase();
+    for (const p of permitidos) for (const en of lugares(limpio, p, true)) limpio = limpio.slice(0, en) + ' '.repeat(p.length) + limpio.slice(en + p.length);
+    return nombres.map((n, k) => k).filter((k) => lugares(limpio, nombres[k], nombres[k].length < 5).length > 0);
+  };
+  const listaPrueba = leerPrivados('# comentario\n Keko_Real \r\n\nqwz\n+ qwz-p\n+qwzp\n');
+  assert.deepEqual(listaPrueba, { nombres: ['keko_real', 'qwz'], permitidos: ['qwz-p', 'qwzp'] });
+  for (const [texto, esperado] of [["keko: 'keko_real'", [0]], ['migeKeko_Real8', [0]], ['en QWZ.', [1]], ['Keko_Real y qWz', [0, 1]], ['', []], ['github.com/qWz-P/app', []],
+    ['io.github.qwzp.app', []], ['"sha512-aa/qwz/bb=="', []], ['aqwzb', []], ['qWz-Po', [1]], ['qWz-P y qWz', [1]]]) {
+    assert.deepEqual(buscarPrivados(texto, listaPrueba), esperado, 'buscarPrivados: ' + texto);
+  }
+  const raizRepo = path.join(__dirname, '..');
+  const rutaPrivados = path.join(raizRepo, '.claude', 'nombres-privados.txt');
+  let revisados = 'sin la lista privada solo se prueba la busqueda';
+  if (fs.existsSync(rutaPrivados)) {
+    const privados = leerPrivados(fs.readFileSync(rutaPrivados, 'utf8'));
+    assert.ok(privados.nombres.length > 0, 'la lista privada no puede estar vacia');
+    const git = (...args) => require('child_process').execFileSync('git', args, { cwd: raizRepo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+    // Lo que ya sigue git y lo nuevo que no ignora (lo que entraria en el proximo commit).
+    const archivos = git('ls-files', '-z', '-c', '-o', '--exclude-standard').split('\0').filter((f) => f && fs.existsSync(path.join(raizRepo, f)));
+    assert.ok(archivos.length > 50 && archivos.includes('scripts/verificar.js'), 'se revisan los archivos del repositorio');
+    assert.ok(!archivos.some((f) => f.startsWith('.claude/')), 'la lista privada no se sube');
+    const hallados = [];
+    for (const f of archivos) {
+      const bytes = fs.readFileSync(path.join(raizRepo, f));
+      if (buscarPrivados(f, privados).length) hallados.push(f + ' (en el nombre del archivo)');
+      if (bytes.includes(0)) continue;   // imagenes
+      const texto = bytes.toString('utf8');
+      if (!buscarPrivados(texto, privados).length) continue;
+      texto.split('\n').forEach((l, k) => { for (const n of buscarPrivados(l, privados)) hallados.push(`${f}:${k + 1} (nombre ${n + 1} de la lista)`); });
+    }
+    // Y los mensajes de los commits que todavia no se suben.
+    let mensajes = '';
+    try { mensajes = git('log', 'origin/main..HEAD', '--format=%h %B'); } catch (_) { /* sin remoto */ }
+    if (buscarPrivados(mensajes, privados).length) hallados.push('un mensaje de commit sin subir');
+    assert.deepEqual(hallados, [], 'hay datos personales en lo publico');
+    revisados = archivos.length + ' archivos y los commits sin subir, limpios';
+  }
+  ok(`publicar: ningun nombre real de los kekos ni dato personal en lo publico (${revisados})`);
 
   // ── Ventana de novedades (como Proyecto_Cartera) ──
   const { CHANGELOGS } = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'datos', 'changelogs.js')).href);
@@ -1957,7 +2013,7 @@ async function main() {
     ok('contrato del Sniper: el lote fundido lleva el aviso de promedio solo en su linea y los LTD que llegan juntos en el primer objeto se eligen en cada tramo');
 
     // ── «Vinieron de otro keko» solo con evidencia (migracion 20261013000000) ──
-    // Caso real: 10 unidades en un keko MANUAL (xJp) hacian salir «Volvieron de xJp (10 alla)»
+    // Caso real: 10 unidades en un keko MANUAL (zBodega) hacian salir «Volvieron de zBodega (10 alla)»
     // en el sobrante de un keko de Sniper, sin ninguna prueba de que se movieran.
     const evid = await crearClienteLocal();
     await evid.crearUsuario('eli@prueba.local', 'clave-eli');
@@ -1966,7 +2022,7 @@ async function main() {
     await conexEv.iniciar();
     const negEv = crearServicioNegocio({ conexion: conexEv, furnidata });
     const hcB = await negEv.crearCompra({ nombre: 'Cara con Cicatrices', cantidad: 2, precio_compra: 30, keko: 'KekoB' });
-    await negEv.crearCompra({ furni_id: hcB.furni_id, cantidad: 10, precio_compra: 30, keko: 'xJp' });
+    await negEv.crearCompra({ furni_id: hcB.furni_id, cantidad: 10, precio_compra: 30, keko: 'zBodega' });
     const fEv = await negEv.furniPorId(hcB.furni_id);
     const tkA = await negEv.crearToken('VPS A');
     const tkB = await negEv.crearToken('VPS B');
@@ -1975,11 +2031,11 @@ async function main() {
     assert.equal((await fotoEv(tkB, 'KekoB', 0)).error, null);
     assert.equal((await fotoEv(tkA, 'KekoA', 2)).error, null);
     let otrosEv = (await negEv.auditoria('KekoA')).filas[0].otros;
-    assert.deepEqual(otrosEv, [{ keko: 'KekoB', unidades: 2, auditado: true, faltan: 2 }, { keko: 'xJp', unidades: 10, auditado: false, faltan: 0 }],
-      'KekoB tiene Sniper y en su foto faltan 2: evidencia; xJp es manual: sin evidencia, aunque tenga 10 en la app');
+    assert.deepEqual(otrosEv, [{ keko: 'KekoB', unidades: 2, auditado: true, faltan: 2 }, { keko: 'zBodega', unidades: 10, auditado: false, faltan: 0 }],
+      'KekoB tiene Sniper y en su foto faltan 2: evidencia; zBodega es manual: sin evidencia, aunque tenga 10 en la app');
     assert.equal((await fotoEv(tkB, 'KekoB', 2)).error, null);
     otrosEv = (await negEv.auditoria('KekoA')).filas[0].otros;
-    assert.deepEqual(otrosEv.map((o) => [o.keko, o.faltan]), [['KekoB', 0], ['xJp', 0]], 'si la foto de KekoB tiene sus 2, ya no hay evidencia de que se movieran');
+    assert.deepEqual(otrosEv.map((o) => [o.keko, o.faltan]), [['KekoB', 0], ['zBodega', 0]], 'si la foto de KekoB tiene sus 2, ya no hay evidencia de que se movieran');
     await evid.cerrar();
     ok('auditoria: «vinieron de otro keko» solo se sugiere con evidencia (sobra aqui y falta en la foto de ese keko); un keko manual nunca, se elige a mano');
 
@@ -1990,38 +2046,38 @@ async function main() {
     const conexPk = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: pk });
     await conexPk.iniciar();
     const negPk = crearServicioNegocio({ conexion: conexPk, furnidata });
-    await negPk.crearKeko('xJp');
+    await negPk.crearKeko('zBodega');
     await negPk.crearKeko('KekoB');
-    const kA = await negPk.crearCompra({ nombre: 'Trono HC', cantidad: 5, precio_compra: 100, keko: 'xJp', fecha_compra: '2026-09-01' });
+    const kA = await negPk.crearCompra({ nombre: 'Trono HC', cantidad: 5, precio_compra: 100, keko: 'zBodega', fecha_compra: '2026-09-01' });
     const kB = await negPk.crearCompra({ furni_id: kA.furni_id, cantidad: 5, precio_compra: 90, keko: 'KekoB', fecha_compra: '2026-09-10' });
     const kS = await negPk.crearCompra({ furni_id: kA.furni_id, cantidad: 2, precio_compra: 80, fecha_compra: '2026-08-01' });
     const lotePk = async (id) => (await pk.from('compras').select('id,estado,cantidad,keko,origen_id').eq('id', id)).data[0];
     const lotesPk = async (estado) => (await pk.from('compras').select('id,estado,cantidad,keko,origen_id').eq('estado', estado).order('id')).data;
-    // «Publicar» desde el bloque de KekoB: FIFO solo entre sus lotes (los de xJp y lo sin keko son mas antiguos).
+    // «Publicar» desde el bloque de KekoB: FIFO solo entre sus lotes (los de zBodega y lo sin keko son mas antiguos).
     let rPk = await negPk.publicarFurni(kA.furni_id, { cantidad: 3, precio_lista: 150, keko: 'kekob' });
     assert.deepEqual([rPk.cantidad, rPk.en_mano, (await lotePk(kB.id)).cantidad, (await lotePk(kA.id)).cantidad, (await lotePk(kS.id)).cantidad], [3, 2, 2, 5, 2],
       'publicar desde un keko solo toma sus lotes (sin distinguir mayusculas)');
     const pubB = (await lotesPk('publicado'))[0];
     assert.deepEqual([pubB.cantidad, pubB.keko, pubB.origen_id], [3, 'KekoB', kB.id], 'la parte publicada conserva el keko de su lote');
-    await rechaza(negPk.venderFurni(kA.furni_id, { cantidad: 1, keko: 'xJp' }), /en el keko xJp/);
+    await rechaza(negPk.venderFurni(kA.furni_id, { cantidad: 1, keko: 'zBodega' }), /en el keko zBodega/);
     rPk = await negPk.venderFurni(kA.furni_id, { cantidad: 1, keko: 'KekoB' });
     const vendB = await lotePk(rPk.ventas[0].venta_id);
     assert.deepEqual([vendB.estado, vendB.keko], ['vendido', 'KekoB'], 'lo vendido de una parte conserva el keko');
     await negPk.publicarFurni(kA.furni_id, { cantidad: 1, precio_lista: 150, sin_keko: true });
     const pubS = (await lotesPk('publicado')).find((l) => l.origen_id === kS.id);
     assert.deepEqual([pubS.cantidad, pubS.keko, (await lotePk(kS.id)).cantidad], [1, null, 1], '«sin keko» solo toma los lotes sin keko');
-    await rechaza(negPk.retirarFurni(kA.furni_id, { cantidad: 1, keko: 'xJp' }), /en el keko xJp/);
+    await rechaza(negPk.retirarFurni(kA.furni_id, { cantidad: 1, keko: 'zBodega' }), /en el keko zBodega/);
     await negPk.retirarFurni(kA.furni_id, { cantidad: 1, keko: 'KekoB' });
     assert.deepEqual([(await lotePk(kB.id)).cantidad, (await lotePk(pubB.id)).cantidad], [3, 1], 'retirar desde KekoB vuelve a su lote de KekoB');
-    const ambos = await pk.rpc('publicar_furni', { p_furni_id: kA.furni_id, p_cantidad: 1, p_precio_lista: 1, p_keko: 'xJp', p_sin_keko: true });
+    const ambos = await pk.rpc('publicar_furni', { p_furni_id: kA.furni_id, p_cantidad: 1, p_precio_lista: 1, p_keko: 'zBodega', p_sin_keko: true });
     assert.match(ambos.error.message, /no los dos/);
     // Separar un LTD de un lote de varias unidades: la unidad nueva sigue en su keko.
     const ltdPk = await negPk.asignarLtd(kA.id, 12);
-    assert.deepEqual([ltdPk.separado, ltdPk.lote.keko], [true, 'xJp'], 'la unidad LTD separada conserva el keko');
+    assert.deepEqual([ltdPk.separado, ltdPk.lote.keko], [true, 'zBodega'], 'la unidad LTD separada conserva el keko');
     // Al volver a Comprado, solo se fusiona con su lote de origen si sigue en el mismo keko.
     await pk.pg.query('update public.compras set keko = $1 where id = $2', ['KekoB', kA.id]);
     const pubA = (await negPk.publicarFurni(kA.furni_id, { cantidad: 1, precio_lista: 150, keko: 'KekoB' })).lotes[0];
-    await pk.pg.query('update public.compras set keko = $1 where id = $2', ['xJp', pubA.origen_id]);
+    await pk.pg.query('update public.compras set keko = $1 where id = $2', ['zBodega', pubA.origen_id]);
     const retA = await negPk.retirarLote(pubA.lote_id);
     assert.equal(retA.fusionada, false, 'no se fusiona con un lote que ya esta en otro keko');
     assert.equal((await lotePk(pubA.lote_id)).keko, 'KekoB');
@@ -2031,7 +2087,7 @@ async function main() {
     const listaPk = (await negPk.listarKekos()).kekos;
     assert.ok(listaPk.every((k) => k.desde), 'cada keko trae desde cuando existe');
     const kekosJs = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'kekos.js')).href);
-    assert.deepEqual(kekosJs.ordenarKekos(listaPk).map((k) => k.nombre), ['xJp', 'KekoB', 'SniperNorte'], 'manuales por antiguedad y luego los de Sniper');
+    assert.deepEqual(kekosJs.ordenarKekos(listaPk).map((k) => k.nombre), ['zBodega', 'KekoB', 'SniperNorte'], 'manuales por antiguedad y luego los de Sniper');
     await pk.cerrar();
 
     // Sin la migracion 18: si el furni solo esta en ese keko, se hace igual; si hay lotes de otro, 428.
@@ -2041,30 +2097,30 @@ async function main() {
     const conex17 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: pk17 });
     await conex17.iniciar();
     const neg17 = crearServicioNegocio({ conexion: conex17, furnidata });
-    const s17 = await neg17.crearCompra({ nombre: 'Trono HC', cantidad: 4, precio_compra: 100, keko: 'xJp' });
-    assert.equal((await neg17.publicarFurni(s17.furni_id, { cantidad: 2, precio_lista: 150, keko: 'xJp' })).cantidad, 2, 'sin la migracion, un furni que solo esta en ese keko se publica igual');
+    const s17 = await neg17.crearCompra({ nombre: 'Trono HC', cantidad: 4, precio_compra: 100, keko: 'zBodega' });
+    assert.equal((await neg17.publicarFurni(s17.furni_id, { cantidad: 2, precio_lista: 150, keko: 'zBodega' })).cantidad, 2, 'sin la migracion, un furni que solo esta en ese keko se publica igual');
     const perdio = (await pk17.from('compras').select('id,keko,origen_id').eq('estado', 'publicado')).data[0];
     assert.equal(perdio.keko, null, 'antes de la migracion, la parte publicada perdia el keko');
     await neg17.crearCompra({ furni_id: s17.furni_id, cantidad: 1, precio_compra: 90, keko: 'KekoB' });
-    await rechaza(neg17.publicarFurni(s17.furni_id, { cantidad: 1, precio_lista: 150, keko: 'xJp' }), /20261014000000_inventario_por_keko/);
+    await rechaza(neg17.publicarFurni(s17.furni_id, { cantidad: 1, precio_lista: 150, keko: 'zBodega' }), /20261014000000_inventario_por_keko/);
     // Una fila en mano sin keko que salio de un lote: la migracion no la toca (se asigna en la Auditoria).
     await pk17.pg.query("insert into public.compras (propietario, furni_id, estado, cantidad, moneda_compra, precio_compra, origen_id, fuente) select propietario, furni_id, 'comprado', 1, moneda_compra, precio_compra, id, fuente from public.compras where id = $1", [s17.id]);
     await pk17.pg.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261014000000_inventario_por_keko.sql'), 'utf8'));
     const tras = (await pk17.from('compras').select('id,estado,keko').order('id')).data;
-    assert.equal(tras.find((l) => l.id === perdio.id).keko, 'xJp', 'la migracion devuelve el keko a lo publicado que lo perdio');
+    assert.equal(tras.find((l) => l.id === perdio.id).keko, 'zBodega', 'la migracion devuelve el keko a lo publicado que lo perdio');
     assert.equal(tras.filter((l) => l.estado === 'comprado' && l.keko === null).length, 1, 'lo en mano sin keko se sigue asignando en la Auditoria');
     await pk17.cerrar();
 
     // Los bloques: un keko de los lotes que la lista no conoce va con los manuales; «sin keko» al final.
     const agr = kekosJs.agruparPorKeko(
-      [{ id: 1, keko: 'kekob' }, { id: 2, keko: null }, { id: 3, keko: 'Bodega' }, { id: 4, keko: 'SniperNorte' }, { id: 5, keko: 'XJP' }],
+      [{ id: 1, keko: 'kekob' }, { id: 2, keko: null }, { id: 3, keko: 'Bodega' }, { id: 4, keko: 'SniperNorte' }, { id: 5, keko: 'ZBODEGA' }],
       [{ nombre: 'SniperNorte', origen: 'sniper', desde: '2026-08-30T10:00:00Z' }, { nombre: 'KekoB', origen: 'manual', id: 2, desde: '2026-09-12T10:00:00Z' },
-       { nombre: 'xJp', origen: 'manual', id: 1, desde: '2026-09-02T10:00:00Z' }, { nombre: 'Vacio', origen: 'manual', id: 3, desde: '2026-09-20T10:00:00Z' }],
+       { nombre: 'zBodega', origen: 'manual', id: 1, desde: '2026-09-02T10:00:00Z' }, { nombre: 'Vacio', origen: 'manual', id: 3, desde: '2026-09-20T10:00:00Z' }],
       (x) => x.keko);
     assert.deepEqual(agr.bloques.map((b) => [b.keko.nombre, b.keko.origen, b.items.map((x) => x.id)]),
-      [['xJp', 'manual', [5]], ['KekoB', 'manual', [1]], ['Bodega', 'manual', [3]], ['SniperNorte', 'sniper', [4]], [null, 'sin', [2]]]);
+      [['zBodega', 'manual', [5]], ['KekoB', 'manual', [1]], ['Bodega', 'manual', [3]], ['SniperNorte', 'sniper', [4]], [null, 'sin', [2]]]);
     assert.deepEqual(agr.vacios, ['Vacio']);
-    assert.deepEqual([kekosJs.ambitoDe(agr.bloques[0].keko), kekosJs.ambitoDe(agr.bloques[4].keko)], [{ keko: 'xJp' }, { sin_keko: true }]);
+    assert.deepEqual([kekosJs.ambitoDe(agr.bloques[0].keko), kekosJs.ambitoDe(agr.bloques[4].keko)], [{ keko: 'zBodega' }, { sin_keko: true }]);
     ok('inventario por keko: publicar, vender y retirar desde un bloque solo tocan ese keko (o lo sin keko); las partes de un lote conservan su keko; la migracion devuelve el keko a lo publicado y vendido; bloques en el orden del dueno');
 
     // ── Inventario agrupado (v1.8.0): «1º en salir» es el lote que la base toma de verdad ──
@@ -2074,21 +2130,21 @@ async function main() {
     const conexGr = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: gr });
     await conexGr.iniciar();
     const negGr = crearServicioNegocio({ conexion: conexGr, furnidata });
-    await negGr.crearKeko('xJp');
-    const grA = await negGr.crearCompra({ nombre: 'Cara con Cicatrices', cantidad: 2, precio_compra: 24, keko: 'xJp', fecha_compra: '2026-09-20' });
+    await negGr.crearKeko('zBodega');
+    const grA = await negGr.crearCompra({ nombre: 'Cara con Cicatrices', cantidad: 2, precio_compra: 24, keko: 'zBodega', fecha_compra: '2026-09-20' });
     const grF = grA.furni_id;
-    const grB = await negGr.crearCompra({ furni_id: grF, cantidad: 1, precio_compra: 22, keko: 'xJp', fecha_compra: '2026-09-05' });
-    const grC = await negGr.crearCompra({ furni_id: grF, cantidad: 3, precio_compra: 21, keko: 'xJp', fecha_compra: '2026-09-05' });
-    const grD = await negGr.crearCompra({ furni_id: grF, cantidad: 1, precio_compra: 30, keko: 'xJp', fecha_compra: '2026-09-25' });
+    const grB = await negGr.crearCompra({ furni_id: grF, cantidad: 1, precio_compra: 22, keko: 'zBodega', fecha_compra: '2026-09-05' });
+    const grC = await negGr.crearCompra({ furni_id: grF, cantidad: 3, precio_compra: 21, keko: 'zBodega', fecha_compra: '2026-09-05' });
+    const grD = await negGr.crearCompra({ furni_id: grF, cantidad: 1, precio_compra: 30, keko: 'zBodega', fecha_compra: '2026-09-25' });
     assert.equal((await gr.from('compras').update({ fecha_compra: null }).eq('id', grD.id)).error, null);
-    const grP = await negGr.crearCompra({ furni_id: grF, cantidad: 2, precio_compra: 26, keko: 'xJp', fecha_compra: '2026-08-01' });
+    const grP = await negGr.crearCompra({ furni_id: grF, cantidad: 2, precio_compra: 26, keko: 'zBodega', fecha_compra: '2026-08-01' });
     assert.equal((await gr.from('compras').update({ pendiente: true }).eq('id', grP.id)).error, null);
     await negGr.crearCompra({ furni_id: grF, cantidad: 4, precio_compra: 20, fecha_compra: '2026-07-01' });   // sin keko: es otro bloque
-    const bloqueGr = async (estado) => (await negGr.listarCompras()).filter((l) => l.furni_id === grF && l.estado === estado && l.keko === 'xJp');
+    const bloqueGr = async (estado) => (await negGr.listarCompras()).filter((l) => l.furni_id === grF && l.estado === estado && l.keko === 'zBodega');
     const tomadosGr = [];
     for (let i = 0; i < 7; i++) {
       const grupo = gruposJs.agruparPorFurni(await bloqueGr('comprado'), 'comprado')[0];
-      const r = await negGr.publicarFurni(grF, { cantidad: 1, precio_lista: 150, keko: 'xJp' });
+      const r = await negGr.publicarFurni(grF, { cantidad: 1, precio_lista: 150, keko: 'zBodega' });
       const tomado = r.lotes[0].dividido ? r.lotes[0].origen_id : r.lotes[0].lote_id;
       assert.equal(tomado, grupo.primero, `publicacion ${i + 1}: la base toma el lote marcado «1º en salir»`);
       tomadosGr.push(tomado);
@@ -2101,7 +2157,7 @@ async function main() {
     assert.equal((await gr.from('compras').update({ publicado_en: null }).eq('id', pubGr[4].id)).error, null);
     for (let i = 0; i < 3; i++) {
       const grupo = gruposJs.agruparPorFurni(await bloqueGr('publicado'), 'publicado')[0];
-      const r = await negGr.venderFurni(grF, { cantidad: 1, keko: 'xJp' });
+      const r = await negGr.venderFurni(grF, { cantidad: 1, keko: 'zBodega' });
       assert.equal(r.ventas[0].lote_id, grupo.lotes[0].id, `venta ${i + 1}: la base vende el primero del grupo publicado`);
       if (i === 0) assert.equal(r.ventas[0].lote_id, pubGr[4].id, 'lo publicado sin fecha sale primero');
     }
@@ -2111,12 +2167,12 @@ async function main() {
     const gVenGr = gruposJs.agruparPorFurni(await bloqueGr('vendido'), 'vendido')[0];
     assert.deepEqual([gVenGr.unidades, gVenGr.lotes.length], [3, 3], 'las 3 ventas quedan en un solo grupo de Vendido');
     // «Publicar» de UN lote dentro de su furni (fase 4): publicar_lote toca solo ese lote.
-    const plA = await negGr.crearCompra({ nombre: 'Pato HC', cantidad: 4, precio_compra: 90, keko: 'xJp', fecha_compra: '2026-09-01' });
-    const plB = await negGr.crearCompra({ furni_id: plA.furni_id, cantidad: 5, precio_compra: 95, keko: 'xJp', fecha_compra: '2026-09-10' });
-    const plC = await negGr.crearCompra({ furni_id: plA.furni_id, cantidad: 2, precio_compra: 99, keko: 'xJp', fecha_compra: '2026-09-20' });
+    const plA = await negGr.crearCompra({ nombre: 'Pato HC', cantidad: 4, precio_compra: 90, keko: 'zBodega', fecha_compra: '2026-09-01' });
+    const plB = await negGr.crearCompra({ furni_id: plA.furni_id, cantidad: 5, precio_compra: 95, keko: 'zBodega', fecha_compra: '2026-09-10' });
+    const plC = await negGr.crearCompra({ furni_id: plA.furni_id, cantidad: 2, precio_compra: 99, keko: 'zBodega', fecha_compra: '2026-09-20' });
     const parte = await negGr.publicarLote(plB.id, { cantidad: 2, precio_lista: 140 });
     assert.deepEqual([parte.dividida, parte.publicado.cantidad, parte.publicado.estado, parte.publicado.keko, parte.publicado.origen_id, parte.original.cantidad, parte.original.estado],
-      [true, 2, 'publicado', 'xJp', plB.id, 3, 'comprado'], 'una parte del lote: se divide, la parte publicada conserva su keko y el resto sigue en Comprado');
+      [true, 2, 'publicado', 'zBodega', plB.id, 3, 'comprado'], 'una parte del lote: se divide, la parte publicada conserva su keko y el resto sigue en Comprado');
     const entero = await negGr.publicarLote(plC.id, { precio_lista: 150 });
     assert.deepEqual([entero.dividida, entero.publicado.id, entero.publicado.cantidad, entero.publicado.estado], [false, plC.id, 2, 'publicado'], 'el lote entero: pasa a Publicado sin dividirse');
     const intacto = (await negGr.listarCompras()).find((l) => l.id === plA.id);
@@ -2133,7 +2189,7 @@ async function main() {
     const negVs = crearServicioNegocio({ conexion: conexVs, furnidata });
     const anonVs = vs.comoAnon();
     const tkVs = await negVs.crearToken('VPS Ventas');
-    assert.equal((await anonVs.rpc('auditar_inventario', { token_sniper: tkVs.token, keko: 'Ux_Data', hotel: 'es', inventario: [] })).error, null);
+    assert.equal((await anonVs.rpc('auditar_inventario', { token_sniper: tkVs.token, keko: 'Sol_Demo', hotel: 'es', inventario: [] })).error, null);
     const evVs = async (eventos, token = tkVs.token) => (await anonVs.rpc('registrar_eventos_sniper', { token_sniper: token, eventos })).data;
     const sqlVs = async (q, p = []) => (await vs.pg.query(q, p)).rows;
     const loteVs = async (id) => (await vs.from('compras').select('id,estado,cantidad,keko,numero_ltd,precio_venta,comision_venta,vendido_por,vendido_en,fecha_venta,publicado_en,origen_id').eq('id', id)).data[0];
@@ -2142,7 +2198,7 @@ async function main() {
     const T0 = Date.now() - 5 * H;
     const compraVs = (id, sprite, cantidad, precio, extra = {}) => ({ tipo_evento: 'compra', id_externo: id, sprite_id: sprite, cantidad, precio, hotel: 'es', ...extra });
     const publicarVs = (id, sprite, cantidad, lista, fecha, extra = {}) => ({ tipo_evento: 'publicar', id_externo: id, sprite_id: sprite, cantidad, precio_lista: lista, hotel: 'es', fecha, ...extra });
-    const ventaVs = (id, sprite, precio, fecha, extra = {}) => ({ tipo_evento: 'venta', id_externo: id, oferta_id: null, hotel: 'es', keko: 'Ux_Data', sprite_id: sprite, tipo: 'suelo', precio, numero_ltd: null, fecha, ...extra });
+    const ventaVs = (id, sprite, precio, fecha, extra = {}) => ({ tipo_evento: 'venta', id_externo: id, oferta_id: null, hotel: 'es', keko: 'Sol_Demo', sprite_id: sprite, tipo: 'suelo', precio, numero_ltd: null, fecha, ...extra });
 
     // Una venta: 7 a 128 (costo 115) -> 6 publicadas + 1 vendida con 125 netos y 3 de comision.
     const S1 = 990001;
@@ -2153,10 +2209,10 @@ async function main() {
     rVs = await evVs([ventaVs('ven_1001', S1, 128, T0 + H)]);
     let eVs = rVs.eventos[0];
     assert.deepEqual([rVs.procesados, rVs.por_asignar, eVs.por_asignar, eVs.lote_id, eVs.dividida, eVs.precio, eVs.comision, eVs.neto, eVs.mismo_precio, eVs.ganancia_cr, eVs.keko],
-      [1, 0, false, pub1, true, 128, 3, 125, true, 10, 'Ux_Data']);
+      [1, 0, false, pub1, true, 128, 3, 125, true, 10, 'Sol_Demo']);
     const vend1 = await loteVs(eVs.lote_vendido_id);
     assert.deepEqual([vend1.estado, vend1.cantidad, vend1.precio_venta, vend1.comision_venta, vend1.vendido_por, vend1.keko, vend1.origen_id],
-      ['vendido', 1, 125, 3, 'sniper', 'Ux_Data', pub1]);
+      ['vendido', 1, 125, 3, 'sniper', 'Sol_Demo', pub1]);
     assert.equal(vend1.fecha_venta, new Date(T0 + H).toISOString().slice(0, 10), 'el dia de la venta (UTC)');
     assert.equal(new Date(vend1.vendido_en).getTime(), T0 + H, 'y la hora exacta de la venta');
     assert.equal((await loteVs(pub1)).cantidad, 6);
@@ -2165,7 +2221,7 @@ async function main() {
     assert.deepEqual([rVs.duplicados, rVs.procesados, (await loteVs(pub1)).cantidad], [1, 0, 6], 'la misma venta (mismo id) no se cuenta dos veces');
     // Otro keko nunca, aunque sea mas antiguo y del mismo precio; el keko sin distinguir mayusculas; otro precio -> el real.
     const loteBodega = (await sqlVs("insert into public.compras (propietario, furni_id, estado, cantidad, moneda_compra, precio_compra, precio_lista, moneda_lista, publicado_en, publicado_por, keko, sprite_id) select propietario, furni_id, 'publicado', 2, 'creditos', 90, 128, 'creditos', $2::timestamptz, 'sniper', 'Bodega', sprite_id from public.compras where id = $1 returning id", [pub1, new Date(T0 - 24 * H).toISOString()]))[0].id;
-    rVs = await evVs([ventaVs('ven_1002', S1, 140, T0 + 2 * H, { keko: 'ux_data' })]);
+    rVs = await evVs([ventaVs('ven_1002', S1, 140, T0 + 2 * H, { keko: 'sol_demo' })]);
     eVs = rVs.eventos[0];
     const com140 = comision.calcularComision(140);
     assert.deepEqual([eVs.lote_id, eVs.mismo_precio, eVs.neto, eVs.comision], [pub1, false, 140 - com140, com140], 'un precio distinto al de lista vende al precio real');
@@ -2185,7 +2241,7 @@ async function main() {
     const pub3 = rVs.eventos[1].lotes[0].lote_id;
     await sqlVs('update public.compras set keko = null, publicado_en = null where id = $1', [pub3]);
     eVs = (await evVs([ventaVs('ven_3001', S3, 30, T0)])).eventos[0];
-    assert.deepEqual([eVs.lote_id, eVs.keko, (await loteVs(eVs.lote_vendido_id)).keko, (await loteVs(pub3)).keko], [pub3, 'Ux_Data', 'Ux_Data', null]);
+    assert.deepEqual([eVs.lote_id, eVs.keko, (await loteVs(eVs.lote_vendido_id)).keko, (await loteVs(pub3)).keko], [pub3, 'Sol_Demo', 'Sol_Demo', null]);
     // LTD: el mismo numero primero; si no esta, uno sin numero (queda anotado); uno con OTRO numero nunca.
     const S4 = 990004;
     await evVs([compraVs('vs_c4a', S4, 1, 200, { numero_ltd: 1475 }), compraVs('vs_c4b', S4, 1, 190), publicarVs('vs_p4', S4, 2, 210, T0)]);
@@ -2250,7 +2306,7 @@ async function main() {
     eVs = (await evVs([ventaVs('ven_1003', S1, 128, T0 - H)])).eventos[0];
     assert.equal(eVs.causa, 'despues');
     const pend1 = await porAsignar('ven_1003');
-    assert.match((await vs.rpc('aplicar_venta_por_asignar', { p_id: pend1.id, p_lote_id: loteBodega })).error.message, /está en Bodega y la venta fue en Ux_Data/);
+    assert.match((await vs.rpc('aplicar_venta_por_asignar', { p_id: pend1.id, p_lote_id: loteBodega })).error.message, /está en Bodega y la venta fue en Sol_Demo/);
     rB = await vs.rpc('descartar_venta_por_asignar', { p_id: pend1.id });
     assert.deepEqual([rB.error, rB.data.estado, (await porAsignar('ven_1003')).estado], [null, 'descartada', 'descartada']);
     assert.match((await vs.rpc('aplicar_venta_por_asignar', { p_id: pend1.id })).error.message, /ya se resolvió/);
@@ -2280,11 +2336,11 @@ async function main() {
       [loteS5, 15, 'aplicada', T0 + H], 'el espacio dudoso se resuelve eligiendo el lote; la venta guarda su hora');
     assert.deepEqual(await negVs.descartarVentaPorAsignar(pend9.id), { id: pend9.id, estado: 'descartada' });
     bandejaVs = await negVs.ventasPorAsignar();
-    assert.deepEqual(bandejaVs.ventas.map((v) => [v.id, v.keko, v.numero_ltd, v.precio]), [[pendL.id, 'Ux_Data', 1601, 210]]);
+    assert.deepEqual(bandejaVs.ventas.map((v) => [v.id, v.keko, v.numero_ltd, v.precio]), [[pendL.id, 'Sol_Demo', 1601, 210]]);
     const idsVs = (await sqlVs("select id from public.eventos_sniper where id_externo in ('ven_1001', 'ven_9001') order by id")).map((x) => x.id);
     const detVs = (await negVs.detalleVentas(idsVs.concat([999999]))).sort((a, b) => a.id - b.id);
     assert.deepEqual(detVs.map((d) => [d.keko, d.nombre, d.sprite_id, d.precio, d.ganancia_cr, d.por_asignar]),
-      [['Ux_Data', 'Sprite 990001 (suelo)', S1, 128, 10, false], ['Ux_Data', null, 990099, 50, null, true]], 'el detalle de lo que llego, para el aviso del sistema');
+      [['Sol_Demo', 'Sprite 990001 (suelo)', S1, 128, 10, false], ['Sol_Demo', null, 990099, 50, null, true]], 'el detalle de lo que llego, para el aviso del sistema');
     ok('ventas por asignar: lo que no casa (furni sin registrar, espacio dudoso, LTD con otro numero, publicado despues) se guarda y se aplica solo al llegar su publicacion (nunca una posterior); la bandeja lo aplica a un lote elegido o lo descarta; lo mal formado va a errores sin registrarse; nadie mas la ve');
 
     // publicar: fecha ISO; en el futuro, ilegible o sin ella -> la hora de llegada.
@@ -2302,7 +2358,7 @@ async function main() {
     rVs = await evVs([{ tipo_evento: 'recuperar', id_externo: 'vs_r2', sprite_id: S1, cantidad: 10, hotel: 'es' }]);
     assert.deepEqual([rVs.eventos[0].cantidad, rVs.eventos[0].faltante], [4, 6]);
     rVs = await evVs([{ tipo_evento: 'recuperar', id_externo: 'vs_r3', sprite_id: S1, cantidad: 1, hotel: 'es' }]);
-    assert.match(rVs.errores[0].error, /en el keko Ux_Data ni sin keko/);
+    assert.match(rVs.errores[0].error, /en el keko Sol_Demo ni sin keko/);
     assert.equal((await loteVs(loteBodega)).cantidad, 2, 'lo de otro keko nunca');
     // El Resumen cuenta las ventas del Sniper como ganancia real; revertir una la deshace y limpia vendido_por.
     assert.equal((await negVs.listarFurnis()).find((f) => f.sprite_id === S1).ganancia_realizada_cr, (125 - 115) + (140 - com140 - 115));
@@ -2317,7 +2373,7 @@ async function main() {
     await negVs.revocarToken(tkKekoViejo.id);
     await negVs.borrarToken(tkKekoViejo.id, { limpieza: true });
     assert.equal((await vs.from('ventas_por_asignar').select('id').eq('keko', 'KekoViejo')).data.length, 0);
-    assert.ok((await vs.from('ventas_por_asignar').select('id').eq('keko', 'Ux_Data')).data.length > 0, 'las de otros kekos se quedan');
+    assert.ok((await vs.from('ventas_por_asignar').select('id').eq('keko', 'Sol_Demo')).data.length > 0, 'las de otros kekos se quedan');
     await vs.cerrar();
     // Sobre una base con la 18: la venta se rechaza (sin registrarse); con la migracion (dos veces) ya entra.
     const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
@@ -2432,7 +2488,7 @@ async function main() {
     await conexHb.iniciar();
     const negHb = crearServicioNegocio({ conexion: conexHb, furnidata });
     const tkHb = await negHb.crearToken('VPS Historial');
-    assert.equal((await hb.comoAnon().rpc('auditar_inventario', { token_sniper: tkHb.token, keko: 'Ux_Data', hotel: 'es', inventario: [] })).error, null);
+    assert.equal((await hb.comoAnon().rpc('auditar_inventario', { token_sniper: tkHb.token, keko: 'Sol_Demo', hotel: 'es', inventario: [] })).error, null);
     const evHb = async (eventos) => (await hb.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: tkHb.token, eventos })).data;
     // El Sniper: compra 3 a 115, publica a 128 y vende 2 (a 128 y a 140); una venta de un furni sin registrar queda por asignar.
     assert.equal((await evHb([compraVs('hb_c1', S1, 3, 115), publicarVs('hb_p1', S1, 3, 128, T0)])).procesados, 2);
@@ -2471,7 +2527,7 @@ async function main() {
     assert.deepEqual([mHb.ventas, mHb.porAsignar, mHb.sniper.ventas, mHb.manual.ventas], [6, 1, 2, 4]);
     const loteHb = (id) => filasHb.find((x) => x.tipo === 'lote' && x.id === id);
     const s128 = filasHb.find((x) => x.origen === 'sniper' && x.precio === 128);
-    assert.deepEqual([s128.conHora, s128.momento, s128.comision, s128.entro, s128.ganancia, s128.keko], [true, T0 + H, 3, 125, 10, 'Ux_Data'], 'la del Sniper: su hora, 128 pagados, 125 netos');
+    assert.deepEqual([s128.conHora, s128.momento, s128.comision, s128.entro, s128.ganancia, s128.keko], [true, T0 + H, 3, 125, 10, 'Sol_Demo'], 'la del Sniper: su hora, 128 pagados, 125 netos');
     const mf = loteHb(vfHb.ventas[0].venta_id);
     const com61 = comH.calcularComision(61);
     assert.deepEqual([mf.registro, mf.conHora, mf.dia, mf.cantidad, mf.precio, mf.comision, mf.entro, mf.ganancia], ['manual', true, hoyStr(), 2, 61, 2 * com61, 2 * (61 - com61), 2 * (61 - com61 - 22.5)],
@@ -2482,7 +2538,7 @@ async function main() {
     assert.deepEqual([mo.registro, mo.conHora, mo.dia], ['manual', false, '2026-09-20'], 'de otro dia: sin hora');
     assert.deepEqual([loteHb(exHb).registro, loteHb(exHb).dia], ['excel', null]);
     const pHb = filasHb.find((x) => x.tipo === 'por_asignar');
-    assert.deepEqual([pHb.origen, pHb.precio, pHb.ganancia, pHb.keko], ['por_asignar', 50, null, 'Ux_Data']);
+    assert.deepEqual([pHb.origen, pHb.precio, pHb.ganancia, pHb.keko], ['por_asignar', 50, null, 'Sol_Demo']);
     assert.ok(!hist.filtrar(filasHb, hist.FILTROS_INICIALES, Date.now()).some((x) => x.id === exHb && x.tipo === 'lote'), 'lo del Excel (sin dia) no entra en «30 dias»');
     // Con otra tasa del Lingo, el tradeo vale otra cosa en creditos y todo sigue cuadrando; deshacer una venta la saca.
     await negHb.fijarTasa(60);
@@ -2502,9 +2558,9 @@ async function main() {
     await conexTb.iniciar();
     const negTb = crearServicioNegocio({ conexion: conexTb, furnidata });
     const tkTb = await negTb.crearToken('VPS Tablero');
-    assert.equal((await tb.comoAnon().rpc('auditar_inventario', { token_sniper: tkTb.token, keko: 'Ux_Data', hotel: 'es', inventario: [] })).error, null);
+    assert.equal((await tb.comoAnon().rpc('auditar_inventario', { token_sniper: tkTb.token, keko: 'Sol_Demo', hotel: 'es', inventario: [] })).error, null);
     const evTb = (eventos) => enSuMomento(tb.pg, eventos, async () => (await tb.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: tkTb.token, eventos })).data);
-    // El Sniper en Ux_Data: compra 4 a 115; publica 2 a 128 hace 8 dias (caducadas) y 1 hace una hora;
+    // El Sniper en Sol_Demo: compra 4 a 115; publica 2 a 128 hace 8 dias (caducadas) y 1 hace una hora;
     // vende 1 (la mas antigua). Queda 1 por revisar, 1 caducada y 1 vigente.
     assert.equal((await evTb([compraVs('tb_c1', S1, 4, 115), publicarVs('tb_p1', S1, 2, 128, Date.now() - 8 * 24 * H), publicarVs('tb_p2', S1, 1, 128, Date.now() - H)])).procesados, 3);
     assert.equal((await evTb([ventaVs('tb_v1', S1, 128, Date.now() - 30 * 60000)])).procesados, 1);
@@ -2547,9 +2603,9 @@ async function main() {
       return { d, t };
     };
     let { d: dTb, t: tTab } = await cuadraTb('al registrar');
-    assert.deepEqual(tTab.porKeko.map((k) => [k.nombre, k.origen]), [['Bodega', 'manual'], ['Ux_Data', 'sniper'], [null, 'sin']]);
-    assert.ok(tTab.porKeko[1].inventario_en, 'Ux_Data trae la hora de su ultimo inventario');
-    assert.deepEqual(tTab.atencion.map((a) => [a.tipo, a.n]), [['perdida', 1], ['por_revisar', 1], ['auditoria', 1], ['caducadas', 1]], 'la bandeja: la perdida, lo por revisar, la diferencia de la Auditoria (la foto vacia de Ux_Data no trae lo por revisar) y la caducada del Sniper');
+    assert.deepEqual(tTab.porKeko.map((k) => [k.nombre, k.origen]), [['Bodega', 'manual'], ['Sol_Demo', 'sniper'], [null, 'sin']]);
+    assert.ok(tTab.porKeko[1].inventario_en, 'Sol_Demo trae la hora de su ultimo inventario');
+    assert.deepEqual(tTab.atencion.map((a) => [a.tipo, a.n]), [['perdida', 1], ['por_revisar', 1], ['auditoria', 1], ['caducadas', 1]], 'la bandeja: la perdida, lo por revisar, la diferencia de la Auditoria (la foto vacia de Sol_Demo no trae lo por revisar) y la caducada del Sniper');
     assert.deepEqual(tTab.destacados.dormido.lotes.map((x) => x.lote.nombre), ['Trono HC'], 'el Trono comprado el 1 de septiembre esta dormido');
     const bodegaTb = tab.tablero({ compras: dTb.compras, filas: dTb.filas, kekos: dTb.kekos, auditoria: dTb.aud, porAsignar: dTb.pend }, { keko: 'bodega', periodo: '30' }, Date.now());
     assert.deepEqual([bodegaTb.atencion.map((a) => a.tipo), bodegaTb.realizado.ventas, bodegaTb.ciclo[2].unidades], [['perdida'], 2, 2], 'Bodega: su perdida, sus 2 ventas de hoy y lo suyo publicado');
@@ -2573,7 +2629,7 @@ async function main() {
     const negRm = crearServicioNegocio({ conexion: conexRm, furnidata });
     const anonRm = rm.comoAnon();
     const tkRm = await negRm.crearToken('VPS Regresos');
-    const fotoRm = async (inventario, keko = 'Ux_Data', token = tkRm.token) => {
+    const fotoRm = async (inventario, keko = 'Sol_Demo', token = tkRm.token) => {
       const r = await anonRm.rpc('auditar_inventario', { token_sniper: token, keko, hotel: 'es', inventario });
       assert.equal(r.error, null);
       return r.data;
@@ -2582,8 +2638,8 @@ async function main() {
     const lotesRm = async (sprite) => (await rm.pg.query('select c.id, c.estado, c.cantidad, c.keko, c.numero_ltd, c.publicado_por from public.compras c '
       + 'join public.furnis f on f.id = c.furni_id where f.sprite_id = $1 order by c.id', [sprite])).rows;
     const loteDe = async (sprite, id) => (await lotesRm(sprite)).find((l) => l.id === id);
-    const filaRm = async (sprite) => (await negRm.auditoria('Ux_Data')).filas.find((x) => x.sprite_id === sprite);
-    const devolverRm = (furni, cantidad = null) => rm.rpc('devolver_del_mercadillo', { p_keko: 'Ux_Data', p_furni_id: furni, p_cantidad: cantidad });
+    const filaRm = async (sprite) => (await negRm.auditoria('Sol_Demo')).filas.find((x) => x.sprite_id === sprite);
+    const devolverRm = (furni, cantidad = null) => rm.rpc('devolver_del_mercadillo', { p_keko: 'Sol_Demo', p_furni_id: furni, p_cantidad: cantidad });
     const DIA = 24 * H;
     const hace = (dias) => Date.now() - dias * DIA;
     const envejecer = (id, dias) => rm.pg.query('update public.compras set publicado_en = $2 where id = $1', [id, new Date(hace(dias)).toISOString()]);
@@ -2601,7 +2657,7 @@ async function main() {
     assert.equal(fRm.regresos.length, 1);
     const regA = fRm.regresos[0];
     assert.deepEqual([regA.furni_id, regA.keko, regA.cantidad, regA.causa, regA.automatico, regA.lotes[0].desde_lote, regA.lotes[0].hacia_lote, regA.lotes[0].publicado_por],
-      [furniA, 'Ux_Data', 1, 'caducada', true, pubRA, origenA, 'sniper']);
+      [furniA, 'Sol_Demo', 1, 'caducada', true, pubRA, origenA, 'sniper']);
     assert.deepEqual((await lotesRm(RA)).map((l) => [l.id, l.estado, l.cantidad]), [[origenA, 'comprado', 2], [pubRA, 'publicado', 1]],
       'solo hasta el sobrante: una vuelve a su lote de origen y la otra sigue publicada');
     assert.equal(fRm.resumen.sobrantes, 0, 'no llega a la Auditoria');
@@ -2611,7 +2667,7 @@ async function main() {
     assert.match(bitRm[0].id_externo, /^reg_\d+_\d+$/);
     fRm = await fotoRm([{ sprite_id: RA, cantidad: 2 }]);
     assert.deepEqual([fRm.regresos, (await lotesRm(RA)).map((l) => l.cantidad)], [[], [2, 1]], 'la misma foto otra vez no devuelve nada mas');
-    const audRA = await negRm.auditoria('Ux_Data');
+    const audRA = await negRm.auditoria('Sol_Demo');
     assert.deepEqual(audRA.volvieron.map((v) => [v.furni_id, v.cantidad, v.lotes, v.causa]), [[furniA, 1, [origenA], 'caducada']], 'la Auditoria dice lo que volvio solo (y a que lote)');
     // Si su lote de origen sigue «por revisar», no se mete en el: vuelve como lote aparte, ya revisado.
     const RA2 = 991010;
@@ -2636,7 +2692,7 @@ async function main() {
     assert.match(dRm.error.message, /solo tiene 1 unidad/);
     dRm = await devolverRm(furniB);
     assert.deepEqual([dRm.error, dRm.data.cantidad, dRm.data.lotes[0].desde_lote], [null, 1, pubRB]);
-    assert.deepEqual((await lotesRm(RB)).map((l) => [l.estado, l.cantidad, l.keko]), [['publicado', 1, 'Ux_Data'], ['comprado', 1, 'Ux_Data']]);
+    assert.deepEqual((await lotesRm(RB)).map((l) => [l.estado, l.cantidad, l.keko]), [['publicado', 1, 'Sol_Demo'], ['comprado', 1, 'Sol_Demo']]);
     assert.equal(await filaRm(RB), undefined, 'ya cuadra');
     dRm = await devolverRm(furniB);
     assert.match(dRm.error.message, /no tiene unidades de más/, 'sin sobrante en la foto no hay prueba: no se toca');
@@ -2682,8 +2738,8 @@ async function main() {
     rRm = await evRm([publicarVs('rm_pf1', RF, 3, 20, hace(10)), publicarVs('rm_pf2', RF, 2, 20, hace(9))]);
     const pfR1 = rRm.eventos[0].lotes[0].lote_id;
     const pfR2 = rRm.eventos[1].lotes[0].lote_id;
-    await negRm.crearCompra({ furni_id: furniF, cantidad: 1, precio_compra: 10, keko: 'Ux_Data', fecha_compra: '2026-09-01' });
-    await negRm.publicarFurni(furniF, { cantidad: 1, precio_lista: 20, keko: 'Ux_Data' });
+    await negRm.crearCompra({ furni_id: furniF, cantidad: 1, precio_compra: 10, keko: 'Sol_Demo', fecha_compra: '2026-09-01' });
+    await negRm.publicarFurni(furniF, { cantidad: 1, precio_lista: 20, keko: 'Sol_Demo' });
     const pfRm = (await lotesRm(RF)).find((l) => l.publicado_por === 'manual').id;
     await envejecer(pfRm, 12);
     fRm = await fotoRm([{ sprite_id: RF, cantidad: 4 }]);
@@ -2698,7 +2754,7 @@ async function main() {
     const pubRG = rRm.eventos[1].lotes[0].lote_id;
     await fotoRm([{ sprite_id: RG, cantidad: 1 }]);
     const filaRG = await filaRm(RG);
-    await negRm.excluirDeAuditoria({ keko: 'Ux_Data', sprite_id: RG, tipo: 'suelo', unidades: 1, habbo: filaRG.habbo, app: filaRG.app });
+    await negRm.excluirDeAuditoria({ keko: 'Sol_Demo', sprite_id: RG, tipo: 'suelo', unidades: 1, habbo: filaRG.habbo, app: filaRG.app });
     assert.equal(await filaRm(RG), undefined, 'quitado de la auditoria');
     await envejecer(pubRG, 8);
     fRm = await fotoRm([{ sprite_id: RG, cantidad: 1 }]);
@@ -2718,7 +2774,7 @@ async function main() {
     const filaH = await filaRm(RH);
     assert.deepEqual([filaH.diferencia, filaH.publicadas.unidades, filaH.publicadas.caducadas, filaH.publicadas.lotes[0].keko], [1, 1, 1, null]);
     assert.equal((await devolverRm(furniH)).error, null);
-    assert.deepEqual([(await loteDe(RH, pubRH)).estado, (await loteDe(RH, pubRH)).keko], ['comprado', 'Ux_Data'], 'pasa al keko de la foto');
+    assert.deepEqual([(await loteDe(RH, pubRH)).estado, (await loteDe(RH, pubRH)).keko], ['comprado', 'Sol_Demo'], 'pasa al keko de la foto');
 
     // I) «Retirar» del furni: lo tuyo primero (como siempre) y despues lo del Sniper ya caducado;
     //    lo del Sniper con la oferta vigente, nunca.
@@ -2728,13 +2784,13 @@ async function main() {
     const piCad = rRm.eventos[1].lotes[0].lote_id;
     const piVig = rRm.eventos[2].lotes[0].lote_id;
     await negRm.activarPendientes({ furni_id: furniI });
-    await negRm.publicarFurni(furniI, { cantidad: 1, precio_lista: 20, keko: 'Ux_Data' });
+    await negRm.publicarFurni(furniI, { cantidad: 1, precio_lista: 20, keko: 'Sol_Demo' });
     const piMan = (await lotesRm(RI)).find((l) => l.publicado_por === 'manual').id;
-    let rfRm = await negRm.retirarFurni(furniI, { cantidad: 1, keko: 'Ux_Data' });
+    let rfRm = await negRm.retirarFurni(furniI, { cantidad: 1, keko: 'Sol_Demo' });
     assert.equal(rfRm.lotes[0].desde_lote, piMan, 'lo tuyo primero, aunque lo del Sniper sea mas antiguo');
-    rfRm = await negRm.retirarFurni(furniI, { cantidad: 1, keko: 'Ux_Data' });
+    rfRm = await negRm.retirarFurni(furniI, { cantidad: 1, keko: 'Sol_Demo' });
     assert.equal(rfRm.lotes[0].desde_lote, piCad, 'despues, lo del Sniper con la oferta caducada');
-    await rechaza(negRm.retirarFurni(furniI, { cantidad: 1, keko: 'Ux_Data' }), /ni del Sniper con la oferta caducada/);
+    await rechaza(negRm.retirarFurni(furniI, { cantidad: 1, keko: 'Sol_Demo' }), /ni del Sniper con la oferta caducada/);
     assert.equal((await loteDe(RI, piVig)).estado, 'publicado', 'la oferta vigente sigue publicada');
 
     // J) Las 168 h de la base son las de la interfaz; el borde exacto ya caduco; sin fecha, caducada.
@@ -2745,7 +2801,7 @@ async function main() {
     assert.deepEqual([Number(bordes.horas), bordes.justo, bordes.antes, bordes.sin_fecha], [lotesJs.CADUCIDAD_MERCADILLO_H, true, false, true]);
 
     // La clave anon no la usa y otro usuario no toca lo tuyo.
-    assert.ok((await anonRm.rpc('devolver_del_mercadillo', { p_keko: 'Ux_Data', p_furni_id: furniB })).error, 'la clave anon no la usa');
+    assert.ok((await anonRm.rpc('devolver_del_mercadillo', { p_keko: 'Sol_Demo', p_furni_id: furniB })).error, 'la clave anon no la usa');
     await rm.crearUsuario('rm2@prueba.local', 'clave-rm2');
     await rm.auth.signInWithPassword({ email: 'rm2@prueba.local', password: 'clave-rm2' });
     assert.match((await devolverRm(furniB)).error.message, /Ese furni no existe/, 'otro usuario no toca lo tuyo');
@@ -2761,20 +2817,20 @@ async function main() {
     await conexR20.iniciar();
     const negR20 = crearServicioNegocio({ conexion: conexR20, furnidata });
     const tkR20 = await negR20.crearToken('VPS 20');
-    const fotoR20 = async (inventario) => (await r20.comoAnon().rpc('auditar_inventario', { token_sniper: tkR20.token, keko: 'Ux_Data', hotel: 'es', inventario })).data;
+    const fotoR20 = async (inventario) => (await r20.comoAnon().rpc('auditar_inventario', { token_sniper: tkR20.token, keko: 'Sol_Demo', hotel: 'es', inventario })).data;
     await fotoR20([]);
     await r20.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: tkR20.token, eventos: [compraVs('r20_c', RA, 1, 100), publicarVs('r20_p', RA, 1, 150, hace(8))] });
     let f20 = await fotoR20([{ sprite_id: RA, cantidad: 1 }]);
     assert.deepEqual([f20.regresos, f20.resumen.sobrantes], [undefined, 1], 'sin la 21: un sobrante, como en la 1.9.0');
     const est20 = await crearServicioInstalacion().comprobar(r20.comoAnon());
     assert.deepEqual([est20.completa, est20.siguiente], [false, '20261017000000_regreso_mercadillo.sql'], 'el asistente ve que falta la 21');
-    const sinMig21 = await negR20.devolverDelMercadillo({ keko: 'Ux_Data', furni_id: 1 }).catch((e) => e);
+    const sinMig21 = await negR20.devolverDelMercadillo({ keko: 'Sol_Demo', furni_id: 1 }).catch((e) => e);
     assert.deepEqual([sinMig21.code, /20261017000000_regreso_mercadillo/.test(sinMig21.message)], [428, true], '«Volvió del Mercadillo» pide la migracion');
     // «Retirar» lo del Sniper caducado: la base vieja se niega y la app dice que falta la 21. Lo
     // que publicaste tu se retira igual y sus errores no cambian.
     const pub20 = (await r20.from('compras').select('id, furni_id').eq('estado', 'publicado')).data[0];
     const ret20 = await negR20.retirarLote(pub20.id).catch((e) => e);
-    const retF20 = await negR20.retirarFurni(pub20.furni_id, { keko: 'Ux_Data' }).catch((e) => e);
+    const retF20 = await negR20.retirarFurni(pub20.furni_id, { keko: 'Sol_Demo' }).catch((e) => e);
     assert.deepEqual([ret20.code, retF20.code, /20261017000000_regreso_mercadillo/.test(ret20.message), /Lo que publicaste tú se retira igual/.test(retF20.message)],
       [428, 428, true, true], 'sin la 21, «Retirar» de lo del Sniper pide la migracion');
     const man20 = await negR20.crearCompra({ furni_id: pub20.furni_id, cantidad: 1, precio_compra: 90 });
@@ -2803,11 +2859,11 @@ async function main() {
     const kekPm = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'kekos.js')).href);
     const prePm = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'precio.js')).href);
     const HPm = 3600000;
-    await negPm.crearKeko('xJp');
+    await negPm.crearKeko('zBodega');
     const tkPm = await negPm.crearToken('VPS Ux');
-    assert.equal((await pmk.comoAnon().rpc('auditar_inventario', { token_sniper: tkPm.token, keko: 'Ux_Data', hotel: 'es', inventario: [] })).error, null);
+    assert.equal((await pmk.comoAnon().rpc('auditar_inventario', { token_sniper: tkPm.token, keko: 'Sol_Demo', hotel: 'es', inventario: [] })).error, null);
     const esManualPm = async (k) => (await pmk.rpc('es_keko_manual', { p_keko: k })).data;
-    assert.deepEqual([await esManualPm('xJp'), await esManualPm(' XJP '), await esManualPm('Ux_Data'), await esManualPm('ux_data'), await esManualPm('Bodega nueva'), await esManualPm(''), await esManualPm(null)],
+    assert.deepEqual([await esManualPm('zBodega'), await esManualPm(' ZBODEGA '), await esManualPm('Sol_Demo'), await esManualPm('sol_demo'), await esManualPm('Bodega nueva'), await esManualPm(''), await esManualPm(null)],
       [true, true, false, false, true, false, false], 'es_keko_manual: el de listar_kekos (un Sniper lo aprendio o mando su inventario), sin distinguir mayusculas; sin nombre, no');
     // Un keko que solo aprendio un token (sin inventario) y otro con inventario pero sin token: de Sniper los dos.
     await negPm.crearToken('VPS solo token');
@@ -2820,9 +2876,9 @@ async function main() {
     const snPm = kekPm.clavesSniper(listaPm.kekos);
     for (const k of listaPm.kekos) assert.equal(kekPm.enKekoManual({ keko: k.nombre }, snPm), await esManualPm(k.nombre), k.nombre + ': la app y la base dicen lo mismo');
 
-    // Tres lotes del mismo furni publicados en xJp: 2 und a 360 (hace 12 dias), 1 a 360 (hace 10) y 2 a 420 (hace 3).
+    // Tres lotes del mismo furni publicados en zBodega: 2 und a 360 (hace 12 dias), 1 a 360 (hace 10) y 2 a 420 (hace 3).
     const alas = await negPm.crearFurni({ nombre: 'Alas Brillantes' });
-    const publicarPm = async (cantidad, costo, lista, dias, keko = 'xJp') => {
+    const publicarPm = async (cantidad, costo, lista, dias, keko = 'zBodega') => {
       const c = await negPm.crearCompra({ furni_id: alas.id, cantidad, precio_compra: costo, keko, fecha_compra: '2026-09-01' });
       await negPm.publicarLote(c.id, { precio_lista: lista });
       await pmk.pg.query('update public.compras set publicado_en = $2 where id = $1', [c.id, new Date(Date.now() - dias * 24 * HPm).toISOString()]);
@@ -2837,14 +2893,14 @@ async function main() {
     const antesPm = await lotesPm();
     // El plan de la ventana (core/precio.js) con los lotes de la app.
     const planPm = async (precio, cantidad, precioNuevo, moneda = 'creditos') => {
-      const g = prePm.gruposDePrecio((await negPm.listarCompras()).filter((l) => l.furni_id === alas.id && l.keko === 'xJp'))
+      const g = prePm.gruposDePrecio((await negPm.listarCompras()).filter((l) => l.furni_id === alas.id && l.keko === 'zBodega'))
         .find((x) => Number(x.precio_lista) === precio && x.moneda_lista === moneda);
       return prePm.planCambioPrecio(g, cantidad, precioNuevo);
     };
 
     // A) Las 3 und a 360 pasan a 400: el lote A entero y despues el B.
     let planP = await planPm(360, 3, 400);
-    let rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 360, moneda_lista: 'creditos', precio: 400 });
+    let rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 360, moneda_lista: 'creditos', precio: 400 });
     assert.deepEqual([rPm.cantidad, Number(rPm.precio_anterior), Number(rPm.precio_nuevo), rPm.lotes.map((x) => [x.lote_id, x.cantidad, x.dividido_de])],
       [3, 360, 400, [[lA, 2, null], [lB, 1, null]]]);
     assert.deepEqual(rPm.lotes.map((x) => x.lote_id), planP.tomas.map((t) => t.lote.id), 'el plan de la ventana toca los mismos lotes que la base');
@@ -2856,14 +2912,14 @@ async function main() {
 
     // B) Una parte: 1 und a 380 (el keko escrito de otra forma). Se divide el mas antiguo (A).
     planP = await planPm(400, 1, 380);
-    rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'XJP', precio_lista: 400, precio: 380, cantidad: 1 });
+    rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'ZBODEGA', precio_lista: 400, precio: 380, cantidad: 1 });
     const nuevoPm = rPm.lotes[0].lote_id;
     assert.deepEqual([rPm.lotes.length, rPm.lotes[0].dividido_de, rPm.lotes[0].cantidad, planP.tomas.map((t) => [t.lote.id, t.toma, t.divide])], [1, lA, 1, [[lA, 1, true]]]);
     ahoraPm = await lotesPm();
     const nPm = enPm(ahoraPm, nuevoPm), aPm = enPm(ahoraPm, lA);
     assert.deepEqual([aPm.cantidad, Number(aPm.precio_lista), nPm.cantidad, Number(nPm.precio_lista), nPm.moneda_lista, Number(nPm.origen_id), nPm.keko, nPm.publicado_por,
       String(nPm.publicado_en), Number(nPm.precio_compra), String(nPm.fecha_compra), nPm.estado],
-      [1, 400, 1, 380, 'creditos', lA, 'xJp', 'manual', String(aPm.publicado_en), 260, String(aPm.fecha_compra), 'publicado'],
+      [1, 400, 1, 380, 'creditos', lA, 'zBodega', 'manual', String(aPm.publicado_en), 260, String(aPm.fecha_compra), 'publicado'],
       'el lote se queda con el resto a su precio y la parte va a un lote nuevo con el mismo keko, fecha de publicacion, quien lo publico y costo');
 
     // C) Un solo lote (Inventario › Publicado): 1 de las 2 und del lote C. Si el precio que viste cambio, no toca nada.
@@ -2876,17 +2932,17 @@ async function main() {
       'desde un lote, solo ese lote');
     const errPm = (p) => p.then(() => null, (e) => e);
     let e1 = await errPm(negPm.cambiarPrecioLote(lC, { precio: 500, precio_lista: 999 }));
-    assert.deepEqual([e1.code, /Ya no hay unidades de ese furni publicadas a 999 cr en xJp/.test(e1.message), Number(enPm(await lotesPm(), lC).precio_lista)], [409, true, 420],
+    assert.deepEqual([e1.code, /Ya no hay unidades de ese furni publicadas a 999 cr en zBodega/.test(e1.message), Number(enPm(await lotesPm(), lC).precio_lista)], [409, true, 420],
       'si el precio cambio mientras tanto, avisa y no toca otro');
 
     // D) Errores: el mismo precio, mas unidades de las que hay, un precio no entero, sin keko y lo que no esta publicado.
-    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 420, precio: 420 }));
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 420, precio: 420 }));
     assert.deepEqual([e1.code, /Es el mismo precio/.test(e1.message)], [400, true]);
-    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 420, precio: 410, cantidad: 2 }));
-    assert.deepEqual([e1.code, /Solo hay 1 unidad\(es\) publicadas a 420 cr en xJp/.test(e1.message)], [400, true]);
-    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 420, precio: 410.5 }));
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 420, precio: 410, cantidad: 2 }));
+    assert.deepEqual([e1.code, /Solo hay 1 unidad\(es\) publicadas a 420 cr en zBodega/.test(e1.message)], [400, true]);
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 420, precio: 410.5 }));
     assert.deepEqual([e1.code, /entero/.test(e1.message)], [400, true], 'el servidor pide un entero');
-    const rpcPm = (args) => pmk.rpc('cambiar_precio_lista', { p_furni_id: alas.id, p_keko: 'xJp', p_precio_lista: 420, p_moneda_lista: 'creditos', p_precio_nuevo: 410, ...args });
+    const rpcPm = (args) => pmk.rpc('cambiar_precio_lista', { p_furni_id: alas.id, p_keko: 'zBodega', p_precio_lista: 420, p_moneda_lista: 'creditos', p_precio_nuevo: 410, ...args });
     assert.match((await rpcPm({ p_precio_nuevo: 410.5 })).error.message, /entero de créditos mayor que 0/, 'la base tambien');
     assert.match((await rpcPm({ p_precio_nuevo: 0 })).error.message, /entero de créditos mayor que 0/);
     assert.match((await rpcPm({ p_moneda_lista: 'dolares' })).error.message, /creditos o lingos/);
@@ -2898,13 +2954,13 @@ async function main() {
     assert.deepEqual([e1.code, /sin keko no cambia de precio/.test(e1.message)], [409, true], 'lo sin keko, nunca');
     e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { sin_keko: true, precio_lista: 150, precio: 160 }));
     assert.deepEqual([e1.code, /sin keko no cambia de precio/.test(e1.message)], [400, true]);
-    const cM = await negPm.crearCompra({ furni_id: alas.id, cantidad: 1, precio_compra: 100, keko: 'xJp' });
+    const cM = await negPm.crearCompra({ furni_id: alas.id, cantidad: 1, precio_compra: 100, keko: 'zBodega' });
     e1 = await errPm(negPm.cambiarPrecioLote(cM.id, { precio: 160 }));
     assert.deepEqual([e1.code, /no está publicado/.test(e1.message)], [409, true], 'lo que esta en mano no tiene precio');
 
     // E) En un keko con Sniper, nunca: tampoco lo que publicaste tu ahi, ni escrito de otra forma.
-    const lU = await publicarPm(1, 100, 150, 1, 'Ux_Data');
-    for (const k of ['Ux_Data', 'ux_data']) {
+    const lU = await publicarPm(1, 100, 150, 1, 'Sol_Demo');
+    for (const k of ['Sol_Demo', 'sol_demo']) {
       e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: k, precio_lista: 150, precio: 160 }));
       assert.deepEqual([e1.code, /el precio lo controla el Sniper/.test(e1.message)], [409, true], k);
     }
@@ -2917,13 +2973,13 @@ async function main() {
     // F) Un precio en lingos (del Excel): «9 L» no es «9 cr» y pasa a creditos. Un LTD conserva su numero.
     const lL = await publicarPm(2, 300, 450, 30);
     await pmk.pg.query("update public.compras set precio_lista = 9, moneda_lista = 'lingos' where id = $1", [lL]);
-    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 9, precio: 10 }));
-    assert.deepEqual([e1.code, /a 9 cr en xJp/.test(e1.message)], [409, true], 'las unidades a 9 cr no tocan las que estan a 9 L');
+    e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 9, precio: 10 }));
+    assert.deepEqual([e1.code, /a 9 cr en zBodega/.test(e1.message)], [409, true], 'las unidades a 9 cr no tocan las que estan a 9 L');
     planP = await planPm(9, 2, 9, 'lingos');
     assert.deepEqual([planP.valido, planP.antes.comision], [true, 0]);
-    rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'xJp', precio_lista: 9, moneda_lista: 'lingos', precio: 9 });
+    rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 9, moneda_lista: 'lingos', precio: 9 });
     assert.deepEqual([rPm.cantidad, enPm(await lotesPm(), lL).moneda_lista, Number(enPm(await lotesPm(), lL).precio_lista)], [2, 'creditos', 9]);
-    const cT = await negPm.crearCompra({ furni_id: alas.id, cantidad: 1, precio_compra: 900, keko: 'xJp' });
+    const cT = await negPm.crearCompra({ furni_id: alas.id, cantidad: 1, precio_compra: 900, keko: 'zBodega' });
     await negPm.asignarLtd(cT.id, 12);
     await negPm.publicarLote(cT.id, { precio_lista: 1900 });
     rPm = await negPm.cambiarPrecioLote(cT.id, { precio: 2100 });
@@ -2931,12 +2987,12 @@ async function main() {
     assert.deepEqual([rPm.lotes[0].lote_id, tPm.numero_ltd, Number(tPm.precio_lista)], [cT.id, 12, 2100]);
 
     // La clave anon no la usa y otro usuario no toca lo tuyo.
-    assert.ok((await pmk.comoAnon().rpc('cambiar_precio_lista', { p_furni_id: alas.id, p_keko: 'xJp', p_precio_lista: 420, p_moneda_lista: 'creditos', p_precio_nuevo: 410 })).error, 'la clave anon no la usa');
-    assert.ok((await pmk.comoAnon().rpc('es_keko_manual', { p_keko: 'xJp' })).error, 'ni es_keko_manual');
+    assert.ok((await pmk.comoAnon().rpc('cambiar_precio_lista', { p_furni_id: alas.id, p_keko: 'zBodega', p_precio_lista: 420, p_moneda_lista: 'creditos', p_precio_nuevo: 410 })).error, 'la clave anon no la usa');
+    assert.ok((await pmk.comoAnon().rpc('es_keko_manual', { p_keko: 'zBodega' })).error, 'ni es_keko_manual');
     await pmk.crearUsuario('pm2@prueba.local', 'clave-pm2');
     await pmk.auth.signInWithPassword({ email: 'pm2@prueba.local', password: 'clave-pm2' });
     assert.match((await rpcPm({})).error.message, /Ese furni no existe/, 'otro usuario no toca lo tuyo');
-    assert.equal(await esManualPm('Ux_Data'), true, 'para otro usuario, Ux_Data no es de ningun Sniper suyo');
+    assert.equal(await esManualPm('Sol_Demo'), true, 'para otro usuario, Sol_Demo no es de ningun Sniper suyo');
     await pmk.cerrar();
     ok('el precio de lo publicado en un keko manual (migracion 22): las unidades a un precio y moneda o un solo lote, de lo publicado hace mas tiempo a lo mas nuevo (el plan de la ventana es el de la base); una parte divide el lote y la nueva conserva keko, fecha de publicacion, quien lo publico y costo; la fecha no cambia y la ganancia se recalcula; en un keko con Sniper o sin keko, nunca; avisa si el precio cambio mientras tanto; lingos a creditos; un LTD conserva su numero; ni anon ni otro usuario');
 
@@ -2947,13 +3003,13 @@ async function main() {
     const conexP21 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p21 });
     await conexP21.iniciar();
     const negP21 = crearServicioNegocio({ conexion: conexP21, furnidata });
-    await negP21.crearKeko('xJp');
+    await negP21.crearKeko('zBodega');
     const alas21 = await negP21.crearFurni({ nombre: 'Alas Brillantes' });
-    const c21 = await negP21.crearCompra({ furni_id: alas21.id, cantidad: 1, precio_compra: 100, keko: 'xJp' });
+    const c21 = await negP21.crearCompra({ furni_id: alas21.id, cantidad: 1, precio_compra: 100, keko: 'zBodega' });
     await negP21.publicarLote(c21.id, { precio_lista: 150 });
     const est21 = await crearServicioInstalacion().comprobar(p21.comoAnon());
     assert.deepEqual([est21.completa, est21.siguiente], [false, '20261018000000_precio_kekos_manuales.sql'], 'el asistente ve que falta la 22');
-    for (const intento of [negP21.cambiarPrecioLote(c21.id, { precio: 160 }), negP21.cambiarPrecioFurni(alas21.id, { keko: 'xJp', precio_lista: 150, precio: 160 })]) {
+    for (const intento of [negP21.cambiarPrecioLote(c21.id, { precio: 160 }), negP21.cambiarPrecioFurni(alas21.id, { keko: 'zBodega', precio_lista: 150, precio: 160 })]) {
       const e = await intento.then(() => null, (x) => x);
       assert.deepEqual([e && e.code, e && /20261018000000_precio_kekos_manuales/.test(e.message)], [428, true], 'pide la migracion 22');
     }
@@ -2969,9 +3025,9 @@ async function main() {
     ok('el precio en un keko manual sin la migracion 22 (base con la 21): la app pide la 22 y el asistente la ve; la migracion entra dos veces y despues cambia; sin la 21 no entra');
 
     // ── Publicar sin carrera con la foto del inventario (migracion 20261019000000, v2.1.1) ──
-    // Reporte del Sniper (Fase 27.86, 04-12-2026), con los datos reales: el Sofa (4363) de -JDark
+    // Reporte del Sniper (Fase 27.86, 04-12-2026), con los datos reales: el Sofa (4363) de -DemoNoche
     // caduco el 26-11 y el Sniper lo republico 23 s despues, antes de la foto, y la base lo rechazaba;
-    // el Reloj (12800) de Claudio4.8, la misma carrera (28 s despues), se vendio al rato; y
+    // el Reloj (12800) de Demo4.8, la misma carrera (28 s despues), se vendio al rato; y
     // el 04-12 entro el reintento del evento del 26-11 sobre un sofa que estaba en la mano.
     const pc = await crearClienteLocal();
     await pc.crearUsuario('pc@prueba.local', 'clave-pc');
@@ -2980,8 +3036,8 @@ async function main() {
     await conexPc.iniciar();
     const negPc = crearServicioNegocio({ conexion: conexPc, furnidata });
     const anonPc = pc.comoAnon();
-    const tkK2 = await negPc.crearToken('Sniper-k2');
-    const tkK3 = await negPc.crearToken('Sniper-k3');
+    const tkK2 = await negPc.crearToken('Sniper-demo2');
+    const tkK3 = await negPc.crearToken('Sniper-demo3');
     const tkSinFotoPc = await negPc.crearToken('Sniper sin foto');
     const fotoPc = async (keko, inventario, token) => {
       const r = await anonPc.rpc('auditar_inventario', { token_sniper: token, keko, hotel: 'es', inventario });
@@ -3009,15 +3065,15 @@ async function main() {
       for (const l of p.eventos[0].lotes) await fecharPc(l.lote_id, fecha);
       return { furni: c.eventos[0].furni_id, lotes: p.eventos[0].lotes.map((l) => l.lote_id) };
     };
-    await fotoPc('-JDark', [], tkK2.token);
-    await fotoPc('Claudio4.8', [], tkK3.token);
+    await fotoPc('-DemoNoche', [], tkK2.token);
+    await fotoPc('Demo4.8', [], tkK3.token);
 
     // 1) El Sofa: la oferta del 19-11 caduco y el Sniper lo republico 23 s despues, antes de la foto. Llegando
     //    en su momento (enSuMomento: las fotos de entonces eran anteriores), reutiliza el lote de la oferta caducada.
     const P1Pc = ahoraPc - 16 * DIA_PC;
     const R1Pc = P1Pc + H168Pc + 23000;
     const sofa = await publicadoPc('pc_sofa', 4363, 1, 457, P1Pc);
-    const pubSofa = publicarVs('pub_1795665562_4363_92bef910', 4363, 1, 424, R1Pc);
+    const pubSofa = publicarVs('pub_1000000001_4363_a', 4363, 1, 424, R1Pc);
     let rPc = await enSuMomento(pc.pg, [pubSofa], () => evPc([pubSofa]));
     assert.deepEqual([rPc.procesados, rPc.errores], [1, []], 'ya no se rechaza');
     const reSofa = rPc.eventos[0];
@@ -3026,49 +3082,49 @@ async function main() {
       reSofa.reciclados[0].moneda_anterior, msPc(reSofa.reciclados[0].publicado_en_anterior), reSofa.reciclados[0].publicado_por_anterior],
     [sofa.lotes[0], false, true, 457, 'creditos', P1Pc, 'sniper'], 'reutiliza el lote de la oferta caducada y dice lo que tenia');
     assert.deepEqual((await lotesPc(4363)).map((l) => [l.id, l.estado, l.cantidad, l.keko, l.precio_lista, msPc(l.publicado_en), l.publicado_por]),
-      [[sofa.lotes[0], 'publicado', 1, '-JDark', 424, R1Pc, 'sniper']], 'el mismo lote, con la hora de Habbo y el precio de la oferta nueva; no nace otro');
+      [[sofa.lotes[0], 'publicado', 1, '-DemoNoche', 424, R1Pc, 'sniper']], 'el mismo lote, con la hora de Habbo y el precio de la oferta nueva; no nace otro');
     // 03-12: esa oferta caduco y la foto de 41 s despues lo devuelve a Comprado.
-    let fPc = await fotoPc('-JDark', [{ sprite_id: 4363, cantidad: 1 }], tkK2.token);
+    let fPc = await fotoPc('-DemoNoche', [{ sprite_id: 4363, cantidad: 1 }], tkK2.token);
     assert.deepEqual([fPc.regresos.length, fPc.regresos[0].lotes[0].precio_lista, (await lotesPc(4363))[0].estado], [1, 424, 'comprado']);
     // 04-12: el reintento del evento del 26-11 (en la realidad lo habian rechazado y el Sniper lo guardo). Su oferta ya
-    // caduco y despues llego una foto de -JDark: no se toca nada y sale de la cola sin error.
-    rPc = await evPc([{ ...pubSofa, id_externo: 'pub_1795665562_4363_reintento' }]);
+    // caduco y despues llego una foto de -DemoNoche: no se toca nada y sale de la cola sin error.
+    rPc = await evPc([{ ...pubSofa, id_externo: 'pub_1000000001_4363_reintento' }]);
     const igSofa = rPc.eventos[0];
     assert.deepEqual([rPc.procesados, rPc.errores, igSofa.ignorada, igSofa.causa, igSofa.cantidad, igSofa.lotes, igSofa.reciclados, igSofa.ventas_asignadas],
       [1, [], true, 'caducada', 0, [], [], 0]);
-    assert.match(igSofa.motivo, /caduco el .* y despues llego el inventario de -JDark/);
+    assert.match(igSofa.motivo, /caduco el .* y despues llego el inventario de -DemoNoche/);
     assert.deepEqual((await lotesPc(4363)).map((l) => [l.id, l.estado, l.cantidad, l.publicado_en]), [[sofa.lotes[0], 'comprado', 1, null]], 'el sofa sigue en la mano');
-    assert.equal((await sqlPc("select resultado from public.eventos_sniper where id_externo = 'pub_1795665562_4363_reintento'"))[0].resultado.ignorada, true,
+    assert.equal((await sqlPc("select resultado from public.eventos_sniper where id_externo = 'pub_1000000001_4363_reintento'"))[0].resultado.ignorada, true,
       'queda en la bitacora como ignorada');
 
     // 2) El Reloj: la oferta del 24-11 caduco el 01-12 y se republico 28 s despues, antes de la foto (la misma carrera);
     //    se republico a 11 cr y se vendio 38 min despues. Su reintento ya no tiene nada que publicar.
     const R2Pc = ahoraPc - 3 * DIA_PC - 40 * 60000;
     const relojPc = await publicadoPc('pc_reloj', 12800, 1, 103, ahoraPc - 10.5 * DIA_PC, tkK3.token);
-    rPc = await evPc([publicarVs('pub_1795504731_12800_rep', 12800, 1, 11, R2Pc)], tkK3.token);
+    rPc = await evPc([publicarVs('pub_1000000002_12800_rep', 12800, 1, 11, R2Pc)], tkK3.token);
     assert.deepEqual([rPc.errores, rPc.eventos[0].reciclados.map((x) => [x.lote_id, x.precio_anterior])], [[], [[relojPc.lotes[0], 103]]]);
-    rPc = await evPc([ventaVs('ven_179576858', 12800, 11, ahoraPc - 3 * DIA_PC - 2 * 60000, { keko: 'Claudio4.8' })], tkK3.token);
+    rPc = await evPc([ventaVs('ven_100000003', 12800, 11, ahoraPc - 3 * DIA_PC - 2 * 60000, { keko: 'Demo4.8' })], tkK3.token);
     assert.deepEqual([rPc.eventos[0].por_asignar, rPc.eventos[0].lote_id, rPc.eventos[0].mismo_precio, rPc.eventos[0].neto], [false, relojPc.lotes[0], true, 10],
       'la venta casa con el lote reutilizado, al mismo precio');
-    rPc = await evPc([publicarVs('pub_1795504731_12800_reintento', 12800, 1, 11, R2Pc)], tkK3.token);
-    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 12800 para publicar en el keko Claudio4.8 ni sin keko.'],
+    rPc = await evPc([publicarVs('pub_1000000002_12800_reintento', 12800, 1, 11, R2Pc)], tkK3.token);
+    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 12800 para publicar en el keko Demo4.8 ni sin keko.'],
       'vendido: su oferta aun no caduca, asi que es un rechazo');
 
-    // 3) Nunca de otro keko: ni lo que Claudio4.8 tiene en la mano ni lo que tiene caducado. Lo sin keko si, y pasa
+    // 3) Nunca de otro keko: ni lo que Demo4.8 tiene en la mano ni lo que tiene caducado. Lo sin keko si, y pasa
     //    al keko del Sniper.
     const SPc3 = 996003;
     const furni3 = (await evPc([compraVs('pc_c3', SPc3, 2, 50)], tkK3.token)).eventos[0].furni_id;
     rPc = await evPc([publicarVs('pc_p3', SPc3, 1, 80, ahoraPc - 60000)]);
-    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996003 para publicar en el keko -JDark ni sin keko. '
-      + 'La app tiene en la mano en otros kekos: 2 en Claudio4.8 (si se movió, resuélvelo en la Auditoría).']);
-    assert.deepEqual((await lotesPc(SPc3)).map((l) => [l.estado, l.cantidad, l.keko]), [['comprado', 2, 'Claudio4.8']]);
+    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996003 para publicar en el keko -DemoNoche ni sin keko. '
+      + 'La app tiene en la mano en otros kekos: 2 en Demo4.8 (si se movió, resuélvelo en la Auditoría).']);
+    assert.deepEqual((await lotesPc(SPc3)).map((l) => [l.estado, l.cantidad, l.keko]), [['comprado', 2, 'Demo4.8']]);
     const sk3 = await negPc.crearCompra({ furni_id: furni3, cantidad: 1, precio_compra: 40 });
     rPc = await evPc([publicarVs('pc_p3b', SPc3, 1, 80, ahoraPc - 60000)]);
-    assert.deepEqual([rPc.errores, rPc.eventos[0].lotes.map((l) => l.lote_id), (await lotesPc(SPc3)).find((l) => l.id === sk3.id).keko], [[], [sk3.id], '-JDark']);
+    assert.deepEqual([rPc.errores, rPc.eventos[0].lotes.map((l) => l.lote_id), (await lotesPc(SPc3)).find((l) => l.id === sk3.id).keko], [[], [sk3.id], '-DemoNoche']);
     const SPc3b = 996013;
     await publicadoPc('pc_3b', SPc3b, 1, 50, ahoraPc - 9 * DIA_PC, tkK3.token);
     rPc = await evPc([publicarVs('pc_p3c', SPc3b, 1, 55, ahoraPc - 60000)]);
-    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996013 para publicar en el keko -JDark ni sin keko.'],
+    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996013 para publicar en el keko -DemoNoche ni sin keko.'],
       'lo caducado de otro keko tampoco');
 
     // 4) El orden: lo de su keko en la mano, despues lo caducado de su keko y despues lo sin keko. El keko no
@@ -3077,12 +3133,12 @@ async function main() {
     const cad4 = await publicadoPc('pc_4', SPc4, 1, 90, ahoraPc - 9 * DIA_PC);
     const sk4 = await negPc.crearCompra({ furni_id: cad4.furni, cantidad: 1, precio_compra: 40 });
     await evPc([compraVs('pc_c4b', SPc4, 1, 45)]);
-    const mano4 = (await lotesPc(SPc4)).find((l) => l.estado === 'comprado' && l.keko === '-JDark').id;
-    await sqlPc("update public.compras set keko = '-jdark' where id = $1", [mano4]);
+    const mano4 = (await lotesPc(SPc4)).find((l) => l.estado === 'comprado' && l.keko === '-DemoNoche').id;
+    await sqlPc("update public.compras set keko = '-demonoche' where id = $1", [mano4]);
     rPc = await evPc([publicarVs('pc_p4', SPc4, 3, 95, ahoraPc - 60000)]);
     assert.deepEqual(rPc.eventos[0].lotes.map((l) => [l.lote_id, l.reciclado === true]), [[mano4, false], [cad4.lotes[0], true], [sk4.id, false]]);
     assert.deepEqual((await lotesPc(SPc4)).map((l) => [l.estado, l.keko, l.precio_lista]),
-      [['publicado', '-JDark', 95], ['publicado', '-JDark', 95], ['publicado', '-JDark', 95]]);
+      [['publicado', '-DemoNoche', 95], ['publicado', '-DemoNoche', 95], ['publicado', '-DemoNoche', 95]]);
 
     // 5) Una parte divide el lote: la parte es la oferta nueva (con su costo y sus notas) y el resto sigue con la
     //    vieja (la foto lo devolvera). Si faltan unidades, publica las que hay y dice cuantas faltan (como antes).
@@ -3098,7 +3154,7 @@ async function main() {
     const nuevo5 = l5.find((l) => l.id === parte5.lote_id);
     assert.deepEqual([viejo5.estado, viejo5.cantidad, viejo5.precio_lista, msPc(viejo5.publicado_en)], ['publicado', 1, 70, P5Pc]);
     assert.deepEqual([nuevo5.estado, nuevo5.cantidad, nuevo5.precio_lista, msPc(nuevo5.publicado_en), nuevo5.keko, nuevo5.origen_id, nuevo5.precio_compra, nuevo5.notas, nuevo5.publicado_por],
-      ['publicado', 2, 75, ahoraPc - 60000, '-JDark', cad5.lotes[0], 409, 'nota del lote', 'sniper']);
+      ['publicado', 2, 75, ahoraPc - 60000, '-DemoNoche', cad5.lotes[0], 409, 'nota del lote', 'sniper']);
     rPc = await evPc([publicarVs('pc_p5b', SPc5, 2, 75, ahoraPc - 30000)]);
     assert.deepEqual([rPc.errores, rPc.eventos[0].cantidad, rPc.eventos[0].faltante, rPc.eventos[0].reciclados.map((x) => [x.lote_id, x.dividido])],
       [[], 1, 1, [[cad5.lotes[0], false]]], 'lo vigente (la oferta de hace un momento) no se toca');
@@ -3110,8 +3166,8 @@ async function main() {
     const b6 = await publicadoPc('pc_6b', SPc6, 1, 60, ahoraPc - 12 * DIA_PC);
     await sqlPc("update public.compras set precio_lista = 9, moneda_lista = 'lingos' where id = $1", [b6.lotes[0]]);
     const ltd6 = await publicadoPc('pc_6l', SPc6, 1, 60, ahoraPc - 15 * DIA_PC, tkK2.token, { numero_ltd: 45 });
-    const man6 = await negPc.crearCompra({ furni_id: a6.furni, cantidad: 1, precio_compra: 30, keko: '-JDark' });
-    await negPc.publicarFurni(a6.furni, { cantidad: 1, precio_lista: 65, keko: '-JDark' });
+    const man6 = await negPc.crearCompra({ furni_id: a6.furni, cantidad: 1, precio_compra: 30, keko: '-DemoNoche' });
+    await negPc.publicarFurni(a6.furni, { cantidad: 1, precio_lista: 65, keko: '-DemoNoche' });
     assert.equal((await lotesPc(SPc6)).find((l) => l.id === man6.id).publicado_por, 'manual');
     await fecharPc(man6.id, ahoraPc - 20 * DIA_PC);
     await publicadoPc('pc_6v', SPc6, 1, 60, ahoraPc - 2 * DIA_PC);
@@ -3123,7 +3179,7 @@ async function main() {
     }
     assert.deepEqual(orden6, [[b6.lotes[0], 'lingos'], [a6.lotes[0], 'creditos'], [man6.id, 'creditos'], [ltd6.lotes[0], 'creditos']]);
     rPc = await evPc([publicarVs('pc_p6_5', SPc6, 1, 66, ahoraPc - 60000)]);
-    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996006 para publicar en el keko -JDark ni sin keko.'], 'lo vigente no se toca');
+    assert.deepEqual(rPc.errores.map((x) => x.error), ['No hay stock disponible del sprite 996006 para publicar en el keko -DemoNoche ni sin keko.'], 'lo vigente no se toca');
     const l6 = await lotesPc(SPc6);
     assert.deepEqual([b6.lotes[0], man6.id, ltd6.lotes[0]].map((id) => { const l = l6.find((x) => x.id === id); return [l.publicado_por, l.moneda_lista, l.precio_lista, l.numero_ltd]; }),
       [['sniper', 'creditos', 66, null], ['sniper', 'creditos', 66, null], ['sniper', 'creditos', 66, 45]]);
@@ -3146,11 +3202,11 @@ async function main() {
     //    cualquier keko, sin reutilizar nada ni ignorar lo atrasado.
     const SPc8 = 996008;
     const furni8 = (await evPc([compraVs('pc_c8', SPc8, 1, 50)], tkK3.token)).eventos[0].furni_id;
-    const claudio8 = (await lotesPc(SPc8))[0].id;
+    const demo8 = (await lotesPc(SPc8))[0].id;
     const sk8 = await negPc.crearCompra({ furni_id: furni8, cantidad: 1, precio_compra: 40 });
     rPc = await evPc([publicarVs('pc_p8', SPc8, 2, 60, ahoraPc - 9 * DIA_PC)], tkSinFotoPc.token);
-    assert.deepEqual([rPc.errores, rPc.eventos[0].ignorada, rPc.eventos[0].lotes.map((l) => l.lote_id), rPc.eventos[0].reciclados], [[], undefined, [sk8.id, claudio8], []]);
-    assert.deepEqual((await lotesPc(SPc8)).map((l) => [l.id, l.estado, l.keko]), [[claudio8, 'publicado', 'Claudio4.8'], [sk8.id, 'publicado', null]]);
+    assert.deepEqual([rPc.errores, rPc.eventos[0].ignorada, rPc.eventos[0].lotes.map((l) => l.lote_id), rPc.eventos[0].reciclados], [[], undefined, [sk8.id, demo8], []]);
+    assert.deepEqual((await lotesPc(SPc8)).map((l) => [l.id, l.estado, l.keko]), [[demo8, 'publicado', 'Demo4.8'], [sk8.id, 'publicado', null]]);
 
     // 9) Un corte largo: el Sniper vuelve con su cola (compra, publicar y venta de hace dias) y su ultima foto es de
     //    antes. La publicacion atrasada se registra como antes y la venta casa con su lote (las fotos recientes de
@@ -3180,11 +3236,11 @@ async function main() {
     const conexP22 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p22 });
     await conexP22.iniciar();
     const negP22 = crearServicioNegocio({ conexion: conexP22, furnidata });
-    const tkP22 = await negP22.crearToken('Sniper-k2');
-    const tkP22b = await negP22.crearToken('Sniper-k3');
+    const tkP22 = await negP22.crearToken('Sniper-demo2');
+    const tkP22b = await negP22.crearToken('Sniper-demo3');
     const fotoP22 = async (keko, token) => assert.equal((await p22.comoAnon().rpc('auditar_inventario', { token_sniper: token, keko, hotel: 'es', inventario: [] })).error, null);
-    await fotoP22('-JDark', tkP22.token);
-    await fotoP22('Claudio4.8', tkP22b.token);
+    await fotoP22('-DemoNoche', tkP22.token);
+    await fotoP22('Demo4.8', tkP22b.token);
     const evP22 = async (eventos, token = tkP22.token) => (await p22.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: token, eventos })).data;
     await evP22([compraVs('p22_c', 4363, 1, 409)]);
     const pubP22 = await evP22([publicarVs('p22_p', 4363, 1, 457, Date.now() - 60000)]);
@@ -3212,7 +3268,7 @@ async function main() {
     ok('publicar sin la migracion 23 (base con la 22): la carrera se rechaza y publicar toma lo de otro keko, como antes; el asistente ve que falta; la migracion entra dos veces y despues reutiliza y no cruza kekos; sin la 22 no entra');
 
     // ── La foto del Mercadillo, en observacion (migracion 20261020000000, v2.2.0 fase 1) ──
-    // La Heladera Ocre (sprite 1634) de -JDark, 21-12-2026: la foto del inventario la devolvio a
+    // La Heladera Ocre (sprite 1634) de -DemoNoche, 21-12-2026: la foto del inventario la devolvio a
     // Comprado, se volvio a publicar y ese publicar nunca llego. La base compara lo que hay a la
     // venta en Habbo con la app y dice que corregiria; en esta fase NO cambia ningun lote: `merc`
     // lo comprueba en cada envio (todos los lotes y todos los eventos, antes y despues).
@@ -3223,10 +3279,10 @@ async function main() {
     await conexMk.iniciar();
     const negMk = crearServicioNegocio({ conexion: conexMk, furnidata });
     const anonMk = mk.comoAnon();
-    const tkMk = await negMk.crearToken('Sniper-k2');
-    const tkMk3 = await negMk.crearToken('Sniper-k3');
+    const tkMk = await negMk.crearToken('Sniper-demo2');
+    const tkMk3 = await negMk.crearToken('Sniper-demo3');
     const sqlMk = async (q, p = []) => (await mk.pg.query(q, p)).rows;
-    const llamarMk = (cuerpo) => anonMk.rpc('auditar_mercadillo', { token_sniper: tkMk.token, keko: '-JDark', hotel: 'es', leida_en: Date.now(), ofertas: [], ...cuerpo });
+    const llamarMk = (cuerpo) => anonMk.rpc('auditar_mercadillo', { token_sniper: tkMk.token, keko: '-DemoNoche', hotel: 'es', leida_en: Date.now(), ofertas: [], ...cuerpo });
     const estadoMk = async () => JSON.stringify(await sqlMk("select (select jsonb_agg(to_jsonb(c) order by c.id) from public.compras c) as lotes, "
       + "(select jsonb_agg(to_jsonb(e) order by e.id) from public.eventos_sniper e) as eventos, (select jsonb_agg(to_jsonb(f) order by f.id) from public.furnis f) as furnis"));
     const merc = async (ofertas, extra = {}) => {
@@ -3242,7 +3298,7 @@ async function main() {
       }
       return r.data;
     };
-    const fotoMk = async (inventario, keko = '-JDark', token = tkMk.token) => {
+    const fotoMk = async (inventario, keko = '-DemoNoche', token = tkMk.token) => {
       const r = await anonMk.rpc('auditar_inventario', { token_sniper: token, keko, hotel: 'es', inventario });
       assert.equal(r.error, null);
       return r.data;
@@ -3252,7 +3308,7 @@ async function main() {
       assert.deepEqual(r.errores, []);
       return r;
     };
-    const filasMk = async (sprite, keko = '-JDark') => {
+    const filasMk = async (sprite, keko = '-DemoNoche') => {
       const r = await mk.rpc('auditoria_mercadillo', { p_keko: keko });
       assert.equal(r.error, null);
       return r.data.furnis.filter((f) => f.sprite_id === sprite);
@@ -3275,10 +3331,10 @@ async function main() {
     // 1) Lo que no se guarda: sin inventario, de otro keko o mas vieja que la guardada (200 con su causa); y los errores.
     assert.deepEqual((({ guardada, causa, resumen }) => [guardada, causa, resumen])(await merc([])), [false, 'sin_inventario', null]);
     await fotoMk([]);
-    await fotoMk([], 'Claudio4.8', tkMk3.token);
-    assert.deepEqual((({ guardada, causa }) => [guardada, causa])(await merc([], { keko: 'Claudio4.8' })), [false, 'otro_keko'], 'el keko es el del token');
-    assert.equal((await merc([], { keko: '-jdark' })).guardada, true, 'el keko no distingue mayusculas');
-    assert.deepEqual((await sqlMk('select keko from public.mercadillo_habbo')).map((x) => x.keko), ['-JDark'], 'se guarda con el nombre del token');
+    await fotoMk([], 'Demo4.8', tkMk3.token);
+    assert.deepEqual((({ guardada, causa }) => [guardada, causa])(await merc([], { keko: 'Demo4.8' })), [false, 'otro_keko'], 'el keko es el del token');
+    assert.equal((await merc([], { keko: '-demonoche' })).guardada, true, 'el keko no distingue mayusculas');
+    assert.deepEqual((await sqlMk('select keko from public.mercadillo_habbo')).map((x) => x.keko), ['-DemoNoche'], 'se guarda con el nombre del token');
     assert.deepEqual((({ guardada, causa }) => [guardada, causa])(await merc([], { leida_en: Date.now() - H })), [false, 'atrasada']);
     for (const [mal, codigo, patron] of [[{ token_sniper: 'hbi_no' }, 'PT401', /Token/], [{ hotel: 'com' }, 'PT400', /Habbo\.es/], [{ keko: ' ' }, 'PT400', /keko/],
       [{ leida_en: null }, 'PT400', /leida_en/], [{ leida_en: 1797890100 }, 'PT400', /milisegundos/], [{ ofertas: {} }, 'PT400', /lista/], [{ ofertas: null }, 'PT400', /lista/]]) {
@@ -3333,9 +3389,9 @@ async function main() {
     await merc([ofHel]);
     assert.equal((await filasMk(HEL))[0].automatico, true);
     await sqlMk("insert into public.eventos_sniper (propietario, token_id, id_externo, tipo_evento, sprite_id, cantidad, datos) "
-      + "select propietario, id, 'mk_otro_keko', 'recuperar', $1, 1, '{\"keko\": \"Claudio4.8\"}'::jsonb from public.tokens_sniper where nombre = 'Sniper-k3'", [HEL]);
+      + "select propietario, id, 'mk_otro_keko', 'recuperar', $1, 1, '{\"keko\": \"Demo4.8\"}'::jsonb from public.tokens_sniper where nombre = 'Sniper-demo3'", [HEL]);
     assert.equal((await filasMk(HEL))[0].automatico, true, 'uno de otro keko no frena');
-    await sqlMk("update public.eventos_sniper set datos = '{\"keko\": \"-jdark\"}'::jsonb where id_externo = 'mk_otro_keko'");
+    await sqlMk("update public.eventos_sniper set datos = '{\"keko\": \"-demonoche\"}'::jsonb where id_externo = 'mk_otro_keko'");
     assert.equal((await filasMk(HEL))[0].freno, 'evento_posterior', 'uno de este keko si');
     await sqlMk("delete from public.eventos_sniper where id_externo = 'mk_otro_keko'");
     // Al final llega el publicar (o lo publicas a mano): cuadra y la diferencia se cierra.
@@ -3456,8 +3512,8 @@ async function main() {
 
     // 8) Lo de otros kekos, lo manual y lo sin keko no entra en la cuenta de este keko.
     await evMk([compraVs('mk_8c', HEL, 5, 50)], tkMk3.token);
-    await negMk.crearCompra({ furni_id: fHel.furni_id, cantidad: 4, precio_compra: 40, keko: 'xJp' });
-    await negMk.publicarFurni(fHel.furni_id, { cantidad: 4, precio_lista: 99, keko: 'xJp' });
+    await negMk.crearCompra({ furni_id: fHel.furni_id, cantidad: 4, precio_compra: 40, keko: 'zBodega' });
+    await negMk.publicarFurni(fHel.furni_id, { cantidad: 4, precio_lista: 99, keko: 'zBodega' });
     await merc([{ ...ofHel, caduca_en: null }]);
     assert.deepEqual(await filasMk(HEL), []);
 
@@ -3515,7 +3571,7 @@ async function main() {
     const bitMk = (sprite) => sqlMk('select caso, veces, resuelta_en is not null as cerrada, habria_corregido_en is not null as corregiria, habria_leida_en, habria_inventario_en '
       + 'from public.mercadillo_diferencias where sprite_id = $1 order by id', [sprite]);
     const cortoMk = async (sprite) => (await bitMk(sprite)).map((d) => [d.caso, d.veces, d.cerrada, d.corregiria]);
-    const horasMk = async () => (await sqlMk("select m.leida_en, i.recibido_en from public.mercadillo_habbo m join public.inventario_habbo i on i.propietario = m.propietario and i.keko = m.keko where m.keko = '-JDark'"))[0];
+    const horasMk = async () => (await sqlMk("select m.leida_en, i.recibido_en from public.mercadillo_habbo m join public.inventario_habbo i on i.propietario = m.propietario and i.keko = m.keko where m.keko = '-DemoNoche'"))[0];
     const respiro = () => new Promise((res) => setTimeout(res, 15));
     await evMk([compraVs('mk_9c', V9, 1, 70)]);
     await quietoMk();
@@ -3573,19 +3629,19 @@ async function main() {
     await evMk([publicarVs('mk_11p', V11, 2, 60, de11[0].caduca_en - H168Mk)]);
     await merc(de11);
     assert.deepEqual([await filasMk(V11), await cortoMk(V11)], [[], []]);
-    await evMk([ventaVs('mk_11v', V11, 60, Date.now(), { keko: '-JDark' })]);
+    await evMk([ventaVs('mk_11v', V11, 60, Date.now(), { keko: '-DemoNoche' })]);
     await merc([de11[0]]);
     assert.deepEqual([await filasMk(V11), await cortoMk(V11)], [[], []], 'ni una diferencia pasajera');
 
     // 10) Privado: la clave anon solo tiene la entrada del Sniper; cada usuario ve lo suyo y nadie escribe a mano.
-    for (const [fn, args] of [['auditoria_mercadillo', { p_keko: '-JDark' }], ['_comparar_mercadillo', { p_propietario: '00000000-0000-0000-0000-000000000000', p_keko: '-JDark' }], ['_casar_ofertas', { p_lotes: [], p_ofertas: [] }]]) {
+    for (const [fn, args] of [['auditoria_mercadillo', { p_keko: '-DemoNoche' }], ['_comparar_mercadillo', { p_propietario: '00000000-0000-0000-0000-000000000000', p_keko: '-DemoNoche' }], ['_casar_ofertas', { p_lotes: [], p_ofertas: [] }]]) {
       assert.equal((await anonMk.rpc(fn, args)).error.code, '42501', fn + ' cerrada a la clave anon');
     }
-    assert.equal((await mk.rpc('_comparar_mercadillo', { p_propietario: '00000000-0000-0000-0000-000000000000', p_keko: '-JDark' })).error.code, '42501');
+    assert.equal((await mk.rpc('_comparar_mercadillo', { p_propietario: '00000000-0000-0000-0000-000000000000', p_keko: '-DemoNoche' })).error.code, '42501');
     for (const tabla of ['mercadillo_habbo', 'mercadillo_diferencias']) {
       assert.equal((await anonMk.from(tabla).select('keko').limit(1)).error.code, '42501');
       assert.ok((await mk.from(tabla).select('keko')).data.length > 0);
-      assert.equal((await mk.from(tabla).delete().eq('keko', '-JDark')).error.code, '42501', 'ni la app las cambia');
+      assert.equal((await mk.from(tabla).delete().eq('keko', '-DemoNoche')).error.code, '42501', 'ni la app las cambia');
     }
     // La consulta de observacion: solo lectura, y cuenta lo que habria hecho.
     const observar = fs.readFileSync(path.join(__dirname, 'observar-mercadillo.sql'), 'utf8');
@@ -3599,7 +3655,7 @@ async function main() {
     // Las pasajeras (menos de 10 min y nunca se habrian corregido) se cuentan, pero no se listan. Lo que se habria
     // corregido sale siempre, dure lo que dure; y lo que sigue abierto, tambien.
     const deMk = (filas, sprite) => filas.filter((f) => new RegExp(String(sprite)).test(f.furni || '')).map((f) => f.estado);
-    const pasajerasMk = (filas) => Number((/pasajeras sin listar (\d+)/.exec(filas.find((f) => f.keko === '-JDark' && f.estado === 'FOTO').detalle) || [0, 0])[1]);
+    const pasajerasMk = (filas) => Number((/pasajeras sin listar (\d+)/.exec(filas.find((f) => f.keko === '-DemoNoche' && f.estado === 'FOTO').detalle) || [0, 0])[1]);
     let verMk = await verObservar();
     const cuantasMk = (await sqlMk("select count(*)::int as n from public.mercadillo_diferencias where resuelta_en is not null and habria_corregido_en is null"))[0].n;
     assert.ok(cuantasMk > 3);
@@ -3617,7 +3673,7 @@ async function main() {
     assert.equal(pasajerasMk(verMk), 0);
     assert.match(verMk.find((f) => new RegExp(String(V9)).test(f.furni || '') && /^LA CORREGIRIA/.test(f.estado)).detalle, /Con el Mercadillo leido a las \d\d-\d\d \d\d:\d\d:\d\d y el inventario recibido a las \d\d-\d\d \d\d:\d\d:\d\d\. /);
     assert.deepEqual(verMk.filter((f) => f.estado === 'FOTO').map((f) => [f.keko, /^Leida hace 0 min/.test(f.detalle), /no llego su foto/.test(f.detalle)]),
-      [['-JDark', true, false], ['Claudio4.8', false, true]]);
+      [['-DemoNoche', true, false], ['Demo4.8', false, true]]);
     const verHel = verMk.find((f) => /^LA CORREGIRIA SOLA · ya cuadra/.test(f.estado) && /1634/.test(f.furni) && /se perdio un publicar/.test(f.detalle));
     assert.match(verHel.detalle, new RegExp(`Habria hecho: publicar 1 und del lote ${loteHel} a 89 cr, publicada el \\d\\d-\\d\\d \\d\\d:\\d\\d\\. `));
     assert.ok(verMk.some((f) => /lote \d+ \(1 und\): a 95 cr, publicada el .* \(la app decia 100 cr, /.test(f.detalle)));
@@ -3626,13 +3682,13 @@ async function main() {
     await sqlMk("update public.mercadillo_diferencias set resuelta_en = now() - interval '61 days' where caso = 'sin_publicar' and resuelta_en is not null");
     await merc([ofHel]);
     assert.equal((await sqlMk("select count(*)::int as n from public.mercadillo_diferencias where resuelta_en < now() - interval '60 days'"))[0].n, 0);
-    await fotoMk([], 'Claudio4.8', tkMk3.token);
-    assert.equal((await llamarMk({ token_sniper: tkMk3.token, keko: 'Claudio4.8', ofertas: [ofe(1, 5, Date.now())] })).data.guardada, true);
-    assert.deepEqual((await mk.rpc('auditoria_mercadillo', {})).data.kekos.map((k) => k.keko), ['Claudio4.8', '-JDark']);
+    await fotoMk([], 'Demo4.8', tkMk3.token);
+    assert.equal((await llamarMk({ token_sniper: tkMk3.token, keko: 'Demo4.8', ofertas: [ofe(1, 5, Date.now())] })).data.guardada, true);
+    assert.deepEqual((await mk.rpc('auditoria_mercadillo', {})).data.kekos.map((k) => k.keko), ['Demo4.8', '-DemoNoche']);
     await negMk.revocarToken(tkMk.id);
     await negMk.borrarToken(tkMk.id, { limpieza: true });
     for (const tabla of ['mercadillo_habbo', 'mercadillo_diferencias']) {
-      assert.deepEqual([...new Set((await sqlMk(`select keko from public.${tabla}`)).map((x) => x.keko))], ['Claudio4.8'], tabla);
+      assert.deepEqual([...new Set((await sqlMk(`select keko from public.${tabla}`)).map((x) => x.keko))], ['Demo4.8'], tabla);
     }
     await mk.cerrar();
     ok('la foto del Mercadillo, en observacion (migracion 24): la Heladera (sin publicar, con el lote, el precio y la hora que pondria) y ningun lote cambia en ningun envio; solo corregiria si la suma cuadra, nada se movio despues de las DOS fotos y la foto vino completa; venta en camino, vuelta a la mano y lo no registrado solo avisan; varios precios, lingos, partes de un lote y LTD por numero; 150 casos al azar; el reenvio tras el inventario la aclara sin contar otra lectura ni moverle la hora (reloj adelantado); la bitacora cuenta lecturas nuevas, guarda las dos fotos y se cierra; cerrada a anon; la consulta de observacion es de solo lectura y aparta las pasajeras; la limpieza profunda la borra');
@@ -3643,10 +3699,10 @@ async function main() {
     await p23.auth.signInWithPassword({ email: 'p23@prueba.local', password: 'clave-p23' });
     const conexP23 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p23 });
     await conexP23.iniciar();
-    const tkP23 = await crearServicioNegocio({ conexion: conexP23, furnidata }).crearToken('Sniper-k2');
-    const mercP23 = () => p23.comoAnon().rpc('auditar_mercadillo', { token_sniper: tkP23.token, keko: '-JDark', hotel: 'es', leida_en: Date.now(), ofertas: [] });
+    const tkP23 = await crearServicioNegocio({ conexion: conexP23, furnidata }).crearToken('Sniper-demo2');
+    const mercP23 = () => p23.comoAnon().rpc('auditar_mercadillo', { token_sniper: tkP23.token, keko: '-DemoNoche', hotel: 'es', leida_en: Date.now(), ofertas: [] });
     assert.ok(['42883', 'PGRST202'].includes((await mercP23()).error.code), 'sin la 24: 404 en Supabase');
-    assert.equal((await p23.comoAnon().rpc('auditar_inventario', { token_sniper: tkP23.token, keko: '-JDark', hotel: 'es', inventario: [] })).error, null, 'la foto del inventario no depende de ella');
+    assert.equal((await p23.comoAnon().rpc('auditar_inventario', { token_sniper: tkP23.token, keko: '-DemoNoche', hotel: 'es', inventario: [] })).error, null, 'la foto del inventario no depende de ella');
     const est23 = await crearServicioInstalacion().comprobar(p23.comoAnon());
     assert.deepEqual([est23.completa, est23.siguiente], [false, '20261020000000_foto_mercadillo.sql'], 'el asistente ve que falta la 24');
     const mig24 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261020000000_foto_mercadillo.sql'), 'utf8');
@@ -3687,9 +3743,9 @@ async function main() {
     const fdMa = { estado: () => ({ disponible: false }), porSpriteId: (s, t) => (s === SPR.pat && t === 'suelo' ? { nombre: 'Patito Dientes de Sable Ámbar', classname: 'patito_ambar', revision: 9, sprite_id: s, tipo: t } : null) };
     const negMa = crearServicioNegocio({ conexion: conexMa, furnidata: fdMa });
     const anonMa = ma.comoAnon();
-    const tkMa = (await negMa.crearToken('Sniper-k2')).token;
-    const tkMa3 = (await negMa.crearToken('Sniper-k3')).token;
-    const JD = '-JDark';
+    const tkMa = (await negMa.crearToken('Sniper-demo2')).token;
+    const tkMa3 = (await negMa.crearToken('Sniper-demo3')).token;
+    const JD = '-DemoNoche';
     const sqlMa = async (q, p = []) => (await ma.pg.query(q, p)).rows;
     const H168 = 168 * H;
     const minuto = (t) => Math.floor(t / 60000) * 60000;
@@ -3737,13 +3793,13 @@ async function main() {
 
     // 1) Sin foto del Mercadillo, como siempre: mismas filas y mismo numero que antes de la v2.2.0.
     await fotoMa(JD, tkMa, {});
-    await fotoMa('Claudio4.8', tkMa3, {});
+    await fotoMa('Demo4.8', tkMa3, {});
     await evMa([compraVs('ma_hel', SPR.hel, 1, 70)]);
     let aMa = await negMa.auditoria(JD);
     assert.deepEqual([aMa.con_mercadillo, aMa.mercadillo, aMa.mercado, aMa.aclarando, aMa.pendientes, aMa.filas.map((f) => [f.sprite_id, f.categoria, f.mercado])],
       [true, null, [], [], 1, [[SPR.hel, 'faltante', undefined]]], 'sin foto del Mercadillo, un evento reciente no aclara nada: como hoy');
     assert.deepEqual(aMa.filas, (await ma.rpc('auditoria_inventario', { p_keko: JD })).data.filas);
-    assert.deepEqual((await negMa.resumenAuditoria()).kekos.map((k) => [k.keko, k.pendientes, k.leida_en]).sort(), [[JD, 1, null], ['Claudio4.8', 0, null]]);
+    assert.deepEqual((await negMa.resumenAuditoria()).kekos.map((k) => [k.keko, k.pendientes, k.leida_en]).sort(), [[JD, 1, null], ['Demo4.8', 0, null]]);
 
     // 2) La Heladera: a la venta en Habbo y en la app en la mano. Recien vista se aclara sola; luego pide tu clic.
     const tHel = Date.now() - 25 * 60000;
@@ -3756,7 +3812,7 @@ async function main() {
     assert.ok(Math.abs(aMa.hasta - Date.now() - 10 * 60000) < 5000, 'diez minutos como mucho');
     assert.equal(aMa.mercadillo.conteo.aclarandose, 1);
     let rMa = await negMa.resumenAuditoria();
-    assert.deepEqual([rMa.pendientes, rMa.hasta, rMa.kekos.map((k) => [k.keko, k.pendientes]).sort()], [0, aMa.hasta, [[JD, 0], ['Claudio4.8', 0]]]);
+    assert.deepEqual([rMa.pendientes, rMa.hasta, rMa.kekos.map((k) => [k.keko, k.pendientes]).sort()], [0, aMa.hasta, [[JD, 0], ['Demo4.8', 0]]]);
     await fijarMa();
     aMa = await negMa.auditoria(JD);
     let fMa = filaMa(aMa, SPR.hel);
@@ -3835,12 +3891,12 @@ async function main() {
     await negMa.vender(fonA.id, { cantidad: 2, precio_venta: 120, moneda_venta: 'creditos' });
     const mover6 = (hacia, cantidad = 1) => negMa.resolverSinOferta(refMa(SPR.fon, { accion: 'mover', hacia, lotes: [{ lote_id: fonA.id, cantidad }] }));
     await rechaza(mover6(' '), /Falta el keko/);
-    await rechaza(mover6('-jdark'), /el mismo/);
+    await rechaza(mover6('-demonoche'), /el mismo/);
     await rechaza(mover6('x'.repeat(61)), /60 caracteres/);
-    await mover6('claudio4.8');
+    await mover6('demo4.8');
     await mover6('Bodega Uno');
     assert.deepEqual((await lotesMa(SPR.fon)).map((l) => [l.estado, l.cantidad, l.keko, l.lista, l.costo]),
-      [['publicado', 2, JD, 120, 80], ['vendido', 2, JD, 120, 80], ['comprado', 1, 'Claudio4.8', null, 80], ['comprado', 1, 'Bodega Uno', null, 80]], 'el keko que ya conoces, con su nombre; uno nuevo queda como manual');
+      [['publicado', 2, JD, 120, 80], ['vendido', 2, JD, 120, 80], ['comprado', 1, 'Demo4.8', null, 80], ['comprado', 1, 'Bodega Uno', null, 80]], 'el keko que ya conoces, con su nombre; uno nuevo queda como manual');
     assert.deepEqual((await sqlMa('select nombre from public.kekos')).map((k) => k.nombre), ['Bodega Uno']);
     await negMa.resolverSinOferta(refMa(SPR.fon, { accion: 'borrar', lotes: [{ lote_id: fonA.id, cantidad: 1 }] }));
     assert.equal((await lotesMa(SPR.fon))[0].cantidad, 1);
@@ -3876,7 +3932,7 @@ async function main() {
     aMa = await negMa.auditoria(JD);
     cMa = cajaMa(tarjetaMa(aMa, SPR.pat), 'sin_registrar');
     assert.deepEqual([cMa.unidades, cMa.ofertas.map((o) => o.precio)], [1, [240]]);
-    assert.deepEqual((await negMa.quitarOfertas({ keko: '-jdark', ofertas: idsOf(cMa) })).ofertas, 1);
+    assert.deepEqual((await negMa.quitarOfertas({ keko: '-demonoche', ofertas: idsOf(cMa) })).ofertas, 1);
     const quitada = idsOf(cMa)[0];
     aMa = await negMa.auditoria(JD);
     assert.deepEqual([aMa.pendientes, aMa.mercado, aMa.mercadillo.conteo.quitadas, aMa.mercadillo.quitadas.map((q) => [q.offer_id, q.nombre, q.precio])], [0, [], 1, [[quitada, 'Patito Dientes de Sable Ámbar', 240]]]);
@@ -3892,7 +3948,7 @@ async function main() {
     await fijarMa();
     await negMa.quitarOfertas({ keko: JD, ofertas: idsOf(cMa) });
     assert.deepEqual((await sqlMa('select offer_id::int as o from public.exclusiones_mercadillo')).map((x) => x.o), idsOf(cMa), 'las de ofertas que ya no existen se van');
-    await rechaza(negMa.quitarOfertas({ keko: 'Claudio4.8', ofertas: [1] }), /Todavía no llegó el Mercadillo/);
+    await rechaza(negMa.quitarOfertas({ keko: 'Demo4.8', ofertas: [1] }), /Todavía no llegó el Mercadillo/);
 
     // 8) LTD Dragon: publicado sin numero a 950 y en Habbo el #112 a 900. Y un lote de 3 con 1 a otro precio.
     await evMa([compraVs('ma_dra', SPR.dra, 1, 600), publicarVs('ma_dra_p', SPR.dra, 1, 950, tS2)]);
@@ -4006,7 +4062,7 @@ async function main() {
     assert.ok(cajaMa(filaMa(aMa, SPR.reg), 'sin_publicar').evento_en, 'y la caja sabe que hay un evento mas nuevo que las fotos');
 
     // 12) El resumen dice lo mismo que la Auditoria de cada keko (el numero del menu y los avisos).
-    await leeMa('Claudio4.8', tkMa3, [ofMa(SPR.fon, 120, tS2)]);
+    await leeMa('Demo4.8', tkMa3, [ofMa(SPR.fon, 120, tS2)]);
     await pasaMa();
     rMa = await negMa.revisionAuditoria();
     for (const k of rMa.kekos) {
@@ -4041,7 +4097,7 @@ async function main() {
     }
     // La limpieza profunda del keko se lleva tambien sus exclusiones.
     assert.ok((await sqlMa('select count(*)::int as n from public.exclusiones_mercadillo'))[0].n > 0);
-    const idTk = (await sqlMa("select id from public.tokens_sniper where nombre = 'Sniper-k2'"))[0].id;
+    const idTk = (await sqlMa("select id from public.tokens_sniper where nombre = 'Sniper-demo2'"))[0].id;
     await negMa.revocarToken(idTk);
     assert.equal((await ma.rpc('eliminar_tokens_sniper', { p_ids: [idTk], p_limpieza: true })).error, null);
     assert.equal((await sqlMa('select count(*)::int as n from public.exclusiones_mercadillo'))[0].n, 0);
@@ -4056,7 +4112,7 @@ async function main() {
     const conexM24 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: m24 });
     await conexM24.iniciar();
     const negM24 = crearServicioNegocio({ conexion: conexM24, furnidata: fdMa });
-    const tk24 = (await negM24.crearToken('Sniper-k2')).token;
+    const tk24 = (await negM24.crearToken('Sniper-demo2')).token;
     const manda24 = async (fn, args) => assert.equal((await m24.comoAnon().rpc(fn, { token_sniper: tk24, keko: JD, hotel: 'es', ...args })).error, null);
     await manda24('auditar_inventario', { inventario: [{ sprite_id: 7001, tipo: 'suelo', cantidad: 2 }] });
     await m24.comoAnon().rpc('registrar_eventos_sniper', { token_sniper: tk24, eventos: [compraVs('m24_c', 7001, 1, 9)] });
@@ -4120,7 +4176,7 @@ async function main() {
     const anonFz = fz.comoAnon();
     const tkFz = await negFz.crearToken('VPS Ux');
     const tkViejoFz = await negFz.crearToken('VPS Viejo');
-    const fotoFz = async (inventario, keko = 'Ux_Data', token = tkFz.token) => {
+    const fotoFz = async (inventario, keko = 'Sol_Demo', token = tkFz.token) => {
       const r = await anonFz.rpc('auditar_inventario', { token_sniper: token, keko, hotel: 'es', inventario });
       assert.equal(r.error, null);
       return r.data;
@@ -4141,7 +4197,7 @@ async function main() {
     };
     // Un fantasma: comprado, publicado hace 8 dias, volvio a la mano, «Entrada con costo» y (si
     // republicar) vuelto a publicar por el Sniper.
-    const fantasmaFz = async (id, sprite, { compradas = 1, publicadas = 1, republicar = 1, ltd = null, fechaRe = Date.now(), token = tkFz.token, keko = 'Ux_Data' } = {}) => {
+    const fantasmaFz = async (id, sprite, { compradas = 1, publicadas = 1, republicar = 1, ltd = null, fechaRe = Date.now(), token = tkFz.token, keko = 'Sol_Demo' } = {}) => {
       const extra = ltd ? { numero_ltd: ltd } : {};
       const c = await evFz([compraVs(id + '_c', sprite, compradas, 50, extra)], token);
       const furni = c.eventos[0].furni_id;
@@ -4171,21 +4227,21 @@ async function main() {
     const furniDeFz = async (lote) => (await sqlQFz('select furni_id from public.compras where id = $1', [lote]))[0].furni_id;
     await publicadoFz('fz16', 995016);
     const compraManualFz = await publicadoFz('fz17', 995017);
-    await negFz.crearCompra({ furni_id: await furniDeFz(compraManualFz), cantidad: 1, precio_compra: 50, keko: 'Ux_Data' });
+    await negFz.crearCompra({ furni_id: await furniDeFz(compraManualFz), cantidad: 1, precio_compra: 50, keko: 'Sol_Demo' });
     const antesFz = await publicadoFz('fz18', 995018);
-    const entradaAntesFz = await negFz.entradaAuditoria({ furni_id: await furniDeFz(antesFz), cantidad: 1, precio: 50, keko: 'Ux_Data' });
+    const entradaAntesFz = await negFz.entradaAuditoria({ furni_id: await furniDeFz(antesFz), cantidad: 1, precio: 50, keko: 'Sol_Demo' });
     await sqlQFz("update public.compras set fecha_compra = (now() - interval '10 days')::date where id = $1", [entradaAntesFz.id]);
     const pocasFz = await evFz([compraVs('fz19_c', 995019, 2, 50)]);
     await negFz.activarPendientes({ furni_id: pocasFz.eventos[0].furni_id });
     await evFz([publicarVs('fz19_p', 995019, 2, 60, haceFz(8))]);
-    await negFz.entradaAuditoria({ furni_id: pocasFz.eventos[0].furni_id, cantidad: 1, precio: 50, keko: 'Ux_Data' });
+    await negFz.entradaAuditoria({ furni_id: pocasFz.eventos[0].furni_id, cantidad: 1, precio: 50, keko: 'Sol_Demo' });
     // Con huella por la hora del equipo: caduco ayer a las 02:00 UTC (la noche anterior en Colombia) y la
     // entrada lleva la fecha local de esa noche, un dia antes que la UTC.
     const ayerFz = new Date();
     ayerFz.setUTCDate(ayerFz.getUTCDate() - 1);
     ayerFz.setUTCHours(2, 0, 0, 0);
     const husoFz = await publicadoFz('fz20', 995020, {}, ayerFz.getTime() - 168 * H);
-    const entradaHusoFz = await negFz.entradaAuditoria({ furni_id: await furniDeFz(husoFz), cantidad: 1, precio: 50, keko: 'Ux_Data' });
+    const entradaHusoFz = await negFz.entradaAuditoria({ furni_id: await furniDeFz(husoFz), cantidad: 1, precio: 50, keko: 'Sol_Demo' });
     await sqlQFz('update public.compras set fecha_compra = $2::date where id = $1', [entradaHusoFz.id, new Date(ayerFz.getTime() - 24 * H).toISOString().slice(0, 10)]);
     await negFz.crearKeko('Bodega');
     const bodegaFz = await negFz.crearCompra({ furni_id: dragonFz.furni, cantidad: 1, precio_compra: 40, keko: 'Bodega' });
@@ -4201,10 +4257,10 @@ async function main() {
     assert.deepEqual(fFz.regresos.map((x) => x.sprite_id), [995005], 'lo real que volvio a la mano lo devuelve la foto');
     // La foto es de hace 20 min (lo de fz6 caduco despues) y Habbo trae de fz10 uno sin numero y el
     // LTD #77, que la app tiene en la mano (un LTD no cuenta como unidad sin numero).
-    await negFz.crearCompra({ furni_id: await furniDeFz(sobraFz), cantidad: 1, precio_compra: 50, keko: 'Ux_Data', numero_ltd: 77 });
+    await negFz.crearCompra({ furni_id: await furniDeFz(sobraFz), cantidad: 1, precio_compra: 50, keko: 'Sol_Demo', numero_ltd: 77 });
     await sqlQFz("update public.inventario_habbo set recibido_en = now() - interval '20 minutes', "
-      + "furnis = furnis || '[{\"sprite_id\": 995010, \"tipo\": \"suelo\", \"cantidad\": 2, \"ltds\": [77]}]'::jsonb where keko = 'Ux_Data'");
-    await evFz([{ tipo_evento: 'venta', id_externo: 'fz11_v', oferta_id: null, hotel: 'es', keko: 'Ux_Data', sprite_id: 995011, tipo: 'suelo', precio: 70, numero_ltd: null, fecha: Date.now() }]);
+      + "furnis = furnis || '[{\"sprite_id\": 995010, \"tipo\": \"suelo\", \"cantidad\": 2, \"ltds\": [77]}]'::jsonb where keko = 'Sol_Demo'");
+    await evFz([{ tipo_evento: 'venta', id_externo: 'fz11_v', oferta_id: null, hotel: 'es', keko: 'Sol_Demo', sprite_id: 995011, tipo: 'suelo', precio: 70, numero_ltd: null, fecha: Date.now() }]);
     const ventasFz = async () => sqlQFz("select count(*)::int n, coalesce(sum(ganancia_cr), 0)::float g from public.v_compras where estado = 'vendido'");
     const totalFz = async () => (await sqlQFz('select count(*)::int n from public.compras'))[0].n;
     const ventasAntesFz = await ventasFz();
@@ -4233,8 +4289,8 @@ async function main() {
     assert.deepEqual(planJsFz.map(filaFz).sort(), planRFz.slice(1).map(filaFz).sort(), 'el aviso y el paso 1 dan las mismas filas, con los mismos motivos');
     assert.ok(planJsFz.filter((f) => !f.fantasma).every((f) => f.unidades === 0 && f.lotes_fantasma.length === 0), 'lo que no es fantasma no suma en el aviso');
     const avisoFz = await negFz.fantasmas();
-    assert.deepEqual([avisoFz.disponible, avisoFz.migracion21, avisoFz.unidades, avisoFz.lotes, avisoFz.kekos.slice().sort()], [true, true, 8, 7, ['Ux_Data', 'Viejo']],
-      'el aviso: los 7 de Ux_Data y el de Viejo, aunque su inventario sea viejo (el paso 1 pedira uno nuevo)');
+    assert.deepEqual([avisoFz.disponible, avisoFz.migracion21, avisoFz.unidades, avisoFz.lotes, avisoFz.kekos.slice().sort()], [true, true, 8, 7, ['Sol_Demo', 'Viejo']],
+      'el aviso: los 7 de Sol_Demo y el de Viejo, aunque su inventario sea viejo (el paso 1 pedira uno nuevo)');
     assert.deepEqual(avisoFz.fantasmas.filter((f) => !f.inventario_reciente).map((f) => [f.keko, f.lotes_fantasma]), [['Viejo', viejoFz.viejo]]);
     const filaHusoFz = avisoFz.fantasmas.find((f) => f.lotes_fantasma.includes(husoFz));
     assert.deepEqual([filaHusoFz.furni_id, filaHusoFz.entradas_dias], [await furniDeFz(husoFz), [new Date(ayerFz.getTime() - 24 * H).toISOString().slice(0, 10)]],
@@ -4249,12 +4305,12 @@ async function main() {
     const estadoFz = async (id) => ((await sqlQFz('select estado from public.compras where id = $1', [id]))[0] || {}).estado;
     assert.deepEqual(await Promise.all([tardeFz, margenFz, ltdSoloFz, sobraFz, viejoFz.viejo[0], dragonFz.nuevo[0], patitaFz.nuevo[0], bodegaFz.id, sinKekoFz.id, realFz, vigenteFz].map(estadoFz)),
       ['publicado', 'publicado', 'publicado', 'publicado', 'publicado', 'publicado', 'publicado', 'publicado', 'publicado', 'comprado', 'vendido'], 'lo demas sigue igual');
-    assert.deepEqual((await negFz.auditoria('Ux_Data')).filas.map((x) => [x.sprite_id, x.categoria]), [[995010, 'sobrante']], 'la Auditoria no cambia');
+    assert.deepEqual((await negFz.auditoria('Sol_Demo')).filas.map((x) => [x.sprite_id, x.categoria]), [[995010, 'sobrante']], 'la Auditoria no cambia');
     assert.deepEqual(await sqlQFz("select has_table_privilege('anon', 'respaldo.fantasmas', 'select') a, has_table_privilege('authenticated', 'respaldo.fantasmas', 'select') b"),
       [{ a: false, b: false }], 'la copia no la ve la app ni la clave publica');
     assert.equal((await correrFz('1-revisar.sql'))[0].borrar, 0);
     assert.match((await correrFz('2-limpiar.sql'))[0].furni, /Se borraron 0 unidades/, 'otra vez no borra nada');
-    assert.deepEqual((await negFz.fantasmas()).kekos, ['Viejo'], 'limpio Ux_Data, el aviso solo sigue por el keko del inventario viejo');
+    assert.deepEqual((await negFz.fantasmas()).kekos, ['Viejo'], 'limpio Sol_Demo, el aviso solo sigue por el keko del inventario viejo');
 
     // Otra limpieza con un fantasma nuevo; 3-deshacer devuelve primero esa y luego la anterior, una vez cada una.
     const nuevoFz = await fantasmaFz('fz15', 995015);

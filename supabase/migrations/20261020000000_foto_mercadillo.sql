@@ -4,7 +4,7 @@
 -- Cómo aplicarlo: Supabase → SQL Editor → pega este archivo completo → Run.
 -- Es una sola transacción del editor y se puede ejecutar más de una vez.
 --
--- Lo que se vio el 21-12-2026 (La Heladera Ocre de -JDark): la foto del inventario devolvio
+-- Lo que se vio el 21-12-2026 (una unidad de un furni): la foto del inventario devolvio
 -- el lote a Comprado, el keko lo volvio a publicar y ese evento publicar nunca llego. La app
 -- decia «en la mano 1» y Habbo 0, y nada podia aclararlo: la app solo sabe lo que hay a la
 -- venta por los eventos. Desde aqui el Sniper puede mandar tambien lo que hay A LA VENTA:

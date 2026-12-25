@@ -332,7 +332,7 @@ export function duracion(ms) {
   return dias + (dias === 1 ? ' día' : ' días');
 }
 
-// Los filtros activos como chips («Keko: xJp ✕»). El rango no: ya se ve en su botón.
+// Los filtros activos como chips («Keko: zBodega ✕»). El rango no: ya se ve en su botón.
 // nombreKeko(clave): como se muestra un keko (sus claves van en minusculas).
 export function activos(filtros, nombreKeko, ahora) {
   var f = filtros || {};

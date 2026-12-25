@@ -83,7 +83,7 @@ export function ambitoDe(keko) {
   return keko && keko.clave ? { keko: keko.nombre } : { sin_keko: true };
 }
 
-// Para los textos de los modales: « en xJp», « sin keko» o nada (todos los kekos).
+// Para los textos de los modales: « en zBodega», « sin keko» o nada (todos los kekos).
 export function textoAmbito(ambito) {
   return !ambito ? '' : ambito.sin_keko ? ' sin keko' : ' en ' + ambito.keko;
 }
