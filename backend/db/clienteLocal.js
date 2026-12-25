@@ -142,8 +142,8 @@ class Consulta {
   }
 
   select(columnas = '*') {
-    if (this.op === 'select') this.columnas = columnas;
-    else this.devolver = true;
+    this.columnas = columnas;
+    if (this.op !== 'select') this.devolver = true;
     return this;
   }
   insert(v) { this.op = 'insert'; this.valores = Array.isArray(v) ? v : [v]; return this; }
@@ -173,22 +173,24 @@ class Consulta {
       }).join(' and ');
     };
     const tabla = `public.${this.tabla}`;
+    const cols = this.columnas === '*' ? '*' : this.columnas.split(',').map((s) => ident(s.trim())).join(', ');
     if (this.op === 'select') {
-      const cols = this.columnas === '*' ? '*' : this.columnas.split(',').map((s) => ident(s.trim())).join(', ');
       let sql = `select ${cols} from ${tabla}${where()}`;
       if (this.ordenes.length) sql += ' order by ' + this.ordenes.join(', ');
       if (this.limite !== null) sql += ` limit ${this.limite}`;
       if (this.desde !== null) sql += ` offset ${this.desde}`;
       return { sql, params };
     }
-    const ret = this.devolver ? ' returning *' : '';
+    // Solo las columnas pedidas, como Supabase: una columna sin permiso de lectura (la huella de
+    // tokens_widget) no puede impedir la escritura ni volver con ella.
+    const ret = this.devolver ? ` returning ${cols}` : '';
     if (this.op === 'insert' || this.op === 'upsert') {
-      const cols = [...new Set(this.valores.flatMap((f) => Object.keys(f)))].map(ident);
-      const filas = this.valores.map((f) => `(${cols.map((c) => (c in f ? p(f[c]) : 'default')).join(', ')})`);
-      let sql = `insert into ${tabla} (${cols.join(', ')}) values ${filas.join(', ')}`;
+      const campos = [...new Set(this.valores.flatMap((f) => Object.keys(f)))].map(ident);
+      const filas = this.valores.map((f) => `(${campos.map((c) => (c in f ? p(f[c]) : 'default')).join(', ')})`);
+      let sql = `insert into ${tabla} (${campos.join(', ')}) values ${filas.join(', ')}`;
       if (this.op === 'upsert') {
         const conf = String(this.conflicto || 'id').split(',').map((s) => ident(s.trim()));
-        const set = cols.filter((c) => !conf.includes(c)).map((c) => `${c} = excluded.${c}`);
+        const set = campos.filter((c) => !conf.includes(c)).map((c) => `${c} = excluded.${c}`);
         sql += ` on conflict (${conf.join(', ')}) do ${set.length ? 'update set ' + set.join(', ') : 'nothing'}`;
       }
       return { sql: sql + ret, params };

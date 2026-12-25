@@ -11,7 +11,7 @@
 //                   anon) o un error propio de la funcion (PTxxx)       => instalada
 //   - otra cosa  -> clave o URL mal, proyecto pausado, sin internet     => no se sabe
 // Como anon no puede ejecutar las funciones de la app, las sondas nunca escriben nada;
-// las dos funciones del sniper que anon si ejecuta reciben un token invalido y cortan.
+// las funciones del sniper y del widget que anon si ejecuta reciben un token invalido y cortan.
 //
 // Cada migracion nueva DEBE sumar aqui su sonda: `npm run verificar` lo exige.
 
@@ -53,6 +53,7 @@ const MIGRACIONES = [
   { archivo: '20261019000000_publicar_lo_caducado.sql', titulo: 'El Sniper vuelve a publicar lo que caducó en el Mercadillo', sonda: funcion('oferta_caducada_en', { p_publicado_en: '2026-01-01T00:00:00Z', p_momento: '2026-01-09T00:00:00Z' }) },
   { archivo: '20261020000000_foto_mercadillo.sql', titulo: 'La foto del Mercadillo que envía el Sniper (en observación)', sonda: funcion('auditoria_mercadillo', { p_keko: 'sonda' }) },
   { archivo: '20261021000000_auditoria_con_mercadillo.sql', titulo: 'La Auditoría con el Mercadillo y sus botones', sonda: funcion('auditoria_con_mercadillo', { p_keko: 'sonda' }) },
+  { archivo: '20261022000000_resumen_widget.sql', titulo: 'El resumen para el widget del iPhone (token de solo lectura)', sonda: funcion('resumen_widget', { p_token: TOKEN_SONDA, p_zona: 'UTC' }) },
 ];
 
 const FALTA = new Set(['PGRST202', '42883', '42703', 'PGRST204', 'PGRST205', '42P01']);

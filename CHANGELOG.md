@@ -8,6 +8,19 @@ Cada versión indica en **Migraciones de Supabase** si hace falta ejecutar un ar
 nuevo de `supabase/migrations/`. Las apps instaladas se actualizan solas, así que esa
 migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
+## [2.3.0] - en curso
+
+### Añadido
+
+- **La base para un widget del iPhone.** Una función nueva, `resumen_widget`, entrega las cifras
+  del Resumen y las de cada keko a un widget, con un token propio que solo sirve para leer y se
+  puede revocar. No cambia ningún lote.
+
+### Migraciones de Supabase
+
+- `20261022000000_resumen_widget.sql` (la 26). Sin ella, la app funciona igual; solo falta el
+  resumen para el widget.
+
 ## [2.2.0] - 2026-12-21
 
 ### Añadido

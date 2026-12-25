@@ -27,7 +27,7 @@ function fecha(d) {
 // Recorta y tacha lo que nunca debe quedar en un archivo que se va a compartir.
 function limpiar(texto) {
   return String(texto === undefined || texto === null ? '' : texto)
-    .replace(/hbi_[A-Za-z0-9_-]{6,}/g, 'hbi_…')
+    .replace(/(hb[iw]_)[A-Za-z0-9_-]{6,}/g, '$1…')
     .replace(/eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{5,}/g, '[jwt]')
     .slice(0, LARGO);
 }
