@@ -2,7 +2,8 @@
 -- consulta que mira y no cambia nada.
 --
 -- Uso: pegar en el SQL Editor de Supabase y pulsar Run. Sale, por keko, si su foto llega y que
--- cuadra; y debajo cada diferencia que vieron las fotos en los ultimos dias.
+-- cuadra; cuanto se movio (ACTIVIDAD); y debajo cada diferencia que vieron las fotos en los ultimos
+-- dias.
 --
 -- Lo importante es lo que dice «LA CORREGIRIA SOLA»: todavia no lo hace. Comprueba en Habbo si
 -- habria acertado; de eso depende encenderlo.
@@ -10,8 +11,13 @@
 -- Las PASAJERAS (duraron menos de 10 minutos y nunca se habrian corregido) no se listan: son lo
 -- normal entre una foto y la otra, p. ej. lo que caduca y aun no salio en el inventario. Cuantas
 -- hubo se dice en la fila de cada keko; para verlas, pon 0 en «pasajera_min».
+--
+-- La ACTIVIDAD son las unidades que el Sniper aviso de ese keko: sin diferencias y con muchas
+-- publicaciones, los avisos no se pierden; sin publicaciones, todavia no se sabe. Lo registrado a
+-- mano en la app no cuenta. La base no guarda cuando llego la primera foto: si tu Sniper empezo a
+-- mandarlas otro dia, cambia «desde».
 
-with p as (select 14 as dias, 10 as pasajera_min, 'America/Bogota'::text as zona),
+with p as (select 14 as dias, 10 as pasajera_min, 'America/Bogota'::text as zona, timestamptz '2026-12-22 17:50-05' as desde),
 kekos as (
   select distinct on (t.propietario, lower(t.keko)) t.propietario, t.keko
     from public.tokens_sniper t where t.keko is not null and not t.revocado order by t.propietario, lower(t.keko), t.id
@@ -22,6 +28,26 @@ foto as (
     from kekos k
     left join public.mercadillo_habbo m on m.propietario = k.propietario and lower(m.keko) = lower(k.keko)
     left join public.inventario_habbo i on i.propietario = k.propietario and lower(i.keko) = lower(k.keko)
+),
+-- Una venta dice su keko; lo demas, el del token. Lo atrasado que la base ignoro no movio nada.
+aviso as (
+  select e.propietario, lower(coalesce(nullif(trim(e.datos->>'keko'), ''), t.keko)) as keko, e.recibido_en, e.cantidad,
+         case when e.tipo_evento = 'recuperar' and coalesce((e.datos->>'automatico')::boolean, false) then 'caducada' else e.tipo_evento end as tipo,
+         coalesce((e.resultado->>'por_asignar')::boolean, false) as por_asignar
+    from public.eventos_sniper e left join public.tokens_sniper t on t.id = e.token_id
+   where e.tipo_evento in ('publicar', 'venta', 'recuperar') and not coalesce((e.resultado->>'ignorada')::boolean, false)
+),
+actividad as (
+  select k.keko, v.desde, max(a.recibido_en) as ultimo,
+         coalesce(sum(a.cantidad) filter (where a.tipo = 'publicar'), 0)  as publicadas,
+         coalesce(sum(a.cantidad) filter (where a.tipo = 'venta'), 0)     as vendidas,
+         coalesce(sum(a.cantidad) filter (where a.tipo = 'venta' and a.por_asignar), 0) as por_asignar,
+         coalesce(sum(a.cantidad) filter (where a.tipo = 'recuperar'), 0) as retiradas,
+         coalesce(sum(a.cantidad) filter (where a.tipo = 'caducada'), 0)  as caducadas
+    from kekos k
+   cross join (select greatest(p.desde, now() - make_interval(days => p.dias)) as desde from p) v
+    left join aviso a on a.propietario = k.propietario and a.keko = lower(k.keko) and a.recibido_en >= v.desde
+   group by k.propietario, k.keko, v.desde
 ),
 diferencia as (
   select d.*, (d.resuelta_en is not null and d.habria_corregido_en is null
@@ -62,7 +88,14 @@ filas as (
          end as detalle
     from foto
   union all
-  select d.keko, case when d.habria_corregido_en is not null then 1 when d.resuelta_en is null then 2 else 3 end, d.primera_vez,
+  select keko, 1, now(), 'ACTIVIDAD', null, null,
+         format('Desde el %s: %s publicadas · %s vendidas%s · %s retiradas · %s caducadas que volvieron solas. %s',
+                to_char(desde at time zone (select zona from p), 'DD-MM HH24:MI'), publicadas, vendidas,
+                case when por_asignar > 0 then format(' (%s sin lote, por asignar)', por_asignar) else '' end, retiradas, caducadas,
+                coalesce('Ultimo aviso: ' || to_char(ultimo at time zone (select zona from p), 'DD-MM HH24:MI') || '.', 'Sin avisos todavia.'))
+    from actividad
+  union all
+  select d.keko, case when d.habria_corregido_en is not null then 2 when d.resuelta_en is null then 3 else 4 end, d.primera_vez,
          case when d.habria_corregido_en is not null then 'LA CORREGIRIA SOLA' else 'Solo aviso' end
            || case when d.resuelta_en is null then ' · sigue asi' else ' · ya cuadra' end,
          d.furni, d.unidades,

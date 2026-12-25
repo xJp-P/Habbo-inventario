@@ -3758,6 +3758,27 @@ async function main() {
     assert.match(verMk.find((f) => new RegExp(String(V9)).test(f.furni || '') && /^LA CORREGIRIA/.test(f.estado)).detalle, /Con el Mercadillo leido a las \d\d-\d\d \d\d:\d\d:\d\d y el inventario recibido a las \d\d-\d\d \d\d:\d\d:\d\d\. /);
     assert.deepEqual(verMk.filter((f) => f.estado === 'FOTO').map((f) => [f.keko, /^Leida hace 0 min/.test(f.detalle), /no llego su foto/.test(f.detalle)]),
       [['-DemoNoche', true, false], ['Demo4.8', false, true]]);
+    // La actividad: lo que aviso el Sniper de cada keko desde que llegan las fotos, contado aqui por otro camino.
+    const actMk = (filas, keko = '-DemoNoche') => { const f = filas.filter((x) => x.keko === keko && x.estado === 'ACTIVIDAD'); assert.equal(f.length, 1, 'una fila por keko'); return f[0].detalle; };
+    const numMk = (t) => { const m = /^Desde el (\d\d-\d\d \d\d:\d\d): (\d+) publicadas · (\d+) vendidas(?: \((\d+) sin lote, por asignar\))? · (\d+) retiradas · (\d+) caducadas que volvieron solas\. (Ultimo aviso: \d\d-\d\d \d\d:\d\d\.|Sin avisos todavia\.)$/.exec(t); assert.ok(m, t); return [2, 3, 4, 5, 6].map((i) => Number(m[i] || 0)); };
+    const avisosMk = (await sqlMk("select tipo_evento, cantidad, datos, resultado from public.eventos_sniper where token_id = $1 and recibido_en >= greatest(timestamptz '2026-12-22 22:50Z', now() - interval '14 days')", [tkMk.id])).filter((e) => !(e.resultado || {}).ignorada);
+    const totalMk = (si) => avisosMk.filter(si).reduce((s, e) => s + e.cantidad, 0);
+    const antesMk = numMk(actMk(verMk));
+    assert.deepEqual(antesMk, [totalMk((e) => e.tipo_evento === 'publicar'), totalMk((e) => e.tipo_evento === 'venta'), totalMk((e) => e.tipo_evento === 'venta' && e.resultado.por_asignar), totalMk((e) => e.tipo_evento === 'recuperar' && !e.datos.automatico), totalMk((e) => e.tipo_evento === 'recuperar' && e.datos.automatico)]);
+    assert.ok(antesMk[0] > 5 && antesMk[1] > 0);
+    assert.deepEqual([numMk(actMk(verMk, 'Demo4.8')), /Sin avisos todavia/.test(actMk(verMk, 'Demo4.8'))], [[0, 0, 0, 0, 0], true]);
+    assert.deepEqual(verMk.filter((f) => f.keko === '-DemoNoche').slice(0, 2).map((f) => f.estado), ['FOTO', 'ACTIVIDAD'], 'arriba, antes de las diferencias');
+    const meterMk = (id, token, tipo, cantidad, datos, resultado, cuando = 'now()') => sqlMk(`insert into public.eventos_sniper (propietario, token_id, id_externo, tipo_evento, sprite_id, cantidad, datos, resultado, recibido_en) select propietario, id, $2, $3, 1, $4, $5, $6, ${cuando} from public.tokens_sniper where id = $1`, [token, 'act_' + id, tipo, cantidad, JSON.stringify(datos), JSON.stringify(resultado)]);
+    await meterMk('p', tkMk.id, 'publicar', 3, {}, {}); await meterMk('i', tkMk.id, 'publicar', 50, {}, { ignorada: true, causa: 'caducada', cantidad: 0 });
+    await meterMk('v', tkMk.id, 'venta', 1, { keko: '-demonoche' }, { por_asignar: true }); await meterMk('w', tkMk.id, 'venta', 1, { keko: '-DemoNoche' }, { por_asignar: false });
+    await meterMk('r', tkMk.id, 'recuperar', 2, {}, {}); await meterMk('a', tkMk.id, 'recuperar', 4, { automatico: true, causa: 'caducada', keko: '-DemoNoche' }, {});
+    await meterMk('c', tkMk.id, 'compra', 60, {}, {}); await meterMk('o', tkMk3.id, 'publicar', 7, {}, {});
+    for (const [n, cuando] of [['1', "timestamptz '2026-12-22 22:49Z'"], ['2', "least(timestamptz '2026-12-22 22:49Z', now() - interval '15 days')"]]) await meterMk('viejo' + n, tkMk.id, 'publicar', 90, {}, {}, cuando);
+    await meterMk('justo', tkMk.id, 'publicar', 11, {}, {}, "greatest(timestamptz '2026-12-22 22:50Z', now() - interval '14 days') + interval '1 minute'");
+    verMk = await verObservar();
+    assert.deepEqual(numMk(actMk(verMk)).map((n, i) => n - antesMk[i]), [14, 2, 1, 2, 4], 'unidades de ese keko: sin lo ignorado, las compras, lo de otro keko ni lo de antes de las fotos');
+    assert.deepEqual(numMk(actMk(verMk, 'Demo4.8')), [7, 0, 0, 0, 0]);
+    await sqlMk("delete from public.eventos_sniper where id_externo like 'act_%'");
     const verHel = verMk.find((f) => /^LA CORREGIRIA SOLA · ya cuadra/.test(f.estado) && /1634/.test(f.furni) && /se perdio un publicar/.test(f.detalle));
     assert.match(verHel.detalle, new RegExp(`Habria hecho: publicar 1 und del lote ${loteHel} a 89 cr, publicada el \\d\\d-\\d\\d \\d\\d:\\d\\d\\. `));
     assert.ok(verMk.some((f) => /lote \d+ \(1 und\): a 95 cr, publicada el .* \(la app decia 100 cr, /.test(f.detalle)));
