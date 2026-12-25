@@ -13,6 +13,13 @@
 //     entrada de la ultima, separadas por una linea que empieza con «—».
 
 export const CHANGELOGS = {
+  '2.3.1': [
+    '¡Tu Resumen, ahora en la pantalla de inicio de tu iPhone! El nuevo widget te muestra cuánto has ganado, lo que llevas hoy, lo que tienes por vender y tus kekos, sin abrir la app. Es gratis y opcional.',
+    'Para ponerlo, entra a Ajustes → Widget del iPhone y pulsa «Configurar el widget». Son cuatro pasos y la app te lleva de la mano.',
+    'Conectar el teléfono es cosa de segundos: apuntas la cámara a un código en la pantalla y aceptas. La app te avisa cuando tu iPhone ya está conectado.',
+    'Si te pierdes en algún paso, «Ver la guía completa» lo explica todo con imágenes.',
+    'El widget solo mira: desde él nadie puede cambiar nada. Cada iPhone tiene su propio permiso y, si pierdes el teléfono, se lo quitas al instante desde Ajustes.',
+  ],
   '2.3.0': [
     'En el Resumen, lo que ganarías al vender lo que tienes publicado ahora se llama «Ganancia por vender» (antes, «Ganancia por cobrar»). También en la tabla por keko y en los destacados. Solo cambia el nombre: las cuentas son las mismas.',
   ],

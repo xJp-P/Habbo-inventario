@@ -8,6 +8,35 @@ Cada versión indica en **Migraciones de Supabase** si hace falta ejecutar un ar
 nuevo de `supabase/migrations/`. Las apps instaladas se actualizan solas, así que esa
 migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
+## [2.3.1] - 2026-12-25
+
+### Añadido
+
+- **Widget para el iPhone.** Tu ganancia de 30 días, lo de hoy, el capital en juego, lo que queda por
+  vender y tus kekos, en la pantalla de inicio. Es opcional y gratis, usa la app
+  [Scriptable](https://apps.apple.com/es/app/scriptable/id1405459188) (iOS 17 o posterior) y **solo
+  lee**: desde el widget no se puede cambiar nada. Cómo ponerlo, paso a paso y con imágenes:
+  [guía del widget](https://github.com/xJp-P/Habbo-inventario/blob/main/docs/WIDGET-IPHONE.md).
+  - **Ajustes → Widget del iPhone** trae un asistente de cuatro pasos: preparar tu Supabase, poner el
+    script en Scriptable, conectar el iPhone y agregar el widget. La app nota sola cuándo está listo
+    cada paso que depende de tu Supabase o del iPhone.
+  - **Se conecta con un código QR:** la cámara del iPhone lo lee, Scriptable pregunta si quieres
+    conectarlo y listo. El código lleva un token, así que no se guarda en ningún archivo ni registro,
+    y desaparece al conectar. Si la cámara no funciona, los datos se pueden pasar a mano.
+  - **Un token por iPhone**, que solo sirve para leer el resumen. La lista dice cuándo leyó cada uno,
+    y «Revocar» lo corta al instante.
+  - El script es público y no trae datos de nadie:
+    [`scripts/widget/HabboInventario.js`](https://github.com/xJp-P/Habbo-inventario/blob/main/scripts/widget/HabboInventario.js).
+    En Scriptable debe llamarse exactamente `HabboInventario`; con otro nombre, el código QR no lo
+    encuentra.
+
+### Migraciones de Supabase
+
+**Ninguna obligatoria.** Si no usas el widget, no hay que ejecutar nada.
+
+- `20261022000000_resumen_widget.sql` (opcional, requiere la `20261021000000`): solo para el widget.
+  El asistente la copia y te lleva al SQL Editor. No cambia tus lotes ni tus ventas.
+
 ## [2.3.0] - 2026-12-24
 
 ### Cambiado
