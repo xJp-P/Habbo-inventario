@@ -932,10 +932,8 @@ async function main() {
   assert.ok(audA.includes("h('div', { className: 'aud-rejilla' }, lista.map(dibujar || Fila))") && /className: 'aud-rejilla'[^\n]*noReg\.map\(Fila\)/.test(audA), 'la Auditoria usa la rejilla en cada seccion y en los no registrados');
   const par = ajA.slice(ajA.indexOf("className: 'aj-par'"), ajA.indexOf('eliminando ? h(EliminarTokensModal'));
   assert.ok(par.includes("'Conexión con SniperMercadillo'") && par.includes("}, 'Kekos')"), 'Ajustes: Conexion y Kekos, lado a lado');
-  // v2.3.0 (maqueta aprobada): el widget del iPhone al lado de Notificaciones; abajo quedan tres tarjetas.
-  // Solo con algun token suyo; si no, Notificaciones queda en su sitio de siempre (tercera de las cuatro de abajo).
-  assert.match(ajA, /conWidget \? h\('div', \{ className: 'aj-par' \},\n\s+h\(TarjetaWidget, [^\n]+\n\s+notificaciones\) : null/, 'Ajustes: Widget y Notificaciones, lado a lado');
-  assert.ok(ajA.indexOf("'Catálogo de Habbo.es')") < ajA.indexOf('conWidget ? null : notificaciones') && ajA.indexOf('conWidget ? null : notificaciones') < ajA.indexOf("'Cuenta y apariencia'"), 'sin el widget, Ajustes como siempre');
+  // El widget del iPhone al lado de Notificaciones, para todos (v2.3.1); abajo quedan tres tarjetas.
+  assert.match(ajA, /h\('div', \{ className: 'aj-par' \},\n\s+h\(TarjetaWidget, [^\n]+\n\s+h\(Notificaciones, [^\n]+\),\n/, 'Ajustes: Widget y Notificaciones, lado a lado, sin condiciones');
   assert.deepEqual([(ajA.match(/className: 'aj-par'/g) || []).length, (ajA.match(/h\(Notificaciones,/g) || []).length], [2, 1]);
   assert.equal((invJs.match(/h\(Columnas, \{ anchos: [^}]*, fijarPrimera: true \}\)/g) || []).length, 2, 'la tabla de los lotes de un furni reparte igual que la de afuera');
   assert.equal((invJs.match(/h\(Columnas,/g) || []).length, 2);
@@ -943,13 +941,12 @@ async function main() {
   assert.match(bkA, /setProperty\('--extra', sobraDe\(medido\) \+ 'px'\)/);
   ok('ancho de la pantalla: hasta 1180 px todo igual que siempre; con mas, lo que sobra se reparte entre las columnas (los botones y el numero de lote no crecen, manual y Sniper siguen alineados); Auditoria y Ajustes de a dos desde 1360 px');
 
-  // ── La tarjeta «Widget del iPhone» de Ajustes (core/widget.js, v2.3.0) ──
-  // Decision del dueño: lo que leen los demas usuarios no lo nombra (el CHANGELOG son las notas del Release).
-  for (const f of ['README.md', 'CHANGELOG.md', 'public/js/datos/changelogs.js']) assert.ok(!/widget/i.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')), f + ' no nombra el widget');
-  const wid = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'widget.js')).href);
-  const conexWid = datosParaSniper({ url: 'https://ejemplo.supabase.co', anonKey: 'clave-publica' });
+  // ── El widget del iPhone (v2.3.1: para todos) ──
+  const RAIZ_WID = path.join(__dirname, '..');
+  const wid = await import(pathToFileURL(path.join(RAIZ_WID, 'public', 'js', 'core', 'widget.js')).href);
+  const conexWid = datosParaSniper({ url: 'https://ejemplo.supabase.co', anonKey: 'sb_publishable_ejemplo' });
   assert.deepEqual(wid.datosDelWidget(conexWid, 'hbw_x').map((d) => [d.nombre, d.valor]),
-    [['Dirección del proyecto', 'https://ejemplo.supabase.co'], ['Clave pública', 'clave-publica'], ['Token del widget', 'hbw_x']], 'los nombres y el orden que pide el widget');
+    [['Dirección del proyecto', 'https://ejemplo.supabase.co'], ['Clave pública', 'sb_publishable_ejemplo'], ['Token del widget', 'hbw_x']], 'los nombres y el orden que pide el widget');
   assert.deepEqual(wid.datosDelWidget(datosParaSniper({ url: 'local', anonKey: 'local' }), 'hbw_x').map((d) => d.nombre), ['Token del widget']);
   assert.deepEqual(wid.datosDelWidget(null, 'hbw_x').length, 1);
   const zonaWid = process.env.TZ;
@@ -963,12 +960,99 @@ async function main() {
     assert.deepEqual([tWid({ revocado: true, ultimo_uso: new Date().toISOString() })].map((x) => [x.texto, x.vivo]), [['Ya no puede leer nada', false]]);
   } finally { if (zonaWid === undefined) delete process.env.TZ; else process.env.TZ = zonaWid; }
   assert.deepEqual([wid.esperandoUso(null), wid.esperandoUso([{ ultimo_uso: 'x' }]), wid.esperandoUso([{ ultimo_uso: null, revocado: true }]), wid.esperandoUso([{ ultimo_uso: 'x' }, { ultimo_uso: null }])], [false, false, false, true]);
-  assert.deepEqual([null, undefined, { disponible: false, tokens: [] }, { disponible: true, tokens: [] }, { disponible: true, tokens: [{ revocado: true }] }, { disponible: true, tokens: [{ revocado: false }] }].map(wid.mostrarTarjeta),
-    [false, false, false, false, true, true], 'la tarjeta solo sale si hay algun token, activo o revocado');
-  const tarjetaWid = leerFuente('js', 'componentes', 'TarjetaWidget.js');
-  assert.ok(tarjetaWid.includes("if (ok) props.onAviso(d.aviso); else props.onError("), 'no dice «copiado» si no se copio: el token no se vuelve a mostrar');
-  assert.ok(!/github|scriptable/i.test(tarjetaWid), 'sin enlace ni guia hasta que el dueño lo decida (4B)');
-  ok('tarjeta del widget (logica): los tres datos con los nombres y el orden que pide el widget; que leyo y cuando, con el dia local; solo sale si hay algun token suyo, junto a Notificaciones; sin enlace');
+  // Que muestra la tarjeta a cada uno. Quien tenga tokens siempre los ve, para poder revocarlos.
+  const otraWid = datosParaSniper({ url: 'https://supabase.mi-dominio.com', anonKey: 'x' }); const baseWid = { disponible: true, tokens: [] }; const conTokWid = { disponible: true, tokens: [{ revocado: true }] };
+  assert.deepEqual([[null, conexWid], [baseWid, null], [{ fallo: true }, conexWid], [{ disponible: false, tokens: [] }, conexWid], [baseWid, conexWid], [conTokWid, conexWid], [baseWid, otraWid], [conTokWid, otraWid], [conTokWid, { ...conexWid, demo: true }]].map((x) => wid.estadoTarjeta(...x)),
+    ['cargando', 'cargando', 'fallo', 'sin_migracion', 'sin_tokens', 'en_uso', 'incompatible', 'en_uso', 'demo']);
+  // La direccion del QR: el contrato con HabboInventario.js 1.1.0. Cada valor, codificado.
+  assert.equal(wid.direccionQR(conexWid, 'hbw_a-b_c'), 'scriptable:///run/HabboInventario?url=ejemplo.supabase.co&clave=sb_publishable_ejemplo&token=hbw_a-b_c');
+  assert.equal(wid.direccionQR({ url_proyecto: 'https://Ejemplo.supabase.co/', clave_publica: 'a+b/c=&d#e' }, 'x y&token=z'), 'scriptable:///run/HabboInventario?url=ejemplo.supabase.co&clave=a%2Bb%2Fc%3D%26d%23e&token=x%20y%26token%3Dz');
+  assert.deepEqual([[conexWid, ''], [conexWid, null], [otraWid, 't'], [{ ...conexWid, clave_publica: null }, 't'], [null, 't'], [{ url_proyecto: 'https://malo.com/x.supabase.co', clave_publica: 'c' }, 't'], [{ url_proyecto: 'http://ejemplo.supabase.co', clave_publica: 'c' }, 't']].map((x) => wid.direccionQR(...x)), Array(7).fill(null), 'sin los tres datos, o con otra pagina, no hay codigo');
+  const tarjetaWid = leerFuente('js', 'componentes', 'TarjetaWidget.js'), modalWid = leerFuente('js', 'modales', 'WidgetModal.js'), dibujoWid = leerFuente('js', 'componentes', 'CodigoQR.js'), qrFuente = leerFuente('js', 'core', 'qr.js');
+  assert.ok(modalWid.includes('if (ok) props.onAviso(aviso); else props.onError('), 'no dice «copiado» si no se copio: el token no se vuelve a mostrar');
+  for (const [n, f] of [['TarjetaWidget', tarjetaWid], ['WidgetModal', modalWid], ['CodigoQR', dibujoWid], ['qr', qrFuente]]) assert.ok(!/localStorage|sessionStorage|console\.|registrarError|fetch\(|document\.title|history\./.test(f), n + ': ni el token ni su codigo se guardan, se registran o se envian');
+  assert.deepEqual([...modalWid.matchAll(/API\.(get|post|put|del|intentar)\(([^)]*)\)/g)].filter((m) => /nuevo|token['"]?\s*:|direccion/.test(m[2])).map((m) => m[0]), [], 'el asistente no devuelve el token al servidor');
+  assert.ok(/visible \? [^\n]*texto: direccion,/.test(modalWid) && /tapado[^\n]*texto: GUIA_SCRIPT/.test(modalWid), 'tapado se dibuja el codigo de la guia, no el del token');
+  ok('widget del iPhone (tarjeta): que muestra a cada usuario, los tres datos en su orden, que leyo y cuando con el dia local; la direccion del codigo QR lleva cada valor codificado y no sale sin los tres o con otra pagina; el token no se guarda ni se envia');
+
+  // ── El codigo QR (core/qr.js): se vuelve a leer cuadro a cuadro, con otro camino ──
+  const qr = await import(pathToFileURL(path.join(RAIZ_WID, 'public', 'js', 'core', 'qr.js')).href);
+  function leerQR(m) {
+    const n = m.length, v = (n - 17) / 4; const b = (x, y) => (m[y][x] ? 1 : 0); const zona = (x, y, x0, y0, l) => x >= x0 && x < x0 + l && y >= y0 && y < y0 + l;
+    for (const [x0, y0] of [[0, 0], [n - 7, 0], [0, n - 7]]) for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) assert.equal(b(x0 + x, y0 + y), (x % 6 === 0 || y % 6 === 0 || (x > 1 && x < 5 && y > 1 && y < 5)) ? 1 : 0, 'las esquinas');
+    // El formato, en sus dos copias, y la mascara
+    let f1 = 0, f2 = 0; for (const [x, y] of [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8], [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]].reverse()) f1 = f1 * 2 + b(x, y);
+    for (let i = 14; i >= 0; i--) f2 = f2 * 2 + (i < 8 ? b(n - 1 - i, 8) : b(8, n - 15 + i));
+    assert.equal(f1, f2, 'las dos copias del formato'); const f = f1 ^ 0x5412; assert.equal(f >> 13, 1, 'correccion L'); const mascara = (f >> 10) & 7;
+    let r = f; for (let i = 14; i >= 10; i--) if ((r >> i) & 1) r ^= 0x537 << (i - 10); assert.equal(r, 0, 'el formato cuadra');
+    if (v >= 7) { let g = 0, h2 = 0; for (let i = 17; i >= 0; i--) { g = g * 2 + b(n - 11 + i % 3, i / 3 | 0); h2 = h2 * 2 + b(i / 3 | 0, n - 11 + i % 3); } let q = g; for (let i = 17; i >= 12; i--) if ((q >> i) & 1) q ^= 0x1F25 << (i - 12); assert.deepEqual([g >> 12, h2, q], [v, g, 0], 'la version, en sus dos copias'); }
+    const negra = (x, y) => [(x + y) % 2, y % 2, x % 3, (x + y) % 3, ((x / 3 | 0) + (y / 2 | 0)) % 2, (x * y) % 2 + (x * y) % 3, ((x * y) % 2 + (x * y) % 3) % 2, ((x + y) % 2 + (x * y) % 3) % 2][mascara] === 0;
+    const centros = v === 1 ? [] : ({ 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50], 11: [6, 30, 54], 12: [6, 32, 58], 13: [6, 34, 62], 14: [6, 26, 46, 66] })[v];
+    const cuadros = centros.flatMap((x) => centros.map((y) => [x, y])).filter(([x, y]) => !((x === 6 && y === 6) || (x === 6 && y === n - 7) || (x === n - 7 && y === 6)));
+    const reservado = (x, y) => zona(x, y, 0, 0, 9) || zona(x, y, n - 8, 0, 9) || zona(x, y, 0, n - 8, 9) || x === 6 || y === 6 || cuadros.some(([cx, cy]) => zona(x, y, cx - 2, cy - 2, 5)) || (v >= 7 && ((x >= n - 11 && y < 6) || (y >= n - 11 && x < 6)));
+    const bits = []; let sube = true; for (let c = n - 1; c > 0; c -= 2) { if (c === 6) c--; for (let i = 0; i < n; i++) for (const x of [c, c - 1]) { const y = sube ? n - 1 - i : i; if (!reservado(x, y)) bits.push(b(x, y) ^ (negra(x, y) ? 1 : 0)); } sube = !sube; }
+    const bytes = []; for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    // Los bloques de la norma (correccion L): [bytes de correccion, bloques], y que cada uno cuadre
+    const [ec, nb] = { 1: [7, 1], 2: [10, 1], 3: [15, 1], 4: [20, 1], 5: [26, 1], 6: [18, 2], 7: [20, 2], 8: [24, 2], 9: [30, 2], 10: [18, 4], 11: [20, 4], 12: [24, 4], 13: [26, 4], 14: [30, 4] }[v];
+    const total = bytes.length, corto = Math.floor(total / nb), cortos = nb - total % nb; const bl = Array.from({ length: nb }, () => []); let k = 0;
+    for (let i = 0; i <= corto - ec; i++) for (let j = 0; j < nb; j++) if (i < corto - ec || j >= cortos) bl[j].push(bytes[k++]); const utiles = bl.map((x) => x.slice()); for (let i = 0; i < ec; i++) for (let j = 0; j < nb; j++) bl[j].push(bytes[k++]);
+    const exp = [1]; for (let i = 1; i < 255; i++) exp.push(exp[i - 1] * 2 ^ (exp[i - 1] > 127 ? 0x11D : 0)); const log = Object.fromEntries(exp.map((x, i) => [x, i]));
+    for (const x of bl) for (let s = 0; s < ec; s++) assert.equal(x.reduce((a, c) => (a ? exp[(log[a] + s) % 255] : 0) ^ c, 0), 0, 'la correccion de errores cuadra');
+    const util = utiles.flat().map((x) => x.toString(2).padStart(8, '0')).join(''); assert.equal(util.slice(0, 4), '0100', 'modo byte'); const lb = v < 10 ? 8 : 16, largo = parseInt(util.slice(4, 4 + lb), 2);
+    return Buffer.from(Array.from({ length: largo }, (_, i) => parseInt(util.slice(4 + lb + i * 8, 12 + lb + i * 8), 2))).toString('utf8');
+  }
+  const largosQR = [1, 17, 18, 32, 53, 78, 106, 134, 154, 155, 192, 193, 230, 231, 271, 321, 367, 425, 458]; const versionesQR = new Set();
+  for (const l of largosQR) { const t = Array.from({ length: l }, (_, i) => 'aZ09-_.%&=?/:'[(i * 7 + l) % 13]).join(''); const m = qr.matrizQR(t); versionesQR.add((m.length - 17) / 4); assert.equal(leerQR(m), t, l + ' letras'); }
+  assert.deepEqual([...versionesQR], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], 'todas las versiones que puede necesitar'); assert.equal(leerQR(qr.matrizQR('ñandú 😀')), 'ñandú 😀');
+  assert.equal(qr.matrizQR('x'.repeat(2953)).length, 177); assert.throws(() => qr.matrizQR('x'.repeat(2954)), /no cabe/);
+  const pocoQR = qr.matrizQR('scriptable'); const pintado = pocoQR.map((f) => f.map(() => 0)); for (const [, x, y, a, z] of qr.trazoQR(pocoQR).matchAll(/M(\d+) (\d+)h(\d+)v1H(\d+)z/g)) { assert.equal(x, z); for (let i = 0; i < a; i++) pintado[y][Number(x) + i]++; }
+  assert.deepEqual(pintado, pocoQR.map((f) => f.map(Number)), 'el dibujo pinta cada cuadro negro una vez y ninguno blanco');
+  // Con la clave clasica (JWT, 208 letras) el codigo es mas largo: tambien cabe y se lee.
+  const jwtWid = 'eyJ' + 'a'.repeat(200) + '.b.c'; const largaWid = wid.direccionQR({ url_proyecto: 'https://abcdefghijklmnopqrst.supabase.co', clave_publica: jwtWid }, 'hbw_' + 'T'.repeat(43)); assert.equal(leerQR(qr.matrizQR(largaWid)), largaWid);
+  ok(`codigo QR (core/qr.js): ${largosQR.length + 2} textos de 1 a 458 bytes, en las versiones 1 a 14, vuelven a leerse iguales con otro lector (esquinas, formato, mascara, correccion de errores); el dibujo pinta cada cuadro una vez`);
+
+  // ── El script del widget (scripts/widget/HabboInventario.js), en un Scriptable simulado ──
+  const { simular } = require('./widget/simulador'); const rutaWid = path.join(__dirname, 'widget', 'HabboInventario.js'); const textoWid = fs.readFileSync(rutaWid, 'utf8');
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(rutaWid)).digest('hex'), 'c01e3274faaf5e9d01ee392e0841b0722496679eed17002cd1cfb9303b56125b', 'el script va tal cual se probo en un iPhone: si cambia, sube su VERSION, pruebalo alli y actualiza esta huella');
+  assert.match(fs.readFileSync(path.join(RAIZ_WID, '.gitattributes'), 'utf8'), /^scripts\/widget\/HabboInventario\.js -text$/m, 'git no le toca los saltos de linea');
+  assert.ok(paquete.build.files.includes('scripts/widget/HabboInventario.js') && !paquete.build.files.some((f) => /simulador|scripts\/widget\/\*/.test(f)), 'va en el instalador (se copia desde un Mac); el simulador, no');
+  const ID_WID = 'habbo-inventario-publico.', TOK_WID = 'hbw_' + 'x'.repeat(43), CLA_WID = 'sb_publishable_' + 'k'.repeat(31), URL_WID = 'https://proyectodeprueba.supabase.co';
+  const kekoWid = (nombre, g) => ({ nombre, origen: 'sniper', ultimo_contacto: '2026-12-25T00:13:00Z', en_mano: { unidades: 1, costo: 5 }, publicado: { unidades: 2, costo: 9 }, hoy: { ganancia: g, ventas: 1 }, d30: { ganancia: g, ventas: 1 } });
+  const resumenWid = { v: 1, calculado_en: '2026-12-25T00:25:00Z', zona: 'America/Bogota', tasa: 50, capital: { total: 1234.5 }, por_cobrar: { ganancia: 4252 }, realizado: { hoy: { ganancia: 765, ventas: 2 }, d30: { ganancia: 2526, variacion: { tipo: 'sube', valor: 0.182 } } }, por_dia: Array.from({ length: 30 }, (_, i) => ({ dia: '2026-12-01', ganancia: i })), caducan_hoy: { ofertas: 1 }, caducadas: { unidades: 0 }, por_asignar: 0, snipers: [{ nombre: 'S', ultimo_contacto: '2026-12-25T00:13:00Z' }], kekos: [kekoWid('Sol_Demo', 12), kekoWid('-DemoNoche', 3)] };
+  const redWid = (supa) => async (p) => (p.url.includes('supabase.co') ? supa || { estado: 200, json: resumenWid } : p.url.includes('/api/') ? { estado: 200, json: { name: 'x', online: true } } : { estado: 404 });
+  const abreWid = (o) => simular(rutaWid, { ahora: '2026-12-25T00:30:00Z', red: redWid(o.supa), ...o }); const tresWid = (m) => ['url', 'clave', 'token'].map((k) => m.llavero.get(ID_WID + k));
+  // Del codigo dibujado por la app a los tres datos guardados en el iPhone.
+  const conexQR = { url_proyecto: URL_WID, clave_publica: CLA_WID }; const leidoWid = leerQR(qr.matrizQR(wid.direccionQR(conexQR, TOK_WID))); const abiertoWid = new URL(leidoWid);
+  assert.deepEqual([abiertoWid.protocol, abiertoWid.pathname], ['scriptable:', '/run/' + wid.NOMBRE_SCRIPT]); const paramWid = Object.fromEntries(abiertoWid.searchParams);
+  let mWid = await abreWid({ parametros: paramWid, respuestas: [0] }); assert.deepEqual(tresWid(mWid), [URL_WID, CLA_WID, TOK_WID]); assert.equal(mWid.avisos.length, 1); assert.ok(mWid.avisos[0].mensaje.includes('proyectodeprueba.supabase.co') && !mWid.avisos[0].mensaje.includes(TOK_WID)); assert.ok(mWid.textos(mWid.presentado).includes('Ganancia, 30 días'));
+  const supaWid = mWid.peticiones.filter((p) => p.url.startsWith(URL_WID)), restoWid = mWid.peticiones.filter((p) => !p.url.startsWith(URL_WID)); assert.deepEqual([supaWid.length, supaWid[0].method, supaWid[0].url], [1, 'POST', URL_WID + '/rest/v1/rpc/resumen_widget']);
+  assert.ok(restoWid.length && restoWid.every((p) => /^https:\/\/www\.habbo\.es\/(api\/public\/users\?name=|habbo-imaging\/avatarimage\?)/.test(p.url) && !p.body && !JSON.stringify(p).includes(TOK_WID) && !JSON.stringify(p).includes(CLA_WID)), 'a Habbo.es solo va el nombre del keko');
+  assert.ok(![...mWid.archivos].some(([k, x]) => (k + JSON.stringify(x)).includes(TOK_WID)) && !mWid.registro.join().includes(TOK_WID), 'el token, solo en el llavero');
+  mWid = await abreWid({ parametros: paramWid, respuestas: [-1] }); assert.deepEqual([mWid.llavero.size, mWid.peticiones.length], [0, 0], 'cancelar no guarda nada');
+  const llaveroWid = { [ID_WID + 'url']: 'https://otro.supabase.co', [ID_WID + 'clave']: CLA_WID, [ID_WID + 'token']: 'hbw_' + 'v'.repeat(43) };
+  for (const p of [{ url: paramWid.url }, { url: '', clave: '', token: '' }, { ...paramWid, url: 'https://malo.com' }, { ...paramWid, clave: 'sb_secret_abc' }]) { mWid = await abreWid({ parametros: p, llavero: llaveroWid, respuestas: [0] }); assert.equal(mWid.avisos[0].titulo, 'Este código no sirve'); assert.deepEqual([tresWid(mWid), mWid.peticiones.length], [Object.values(llaveroWid), 0]); }
+  // Cada fallo dice que pasa, y la guia lo explica.
+  const guiaWid = fs.readFileSync(path.join(RAIZ_WID, 'docs', 'WIDGET-IPHONE.md'), 'utf8');
+  for (const [supa, texto] of [[{ estado: 401, json: { code: 'PT401' } }, 'El token no es válido o se revocó'], [{ estado: 401, json: {} }, 'La clave pública no es válida'], [{ estado: 404, json: {} }, 'Falta la función resumen_widget en Supabase'], [{ estado: 400, json: { code: 'PT400' } }, 'Supabase no reconoció tu zona horaria'], [{ estado: 500, json: {} }, 'Supabase no respondió'], [{ sinRed: true }, 'Sin conexión por ahora'], [{ estado: 200, json: { ...resumenWid, v: 2 } }, 'La app envió un formato distinto']]) {
+    mWid = await abreWid({ supa, llavero: llaveroWid, tamaño: 'large' }); assert.ok(mWid.textos(mWid.widget).includes(texto), texto); assert.ok(guiaWid.includes('«' + texto + '»'), 'la guia explica «' + texto + '»');
+  }
+  for (const texto of ['Falta conectar tu app', 'Usa el tamaño grande', 'Perfiles ocultos', 'Este código no sirve']) assert.ok(textoWid.includes(texto) && guiaWid.includes('«' + texto + '»'), texto);
+  ok('script del widget: tal cual se probo en el iPhone; del codigo que dibuja la app salen los tres datos y se conecta; el token va solo a su Supabase y al llavero; un codigo malo no cambia nada; cada mensaje de error esta en la guia');
+
+  // ── La guia (docs/WIDGET-IPHONE.md) y el README ──
+  const leemeWid = fs.readFileSync(path.join(RAIZ_WID, 'README.md'), 'utf8');
+  const anclas = (t) => new Set([...t.replace(/```[\s\S]*?```/g, '').matchAll(/^#+ (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/ /g, '-')));
+  for (const [nombre, texto, dir] of [['docs/WIDGET-IPHONE.md', guiaWid, 'docs'], ['README.md', leemeWid, '.']]) {
+    const enlaces = [...texto.matchAll(/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g)].map((m) => m[1] || m[2]);
+    for (const e of enlaces.filter((x) => !/^https?:/.test(x))) { const [archivo, ancla] = e.split('#'); const destino = path.join(RAIZ_WID, dir, archivo || path.basename(nombre)); assert.ok(fs.existsSync(destino), `${nombre}: no existe ${e}`); if (ancla) assert.ok(anclas(fs.readFileSync(destino, 'utf8')).has(decodeURIComponent(ancla)), `${nombre}: no hay una seccion #${ancla}`); }
+    for (const e of enlaces.filter((x) => /xJp-P\/Habbo-inventario\/(blob\/)?main\//.test(x))) assert.ok(fs.existsSync(path.join(RAIZ_WID, e.split(/\/main\//)[1].split('#')[0])), `${nombre}: no existe ${e}`);
+  }
+  const imagenesWid = fs.readdirSync(path.join(RAIZ_WID, 'docs', 'img', 'widget')); for (const f of imagenesWid) assert.ok(guiaWid.includes('img/widget/' + f), f + ' no se usa');
+  assert.ok([...guiaWid.matchAll(/<img [^>]+>/g)].every((m) => /alt="[^"]{8,}"/.test(m[0])), 'cada imagen dice que muestra');
+  assert.ok(anclas(guiaWid).has(wid.GUIA_SCRIPT.split('#')[1]) && wid.GUIA.endsWith('/blob/main/docs/WIDGET-IPHONE.md'), 'el codigo del paso 2 abre la seccion del script');
+  assert.ok(fs.existsSync(path.join(RAIZ_WID, 'public', 'img', 'widget-ejemplo.webp')) && modalWid.includes("'/img/widget-ejemplo.webp'"));
+  for (const [n, t] of [['la guia', guiaWid], ['el README', leemeWid]]) assert.match(t, /exactamente `HabboInventario`/, n + ' avisa del nombre exacto'); assert.match(modalWid, /exactamente ', nombreScript\(\)/, 'y el asistente'); assert.equal(wid.NOMBRE_SCRIPT + '.js', path.basename(rutaWid));
+  ok(`guia del widget: sus enlaces, secciones e imagenes (${imagenesWid.length + 1}) existen, cada imagen se describe, y la guia, el README y el asistente avisan del nombre exacto`);
 
   // ── Notificaciones del sistema (electron/notificaciones.js, con piezas falsas) ──
   const notif = require('../electron/notificaciones');
@@ -4708,8 +4792,8 @@ async function main() {
     assert.deepEqual((await neg25.listarTokensWidget()).tokens.map((t) => t.nombre), ['iPhone'], 'cada usuario, los suyos');
     const idOtro = (await w25.pg.query("select id from public.tokens_widget where nombre = 'De otro'")).rows[0].id;
     for (const f of [neg25.borrarTokenWidget, neg25.revocarTokenWidget]) await assert.rejects(f(idOtro), (e) => e.code === 404);
-    assert.deepEqual(await neg25.revocarTokenWidget(deApp.id), { revocado: true, borrado: false }, 'los de otro usuario no cuentan para saber si es el ultimo');
-    await neg25.borrarTokenWidget(deApp.id);
+    assert.deepEqual(await neg25.revocarTokenWidget(deApp.id), { revocado: true });
+    assert.deepEqual((await neg25.listarTokensWidget()).tokens, []);
     await w25.pg.query('delete from auth.users where id = $1', [uid25b]);
     assert.equal((await w25.pg.query('select count(*)::int as n from public.tokens_widget')).rows[0].n, 0, 'borrar el usuario borra sus tokens');
     const tokUno = (await w25.pg.query(sqlCrear)).rows[0].token;
@@ -5110,16 +5194,27 @@ async function main() {
     assert.equal(h.status, 409, 'uno activo no se quita sin revocarlo');
     const segundoWid = (await pedir(puerto, 'POST', '/api/widget/tokens', { cuerpo: { nombre: 'iPad' } })).json;
     h = await pedir(puerto, 'POST', `/api/widget/tokens/${nuevoWid.id}/revocar`, { cuerpo: {} });
-    assert.deepEqual([h.status, h.json], [200, { revocado: true, borrado: true }], 'si quedan otros, sale de la lista');
+    assert.deepEqual([h.status, h.json], [200, { revocado: true }]);
     assert.equal((await leeWid()).error.code, 'PT401', 'revocado: deja de leer al instante');
     for (const [m, ruta] of [['POST', '/revocar'], ['DELETE', '']]) assert.equal((await pedir(puerto, m, `/api/widget/tokens/${nuevoWid.id}${ruta}`, m === 'POST' ? { cuerpo: {} } : undefined)).status, 404);
     h = await pedir(puerto, 'POST', `/api/widget/tokens/${segundoWid.id}/revocar`, { cuerpo: {} });
-    assert.deepEqual([h.status, h.json], [200, { revocado: true, borrado: false }], 'el ultimo se queda como revocado: la tarjeta no se esconde');
+    assert.deepEqual([h.status, h.json], [200, { revocado: true }]);
     assert.equal((await clienteA.comoAnon().rpc('resumen_widget', { p_token: segundoWid.token, p_zona: 'UTC' })).error.code, 'PT401');
     h = await pedir(puerto, 'GET', '/api/widget/tokens');
-    assert.deepEqual(h.json.tokens.map((t) => [t.nombre, t.revocado]), [['iPad', true]]);
-    h = await pedir(puerto, 'DELETE', `/api/widget/tokens/${segundoWid.id}`);
+    assert.deepEqual(h.json, { disponible: true, tokens: [] }, 'al revocarlos salen de la lista, tambien el ultimo');
+    // Uno revocado desde el SQL Editor se queda en la lista hasta que se quita.
+    const viejoWid = (await pedir(puerto, 'POST', '/api/widget/tokens', { cuerpo: { nombre: 'Viejo' } })).json;
+    await clienteA.pg.query('update public.tokens_widget set revocado = true where id = $1', [viejoWid.id]);
+    h = await pedir(puerto, 'GET', '/api/widget/tokens');
+    assert.deepEqual(h.json.tokens.map((t) => [t.nombre, t.revocado]), [['Viejo', true]]);
+    h = await pedir(puerto, 'DELETE', `/api/widget/tokens/${viejoWid.id}`);
     assert.deepEqual([h.status, h.json], [200, { borrados: 1 }]);
+    // Lo que copia el asistente: la migracion opcional y el script.
+    h = await pedir(puerto, 'GET', '/api/instalacion/sql/' + OPCIONALES[0].archivo);
+    assert.deepEqual([h.status, h.json.sql], [200, fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', OPCIONALES[0].archivo), 'utf8')]);
+    assert.equal((await pedir(puerto, 'GET', '/api/instalacion/sql/..%2F..%2Fpackage.json')).status, 404);
+    h = await pedir(puerto, 'GET', '/api/widget/script');
+    assert.deepEqual([h.status, h.json.script], [200, fs.readFileSync(path.join(__dirname, 'widget', 'HabboInventario.js'), 'utf8')]);
     h = await pedir(puerto, 'GET', '/api/widget/tokens');
     assert.deepEqual(h.json, { disponible: true, tokens: [] });
     ok('tokens del widget desde la API de la app: se crea y lee al momento, se ve cuando leyo, no se vuelve a mostrar ni se mezcla con los de los Snipers; al revocarlo deja de leer y sale de la lista, menos el ultimo, que queda como revocado');

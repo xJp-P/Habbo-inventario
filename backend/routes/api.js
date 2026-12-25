@@ -117,6 +117,7 @@ module.exports = function crearRutasApi({ conexion, negocio, furnidata, eventos,
   r.delete('/api/sniper/tokens/:id', async (req, res) => res.json(await negocio.borrarToken(id(req), { limpieza: req.query.limpieza === '1' })));
 
   // ── Tokens del widget del iPhone (migracion 20261022000000, opcional) ──
+  r.get('/api/widget/script', (_req, res) => res.json(instalacion.leerScriptWidget()));
   r.get('/api/widget/tokens', async (_req, res) => res.json(await negocio.listarTokensWidget()));
   r.post('/api/widget/tokens', async (req, res) => res.status(201).json(await negocio.crearTokenWidget((req.body || {}).nombre)));
   r.post('/api/widget/tokens/:id/revocar', async (req, res) => res.json(await negocio.revocarTokenWidget(id(req))));

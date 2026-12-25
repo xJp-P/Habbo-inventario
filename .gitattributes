@@ -1,0 +1,2 @@
+# El script del widget del iPhone se publica byte a byte como se probo: sin cambiar los saltos de linea.
+scripts/widget/HabboInventario.js -text

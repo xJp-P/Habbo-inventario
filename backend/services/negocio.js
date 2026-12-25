@@ -573,7 +573,7 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
   // ── Tokens del widget del iPhone (migracion 20261022000000) ───────────────
   // Aparte de los de los Snipers: solo leen resumen_widget. La huella se guarda pero la base no
   // deja volver a leerla, asi que siempre se piden columnas concretas. Sin la migracion (es
-  // opcional): { disponible: false } y la tarjeta de Ajustes no sale.
+  // opcional): { disponible: false } y la tarjeta de Ajustes ofrece instalarla.
   const MIGRACION_WIDGET = 'Para usar el widget instala la migración 20261022000000_resumen_widget.sql en el SQL Editor de tu Supabase.';
   const conMigracionWidget = async (promesa) => {
     try { return await datos(promesa); } catch (e) {
@@ -604,18 +604,15 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
   }
 
   // Revocar: el widget deja de leer al instante y el token sale de la lista (no hay datos suyos
-  // que conservar). El ULTIMO se queda como revocado: la tarjeta de Ajustes solo sale si hay algun
-  // token, y borrarlo la esconderia sin querer. Primero se revoca: si borrar falla, ya no sirve.
+  // que conservar). Primero se revoca y luego se borra: si borrar falla, ya no sirve.
   async function revocarTokenWidget(id) {
     const r = await conMigracionWidget(db().from('tokens_widget').update({ revocado: true }).eq('id', Number(id)).select('id'));
     if (!r.length) throw new ClientError('Ese token ya no existe.', 404);
-    const otros = await datos(db().from('tokens_widget').select('id').neq('id', Number(id)).limit(1));
-    if (!otros.length) return { revocado: true, borrado: false };
     await datos(db().from('tokens_widget').delete().eq('id', Number(id)).eq('revocado', true).select('id'));
-    return { revocado: true, borrado: true };
+    return { revocado: true };
   }
 
-  // Quitar de la lista uno ya revocado (el ultimo, o los que se revocaron desde el SQL Editor).
+  // Quitar de la lista uno ya revocado (los que se revocaron desde el SQL Editor).
   async function borrarTokenWidget(id) {
     const r = await conMigracionWidget(db().from('tokens_widget').delete().eq('id', Number(id)).eq('revocado', true).select('id'));
     if (r.length) return { borrados: 1 };

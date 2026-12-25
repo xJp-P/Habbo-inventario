@@ -55,6 +55,7 @@
       "!public/maqueta-*",
       "supabase/**/*",
       "scripts/limpiar-fantasmas/[1-3]-*.sql",
+      "scripts/widget/HabboInventario.js",
       "package.json",
       "!**/*.map"
     ],

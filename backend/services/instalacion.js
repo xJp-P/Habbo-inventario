@@ -23,6 +23,7 @@ const { ClientError } = require('../core/util');
 const DIR_MIGRACIONES = path.join(__dirname, '..', '..', 'supabase', 'migrations');
 const DIR_LIMPIEZA = path.join(__dirname, '..', '..', 'scripts', 'limpiar-fantasmas');
 const LIMPIEZA = ['1-revisar.sql', '2-limpiar.sql', '3-deshacer.sql'];
+const SCRIPT_WIDGET = path.join(__dirname, '..', '..', 'scripts', 'widget', 'HabboInventario.js');
 const TOKEN_SONDA = 'hbi_sonda_del_asistente';
 
 const funcion = (nombre, args) => (c) => c.rpc(nombre, args);
@@ -57,7 +58,8 @@ const MIGRACIONES = [
 ];
 
 // Las que la app NO necesita (v2.3.0, decision del dueño): ni se cuentan, ni se piden, ni salen
-// en el asistente o en el aviso ambar; sin ellas no falta ninguna funcion. Una migracion nueva
+// en el asistente o en el aviso ambar; sin ellas no falta ninguna funcion. La del widget se copia
+// desde su propia tarjeta de Ajustes. Una migracion nueva
 // obligatoria nunca puede exigir una de estas: comprueba la ultima de MIGRACIONES.
 const OPCIONALES = [
   { archivo: '20261022000000_resumen_widget.sql', titulo: 'El resumen para el widget del iPhone (token de solo lectura)', sonda: funcion('resumen_widget', { p_token: TOKEN_SONDA, p_zona: 'UTC' }) },
@@ -87,7 +89,7 @@ function crearServicioInstalacion() {
   }
 
   function leerSql(archivo) {
-    const m = MIGRACIONES.find((x) => x.archivo === archivo);
+    const m = [...MIGRACIONES, ...OPCIONALES].find((x) => x.archivo === archivo);
     if (!m) throw new ClientError('Esa migración no existe.', 404);
     return { archivo: m.archivo, sql: fs.readFileSync(path.join(DIR_MIGRACIONES, m.archivo), 'utf8') };
   }
@@ -122,7 +124,10 @@ function crearServicioInstalacion() {
     return { archivo, sql: fs.readFileSync(path.join(DIR_LIMPIEZA, archivo), 'utf8') };
   }
 
-  return { listar, leerSql, leerLimpieza, comprobar };
+  // El script del widget del iPhone (Scriptable), para copiarlo desde un Mac. No trae datos de nadie.
+  function leerScriptWidget() { return { script: fs.readFileSync(SCRIPT_WIDGET, 'utf8') }; }
+
+  return { listar, leerSql, leerLimpieza, leerScriptWidget, comprobar };
 }
 
 module.exports = { crearServicioInstalacion, MIGRACIONES, OPCIONALES, DIR_MIGRACIONES };

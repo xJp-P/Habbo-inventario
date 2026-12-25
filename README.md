@@ -10,6 +10,7 @@ Aplicación de escritorio (Windows y macOS) para llevar la compra y venta de fur
 - [Qué hace](#qué-hace)
 - [Cómo funciona](#cómo-funciona)
 - [Instalación y configuración](#instalación-y-configuración) (paso a paso)
+- [Widget del iPhone](#widget-del-iphone-opcional) (opcional)
 - [Problemas comunes](#problemas-comunes)
 - [Seguridad](#seguridad)
 - [Comisión del mercadillo](#comisión-del-mercadillo)
@@ -26,7 +27,7 @@ Aplicación de escritorio (Windows y macOS) para llevar la compra y venta de fur
 | **Inventario** | Cada lote en tres pestañas: **Comprado** (en mano, solo costo), **Publicado** y **Vendido** (lo que registró el Sniper, con la etiqueta «Vendido · Sniper» y la hora de la venta). Los lotes del mismo furni se **agrupan en una fila** con sus totales y se despliegan al hacer clic, del más antiguo al más nuevo con la marca «1º en salir» (en Comprado, con una franja de precios de compra). En la fila del furni, «Publicar todo» y «Vender» (o «Vendido» y «Retirar»); en cada lote, «Publicar» solo ese lote. En Publicado, cuánto le queda a cada oferta y la etiqueta **«Caducada»** (en un keko manual, solo cuándo se publicó, y el lápiz para cambiar el precio). Registrar ventas fuera del Sniper (tradeos sin comisión o ventas desde otro keko) y el número de serie de los **LTD** (#45). Arriba, las compras que llegaron del Sniper para revisarlas; en **Por asignar**, las ventas del Sniper que no casaron con ningún lote, para asignarlas o descartarlas |
 | **Historial** | Todas las ventas de la cuenta en orden cronológico, sin importar el keko: tarjetas con ventas, lo que entró, la ganancia y el mejor furni; un **gráfico de ganancia por día** (clic en un día = solo ese día); filtros por fechas, furni, keko, Sniper o manual y «Con pérdida» (se recuerdan); el libro agrupado por día con su subtotal y el detalle de cada venta, con «Ver en el Inventario» y «Deshacer venta». Las ventas del Sniper por asignar van en azul, para asignarlas desde ahí. **Exportar CSV** de lo filtrado, para Excel. Se pone al día solo cuando el Sniper vende |
 | **Auditoría** | Compara el inventario de Habbo que envía cada sniper (uno por keko) con lo que la app tiene en mano y muestra **solo las diferencias**: sobrantes (entrada con costo, «son de este keko» o «volvieron de otro keko»), faltantes (las vendí, están en otro keko o borrar), LTD con otro número y furnis sin registrar (agregar o quitar de la auditoría). Si el Sniper sabe lo que costó un furni, la entrada propone ese costo. Si un sobrante puede ser algo que tenías publicado, lo dice y lo regresa a Comprado con **«Volvió del Mercadillo»**. Cuando el Sniper envía también lo que ese keko tiene **a la venta**, cada furni lleva sus dos cuentas (en la mano y a la venta) y la Auditoría encuentra además lo que está a la venta y en la app sigue en la mano, lo que tiene otro precio, lo que ya no está a la venta y lo que la app no tenía anotado, cada caso con su botón. Lo recién movido sale como **«se está aclarando»** y no cuenta |
-| **Ajustes** | Los datos para configurar cada sniper y sus tokens (uno por VPS), tus **kekos** (los de los snipers y los manuales), importar desde Excel, catálogo de Habbo.es, versión y actualizaciones, tema y cuenta |
+| **Ajustes** | Los datos para configurar cada sniper y sus tokens (uno por VPS), tus **kekos** (los de los snipers y los manuales), el [widget del iPhone](#widget-del-iphone-opcional), importar desde Excel, catálogo de Habbo.es, versión y actualizaciones, tema y cuenta |
 
 **Kekos:** cada lote sabe en qué cuenta de Habbo está. El Inventario y el Mercadillo se dividen en una tarjeta por keko, con una cabecera que resume lo que hay (lotes, unidades y dinero) y, en una dona, dónde está tu dinero furni por furni. Los kekos de tus snipers se detectan solos; los **manuales** (una bodega, un keko de tradeos sin Sniper) se registran en Ajustes, nunca se auditan y no ensucian las auditorías de los snipers. «+ Compra» y «Venta» piden el keko, y lo que tenías en mano sin keko se ordena por furni desde Ajustes → Kekos.
 
@@ -111,7 +112,7 @@ Las migraciones son los archivos de [`supabase/migrations/`](supabase/migrations
 | 24 | `20261020000000_foto_mercadillo.sql` | Recibe la foto de lo que cada keko tiene a la venta en Habbo y la compara con lo publicado en la app. No cambia ningún lote |
 | 25 | `20261021000000_auditoria_con_mercadillo.sql` | La Auditoría muestra las diferencias con lo que hay a la venta y las resuelves con un clic. Nada se corrige solo |
 
-Si en la carpeta ves algún archivo que no está en esta tabla, es opcional: la app funciona completa sin él y nunca te lo pide.
+La 26, `20261022000000_resumen_widget.sql`, es **opcional**: solo hace falta para el [widget del iPhone](#widget-del-iphone-opcional). Sin ella la app funciona completa y nunca te la pide.
 
 Para cada archivo, en orden:
 
@@ -235,6 +236,20 @@ Los reintentos del bot con el mismo `id_externo` se ignoran. Si el Sniper regist
 
 Además de los eventos, el Sniper envía dos fotos de su keko para la Auditoría: el **inventario** (`auditar_inventario`) y, si su versión lo hace, lo que tiene **a la venta** (`auditar_mercadillo`). El contrato completo (campos, respuesta y errores) está en [`docs/INTEGRACION-SNIPER.md`](docs/INTEGRACION-SNIPER.md).
 
+## Widget del iPhone (opcional)
+
+<img src="public/img/widget-ejemplo.webp" align="right" width="230" alt="El widget del iPhone, con datos inventados">
+
+Tu ganancia, lo que tienes a la venta y tus kekos, en la pantalla de inicio del iPhone. Usa la app gratuita [Scriptable](https://apps.apple.com/es/app/scriptable/id1405459188) y solo lee: desde el widget nadie puede cambiar nada.
+
+1. En la app, abre **Ajustes → Widget del iPhone** y pulsa **Configurar el widget**.
+2. El asistente te lleva por cuatro pasos: preparar tu Supabase (la migración 26), poner el script en Scriptable, conectar el iPhone con un código QR y agregar el widget.
+3. El script debe llamarse exactamente `HabboInventario`: con otro nombre, el código QR no lo encuentra.
+
+**Guía completa, con imágenes:** [docs/WIDGET-IPHONE.md](docs/WIDGET-IPHONE.md).
+
+<br clear="right">
+
 ## Problemas comunes
 
 | Mensaje o síntoma | Causa | Solución |
@@ -259,8 +274,9 @@ Además de los eventos, el Sniper envía dos fotos de su keko para la Auditoría
 | Capa | Qué protege |
 |---|---|
 | Seguridad por filas (RLS) | Cada fila tiene dueño; solo tu usuario ve y cambia lo suyo |
-| Clave pública sin permisos | Con la clave pública sola no se lee ni una tabla; solo se puede llamar a la función del sniper, que exige un token |
+| Clave pública sin permisos | Con la clave pública sola no se lee ni una tabla; solo se puede llamar a las funciones del sniper y del widget, que exigen un token |
 | Tokens de sniper | Uno por VPS y revocables uno por uno. En la base solo queda su huella SHA-256 |
+| Tokens del widget | Uno por iPhone, aparte de los de los snipers: solo leen el resumen. El código QR que lleva el token no se guarda en ningún sitio |
 | Solo Habbo.es | La función del sniper rechaza cualquier otro hotel |
 | Sesión cifrada | Se guarda cifrada con la llave del sistema operativo (DPAPI en Windows, Llavero en macOS) |
 | Servidor local de la app | Escucha solo en `127.0.0.1` y bloquea peticiones de páginas web |

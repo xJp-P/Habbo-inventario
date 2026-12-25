@@ -13,8 +13,8 @@
 // proceso principal (electron/notificaciones.js); aqui solo se leen y cambian las
 // preferencias y se pide uno de prueba. En Mac el aviso es el Dock.
 //
-// Widget del iPhone (v2.3.0): componentes/TarjetaWidget.js, al lado de Notificaciones y SOLO si
-// hay algun token suyo; si no, Ajustes queda como siempre.
+// Widget del iPhone: componentes/TarjetaWidget.js, al lado de Notificaciones (para todos desde la
+// v2.3.1; es opcional y la tarjeta dice que falta para usarlo).
 
 import { h, useState, useEffect } from '../core/react.js';
 import { API } from '../core/api.js';
@@ -24,7 +24,6 @@ import { Ico } from '../componentes/iconos.js';
 import { Confirmar } from '../componentes/base.js';
 import { SelectorKeko } from '../componentes/SelectorKeko.js';
 import { TarjetaWidget } from '../componentes/TarjetaWidget.js';
-import { mostrarTarjeta } from '../core/widget.js';
 import { AsignarKekoModal } from '../modales/AsignarKekoModal.js';
 import { EliminarTokensModal } from '../modales/EliminarTokensModal.js';
 
@@ -173,7 +172,7 @@ export function AjustesView(props) {
   var sKa = useState(''); var haciaSinKeko = sKa[0]; var setHaciaSinKeko = sKa[1];
   var sKm = useState(false); var asignando = sKm[0]; var setAsignando = sKm[1];
   var sEt = useState(null); var eliminando = sEt[0]; var setEliminando = sEt[1];   // tokens a eliminar (modal)
-  var sWg = useState(null); var widget = sWg[0]; var setWidget = sWg[1];   // { disponible, tokens } del widget del iPhone
+  var sWg = useState(null); var widget = sWg[0]; var setWidget = sWg[1];   // /api/widget/tokens: { disponible, tokens }; { fallo } si no se pudo leer
   var electron = typeof window !== 'undefined' && window.electronAPI;
   var kekos = props.kekos || { disponible: false, kekos: [] };
   var kekosSniper = kekos.kekos.filter(function (k) { return k.origen === 'sniper'; });
@@ -185,7 +184,7 @@ export function AjustesView(props) {
     API.get('/api/sniper/conexion').then(function (r) { if (r) setConexion(r); });
     API.get('/api/sniper/tokens').then(function (r) { if (r) setTokens(r); });
     API.get('/api/furnidata/estado').then(function (r) { if (r) setCatalogo(r); });
-    API.intentar('GET', '/api/widget/tokens').then(function (r) { if (r.datos) setWidget(r.datos); });
+    API.intentar('GET', '/api/widget/tokens').then(function (r) { setWidget(function (antes) { return r.datos || antes || { fallo: true }; }); });
   }
   useEffect(cargar, []);
   // El catalogo se revisa solo al abrir la app: si esa revision sigue en curso, se vuelve a
@@ -303,8 +302,6 @@ export function AjustesView(props) {
 
   var ejemplo = conexion && conexion.url_eventos ? 'POST ' + conexion.url_eventos + '\napikey: <SUPABASE_ANON_KEY>\nAuthorization: Bearer <SUPABASE_ANON_KEY>\nContent-Type: application/json\n\n{ "token_sniper": "hbi_…",\n  "eventos": [\n    { "tipo_evento": "compra",    "id_externo": "…", "sprite_id": 4623, "cantidad": 1, "precio": 100, "moneda": "creditos", "hotel": "es", "notas": "…" },\n    { "tipo_evento": "publicar",  "id_externo": "pub_…", "sprite_id": 4623, "cantidad": 1, "precio_lista": 125, "moneda": "creditos", "hotel": "es" },\n    { "tipo_evento": "recuperar", "id_externo": "rec_…", "sprite_id": 4623, "cantidad": 1, "hotel": "es" },\n    { "tipo_evento": "venta",     "id_externo": "ven_…", "keko": "…", "sprite_id": 4623, "precio": 125, "fecha": 1790792395000, "hotel": "es" } ] }' : null;
 
-  var conWidget = mostrarTarjeta(widget);
-  var notificaciones = h(Notificaciones, { enVivo: conexion ? conexion.auditoria_en_vivo : null, onAviso: props.onAviso, onError: props.onError });
 
   return h('div', { className: 'contenedor fade-in', style: { display: 'flex', flexDirection: 'column', gap: 14 } },
     confirmacion ? h(Confirmar, Object.assign({}, confirmacion, {
@@ -401,9 +398,9 @@ export function AjustesView(props) {
     asignando ? h(AsignarKekoModal, { compras: props.compras, furnis: props.furnis, kekos: kekos.kekos, hacia: haciaSinKeko,
       onClose: function () { setAsignando(false); }, onAsignado: function (msg) { props.onCambio(msg); } }) : null,
 
-    conWidget ? h('div', { className: 'aj-par' },
-      h(TarjetaWidget, { conexion: conexion, tokens: widget.tokens, onTokens: setWidget, onAviso: props.onAviso, onError: props.onError }),
-      notificaciones) : null,
+    h('div', { className: 'aj-par' },
+      h(TarjetaWidget, { conexion: conexion, widget: widget, onWidget: setWidget, onAviso: props.onAviso, onError: props.onError }),
+      h(Notificaciones, { enVivo: conexion ? conexion.auditoria_en_vivo : null, onAviso: props.onAviso, onError: props.onError })),
 
     h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 14 } },
       h('div', { className: 'card' },
@@ -432,8 +429,6 @@ export function AjustesView(props) {
         h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
           h('button', { className: 'btn', onClick: actualizarCatalogo, disabled: enviando }, h(Ico, { name: 'refresh', size: 14 }), 'Actualizar ahora'),
           electron ? h('button', { className: 'btn', onClick: function () { window.electronAPI.abrirCarpetaDatos(); } }, h(Ico, { name: 'folder', size: 14 }), 'Carpeta de datos') : null)),
-
-      conWidget ? null : notificaciones,
 
       h('div', { className: 'card' },
         h('div', { className: 'card-titulo', style: { marginBottom: 4 } }, h(Ico, { name: 'settings', size: 16 }), 'Cuenta y apariencia'),

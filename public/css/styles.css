@@ -667,16 +667,32 @@ input[type=number]{-moz-appearance:textfield}
 /* Ajustes: Conexion y Kekos, lado a lado desde el mismo ancho */
 .aj-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(673px,50% - 7px)),1fr));gap:14px}
 .aud-fila:hover{border-color:var(--border2)}
-/* Ajustes › Widget del iPhone (v2.3.0): los tokens y los tres datos que pide el widget */
+/* Ajustes › Widget del iPhone (v2.3.0; el asistente y el codigo QR, v2.3.1) */
 .wg-fila{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--border)}
 .wg-nombre{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .wg-det{font-size:12px;line-height:1.5}
 .wg-punto{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px}
-.wg-nuevo{margin:2px 0 12px;overflow-wrap:anywhere}
 .wg-dato{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;font-size:13px}
 .wg-cod{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.wg-pie{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:8px;font-size:12px}
-.wg-nota{font-size:12px;line-height:1.5;margin-top:10px}
+.instrucciones a.btn{text-decoration:none}
+.wp-cuerpo{display:flex;gap:18px;align-items:center}
+.wp-sub{line-height:1.5;margin-bottom:10px}
+.wp-estado{display:flex;align-items:center;gap:7px;font-size:12.5px;margin-top:10px}
+.wp-acc{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.wp-prev{flex-shrink:0;border-radius:13px}
+@media(max-width:620px){.wp-prev{display:none}}
+.wp-t{font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.wp-nota{font-size:12px;line-height:1.55}
+.wp-qr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.wp-cod{background:#fff;border-radius:12px;overflow:hidden;position:relative;line-height:0}
+.wp-cod.tapado .qr{filter:blur(7px);opacity:.35}
+.wp-cod .btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+@media(max-width:620px){.wp-qr{grid-template-columns:1fr;justify-items:center}}
+.wp-espera{display:flex;align-items:center;gap:10px;font-size:13px;padding:11px 12px;border-radius:10px;background:var(--bg3);overflow-wrap:anywhere}
+.wp-espera.ok{background:var(--green-bg);color:var(--green);font-weight:600}
+.wp-espera .spinner{width:16px;height:16px;border-width:2px;margin:0;flex-shrink:0}
+.wp-detalle{border-top:1px solid var(--border);padding-top:10px}
+.wp-pie{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px}
 .aud-fila.sale{animation:amSale .26s ease forwards;pointer-events:none}
 @keyframes amSale{to{opacity:0;transform:translateX(14px)}}
 
