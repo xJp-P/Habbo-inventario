@@ -16,6 +16,11 @@ migración debe ejecutarse **antes** de publicar el Release en GitHub.
   del Resumen y las de cada keko a un widget, con un token propio que solo sirve para leer y se
   puede revocar. No cambia ningún lote.
 
+### Cambiado
+
+- En el Resumen, «por cobrar» ahora dice **«por vender»**: «Ganancia por vender», la columna «Por
+  vender» de la tabla por keko y «Más por vender» en los destacados. Las cuentas son las mismas.
+
 ### Migraciones de Supabase
 
 - `20261022000000_resumen_widget.sql` (la 26). Sin ella, la app funciona igual; solo falta el

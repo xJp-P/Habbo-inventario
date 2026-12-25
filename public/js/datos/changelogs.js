@@ -13,6 +13,9 @@
 //     entrada de la ultima, separadas por una linea que empieza con «—».
 
 export const CHANGELOGS = {
+  '2.3.0': [
+    'En el Resumen, lo que ganarías al vender lo que tienes publicado ahora se llama «Ganancia por vender» (antes, «Ganancia por cobrar»). También en la tabla por keko y en los destacados. Solo cambia el nombre: las cuentas son las mismas.',
+  ],
   '2.2.0': [
     'La app ya aprovecha toda tu pantalla. En el Mercadillo, el Inventario y el Historial las columnas se reparten el espacio, y en la Auditoría y Ajustes las tarjetas van de a dos cuando caben. Si escondes el menú, ganas todavía más.',
     'La Auditoría ahora también revisa lo que tienes a la venta en Habbo, no solo lo que tienes en la mano. Cada furni sale una sola vez, con sus dos cuentas una al lado de la otra.',

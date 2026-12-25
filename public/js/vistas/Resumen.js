@@ -2,7 +2,7 @@
 //
 // Maqueta aprobada por el dueño el 09-10-2026 (plan 1A a 8A y maqueta 1A a 6A): barra de control
 // fija (keko, periodo y moneda), tres cifras principales (capital en juego, ganancia realizada y
-// por cobrar), el ciclo de los furnis, rendimiento, «Necesita tu atencion» (a la altura de
+// por vender; `porCobrar` en el codigo), el ciclo de los furnis, rendimiento, «Necesita tu atencion» (a la altura de
 // «Rendimiento», con scroll por dentro), por keko y destacados (a la altura de «Por keko», tambien
 // con scroll por dentro: pedido del dueño tras probar la fase 3). Todo el dinero va en las dos
 // monedas, sin iconos: el credito es «cr» y el Lingo siempre «L» (decision del dueño).
@@ -169,7 +169,7 @@ export function ResumenView(props) {
             : !t.realizado.rangoAnterior && real.ventas ? h('div', { className: 'linea' }, 'Desde tu primera venta') : null,
           h('div', { className: 'linea' }, real.ventas ? 'Margen ' + (real.margen === null ? '—' : fmtPct(real.margen)) + ' · ' + real.ventas + pl(real.ventas, ' venta', ' ventas') : 'Sin ventas en este período'))),
       h('div', { className: 'rz-hero entra' },
-        h('div', { className: 'rz-et' }, h(Ico, { name: 'trending', size: 14 }), 'Ganancia por cobrar'),
+        h('div', { className: 'rz-et' }, h(Ico, { name: 'trending', size: 14 }), 'Ganancia por vender'),
         h(Cifra, Object.assign({ valor: pc.ganancia, signo: true }, mon)),
         h('div', { className: 'rz-pie-hero' }, pc.lotes
           ? [h('div', { key: 'e', className: 'linea' }, 'Te entraría ', h(Dual, Object.assign({ valor: pc.entraria }, mon))),
@@ -274,7 +274,7 @@ export function ResumenView(props) {
     var filasK = t.porKeko;
     var cuerpo = filasK.length ? h('table', { className: 'rz-kt' },
       h('colgroup', null, h('col'), h('col', { style: { width: '24%' } }), h('col', { style: { width: '21%' } }), h('col', { style: { width: '21%' } })),
-      h('thead', null, h('tr', null, h('th', null, 'Keko'), h('th', null, 'Capital'), h('th', null, 'Por cobrar'), h('th', { title: 'Ganancia realizada · ' + tp.titulo }, 'Realizada'))),
+      h('thead', null, h('tr', null, h('th', null, 'Keko'), h('th', null, 'Capital'), h('th', null, 'Por vender'), h('th', { title: 'Ganancia realizada · ' + tp.titulo }, 'Realizada'))),
       h('tbody', null, filasK.map(function (f) {
         var sel = keko === f.clave, otro = keko !== TODOS && !sel;
         var sub = f.origen === 'sniper' ? 'Sniper · ' + (f.inventario_en ? fmtHace(f.inventario_en) : 'sin inventario') : f.origen === 'sin' ? 'Lotes sin keko' : 'Manual';
@@ -324,7 +324,7 @@ export function ResumenView(props) {
           abrir: function () { if (props.onVerFurni) props.onVerFurni(g.furni_id); } };
       });
     }
-    var tabs = [['cobrar', 'Más por cobrar', 'Lo publicado que más ganancia te dejaría'], ['vendidos', 'Más vendidos', 'Lo que más vendiste en el período: ' + tp.titulo.toLowerCase()], ['dormido', 'Capital dormido', 'Lo que lleva ' + DORMIDO_DIAS + ' días o más en mano']];
+    var tabs = [['cobrar', 'Más por vender', 'Lo publicado que más ganancia te dejaría'], ['vendidos', 'Más vendidos', 'Lo que más vendiste en el período: ' + tp.titulo.toLowerCase()], ['dormido', 'Capital dormido', 'Lo que lleva ' + DORMIDO_DIAS + ' días o más en mano']];
     return h('div', { className: 'rz-caja rz-dest entra' },
       h('div', { className: 'rz-caja-cab' }, h('span', { className: 'titulo' }, h(Ico, { name: 'trofeo', size: 16, color: 'var(--gold)' }), 'Destacados')),
       h('div', { className: 'segmento rz-seg', style: { display: 'flex', marginBottom: 10 }, role: 'tablist' }, tabs.map(function (x) {
