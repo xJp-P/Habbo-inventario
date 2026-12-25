@@ -932,11 +932,37 @@ async function main() {
   assert.ok(audA.includes("h('div', { className: 'aud-rejilla' }, lista.map(dibujar || Fila))") && /className: 'aud-rejilla'[^\n]*noReg\.map\(Fila\)/.test(audA), 'la Auditoria usa la rejilla en cada seccion y en los no registrados');
   const par = ajA.slice(ajA.indexOf("className: 'aj-par'"), ajA.indexOf('eliminando ? h(EliminarTokensModal'));
   assert.ok(par.includes("'Conexión con SniperMercadillo'") && par.includes("}, 'Kekos')"), 'Ajustes: Conexion y Kekos, lado a lado');
+  // v2.3.0 (maqueta aprobada): el widget del iPhone al lado de Notificaciones; abajo quedan tres tarjetas.
+  assert.match(ajA, /className: 'aj-par' \},\n\s+h\(TarjetaWidget, [^\n]+\n\s+h\(Notificaciones, /, 'Ajustes: Widget y Notificaciones, lado a lado');
+  assert.deepEqual([(ajA.match(/className: 'aj-par'/g) || []).length, (ajA.match(/h\(Notificaciones,/g) || []).length], [2, 1]);
   assert.equal((invJs.match(/h\(Columnas, \{ anchos: [^}]*, fijarPrimera: true \}\)/g) || []).length, 2, 'la tabla de los lotes de un furni reparte igual que la de afuera');
   assert.equal((invJs.match(/h\(Columnas,/g) || []).length, 2);
   assert.match(bkA, /new ResizeObserver\(function \(\) \{ if \(!cuadro\) cuadro = requestAnimationFrame\(medir\); \}\)/, 'medir en el cuadro siguiente: si no, «ResizeObserver loop» enciende el boton rojo');
   assert.match(bkA, /setProperty\('--extra', sobraDe\(medido\) \+ 'px'\)/);
   ok('ancho de la pantalla: hasta 1180 px todo igual que siempre; con mas, lo que sobra se reparte entre las columnas (los botones y el numero de lote no crecen, manual y Sniper siguen alineados); Auditoria y Ajustes de a dos desde 1360 px');
+
+  // ── La tarjeta «Widget del iPhone» de Ajustes (core/widget.js, v2.3.0) ──
+  const wid = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'widget.js')).href);
+  const conexWid = datosParaSniper({ url: 'https://ejemplo.supabase.co', anonKey: 'clave-publica' });
+  assert.deepEqual(wid.datosDelWidget(conexWid, 'hbw_x').map((d) => [d.nombre, d.valor]),
+    [['Dirección del proyecto', 'https://ejemplo.supabase.co'], ['Clave pública', 'clave-publica'], ['Token del widget', 'hbw_x']], 'los nombres y el orden que pide el widget');
+  assert.deepEqual(wid.datosDelWidget(datosParaSniper({ url: 'local', anonKey: 'local' }), 'hbw_x').map((d) => d.nombre), ['Token del widget']);
+  assert.deepEqual(wid.datosDelWidget(null, 'hbw_x').length, 1);
+  const zonaWid = process.env.TZ;
+  try {
+    process.env.TZ = 'America/Bogota';
+    const tWid = (x) => wid.estadoToken({ creado_en: '2026-12-25T02:30:00Z', ultimo_uso: null, revocado: false, ...x }, Date.now());
+    assert.deepEqual(tWid({}), { texto: 'Todavía no lo ha usado', vivo: false, creado: tWid({}).creado });
+    assert.match(tWid({}).creado, /^creado el 24 /, 'el dia local, no el de la base (UTC)');
+    assert.deepEqual([tWid({ ultimo_uso: new Date(Date.now() - 6 * 60000).toISOString() }), tWid({ ultimo_uso: new Date(Date.now() - 23 * 3600000).toISOString() }), tWid({ ultimo_uso: new Date(Date.now() - 72 * 3600000).toISOString() })].map((x) => [x.texto, x.vivo]),
+      [['Leyó tu resumen hace 6 min', true], ['Leyó tu resumen hace 23 h', true], ['Leyó tu resumen hace 3 d', false]]);
+    assert.deepEqual([tWid({ revocado: true, ultimo_uso: new Date().toISOString() })].map((x) => [x.texto, x.vivo]), [['Ya no puede leer nada', false]]);
+  } finally { if (zonaWid === undefined) delete process.env.TZ; else process.env.TZ = zonaWid; }
+  assert.deepEqual([wid.esperandoUso(null), wid.esperandoUso([{ ultimo_uso: 'x' }]), wid.esperandoUso([{ ultimo_uso: null, revocado: true }]), wid.esperandoUso([{ ultimo_uso: 'x' }, { ultimo_uso: null }])], [false, false, false, true]);
+  const tarjetaWid = leerFuente('js', 'componentes', 'TarjetaWidget.js');
+  assert.ok(tarjetaWid.includes("if (ok) props.onAviso(d.aviso); else props.onError("), 'no dice «copiado» si no se copio: el token no se vuelve a mostrar');
+  assert.ok(!/github|scriptable/i.test(tarjetaWid), 'sin enlace ni guia hasta que el dueño lo decida (4B)');
+  ok('tarjeta del widget (logica): los tres datos con los nombres y el orden que pide el widget; que leyo y cuando, con el dia local; junto a Notificaciones; sin enlace');
 
   // ── Notificaciones del sistema (electron/notificaciones.js, con piezas falsas) ──
   const notif = require('../electron/notificaciones');
@@ -4596,10 +4622,25 @@ async function main() {
     assert.ok(['42883', 'PGRST202'].includes((await w25.rpc('resumen_widget', { p_token: 'x', p_zona: 'UTC' })).error.code), 'sin la 26: 404 en Supabase');
     const est25 = await crearServicioInstalacion().comprobar(w25.comoAnon());
     assert.deepEqual([est25.completa, est25.siguiente], [false, '20261022000000_resumen_widget.sql'], 'el asistente ve que falta la 26');
+    // La tarjeta de Ajustes: sin la 26 solo pide instalarla; despues funciona, y cada usuario ve lo suyo.
+    const uid25b = await w25.crearUsuario('w25b@prueba.local', 'clave-w25b');
+    await w25.auth.signInWithPassword({ email: 'w25@prueba.local', password: 'clave-w25' });
+    const conex25 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: w25 });
+    await conex25.iniciar();
+    const neg25 = crearServicioNegocio({ conexion: conex25, furnidata: { estado: () => ({ disponible: false }), porSpriteId: () => null } });
+    assert.deepEqual(await neg25.listarTokensWidget(), { disponible: false, tokens: [] });
+    for (const f of [() => neg25.crearTokenWidget('iPhone'), () => neg25.borrarTokenWidget(1)]) await assert.rejects(f(), (e) => e.code === 428 && /20261022000000_resumen_widget/.test(e.message));
     await w25.pg.exec('alter default privileges in schema public grant all on tables to anon, authenticated; '
       + 'alter default privileges in schema public grant execute on functions to anon, authenticated;');
     const mig26 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261022000000_resumen_widget.sql'), 'utf8');
     await w25.pg.exec(mig26);
+    await w25.pg.query("insert into public.tokens_widget (propietario, nombre, hash, prefijo) values ($1, 'De otro', 'h-otro', 'hbw_otro')", [uid25b]);
+    const deApp = await neg25.crearTokenWidget('iPhone');
+    assert.deepEqual((await neg25.listarTokensWidget()).tokens.map((t) => t.nombre), ['iPhone'], 'cada usuario, los suyos');
+    await assert.rejects(neg25.borrarTokenWidget((await w25.pg.query("select id from public.tokens_widget where nombre = 'De otro'")).rows[0].id), (e) => e.code === 404);
+    await neg25.borrarTokenWidget(deApp.id);
+    await w25.pg.query('delete from auth.users where id = $1', [uid25b]);
+    assert.equal((await w25.pg.query('select count(*)::int as n from public.tokens_widget')).rows[0].n, 0, 'borrar el usuario borra sus tokens');
     const tokUno = (await w25.pg.query(sqlCrear)).rows[0].token;
     assert.match(tokUno, /^hbw_/, 'con un solo usuario no hay que escribir nada');
     await w25.pg.exec(mig26);
@@ -4975,6 +5016,33 @@ async function main() {
     h = await pedir(puerto, 'DELETE', `/api/sniper/tokens/${idTk3}?limpieza=1`);
     assert.deepEqual([h.status, h.json.borrados, h.json.limpieza], [200, 1, true]);
     ok('crear, revocar y eliminar tokens desde la API de la app');
+    // Los tokens del widget del iPhone (migracion 26): crear, ver y revocar (= borrar) desde Ajustes.
+    h = await pedir(puerto, 'GET', '/api/widget/tokens');
+    assert.deepEqual([h.status, h.json], [200, { disponible: true, tokens: [] }]);
+    h = await pedir(puerto, 'POST', '/api/widget/tokens', { cuerpo: { nombre: '   ' } });
+    assert.deepEqual([h.status, /nombre/.test(h.json.error)], [400, true]);
+    h = await pedir(puerto, 'POST', '/api/widget/tokens', { cuerpo: { nombre: '  iPhone de casa ' + 'x'.repeat(80) } });
+    const nuevoWid = h.json;
+    assert.deepEqual([h.status, nuevoWid.nombre.length, nuevoWid.nombre.startsWith('iPhone de casa'), nuevoWid.revocado, nuevoWid.ultimo_uso], [201, 60, true, false, null]);
+    assert.match(nuevoWid.token, /^hbw_[\w-]{43}$/);
+    assert.equal(nuevoWid.prefijo, nuevoWid.token.slice(0, 12));
+    const leeWid = () => clienteA.comoAnon().rpc('resumen_widget', { p_token: nuevoWid.token, p_zona: 'America/Bogota' });
+    const rWid = await leeWid();
+    assert.equal(rWid.error, null, JSON.stringify(rWid.error));
+    assert.equal(rWid.data.v, 1, 'el token creado en la app ya lee el resumen');
+    h = await pedir(puerto, 'GET', '/api/widget/tokens');
+    assert.deepEqual([h.json.tokens.length, h.json.tokens[0].id, Boolean(h.json.tokens[0].ultimo_uso)], [1, nuevoWid.id, true], 'y la tarjeta ve que leyo');
+    assert.deepEqual(Object.keys(h.json.tokens[0]).sort(), ['creado_en', 'id', 'nombre', 'prefijo', 'revocado', 'ultimo_uso'], 'ni el token ni su huella vuelven a salir');
+    h = await pedir(puerto, 'GET', '/api/sniper/tokens');
+    assert.ok(!h.json.some((t) => t.prefijo === nuevoWid.prefijo), 'no se mezcla con los de los Snipers');
+    h = await pedir(puerto, 'DELETE', `/api/widget/tokens/${nuevoWid.id}`);
+    assert.deepEqual([h.status, h.json], [200, { borrados: 1 }]);
+    assert.equal((await leeWid()).error.code, 'PT401', 'revocado: deja de leer al instante');
+    h = await pedir(puerto, 'DELETE', `/api/widget/tokens/${nuevoWid.id}`);
+    assert.equal(h.status, 404);
+    h = await pedir(puerto, 'GET', '/api/widget/tokens');
+    assert.deepEqual(h.json, { disponible: true, tokens: [] });
+    ok('tokens del widget desde la API de la app: se crea y lee al momento, se ve cuando leyo, no se vuelve a mostrar ni se mezcla con los de los Snipers; revocar lo borra y deja de leer');
     h = await pedir(puerto, 'POST', '/api/kekos', { cuerpo: { nombre: 'Bodega de Ana' } });
     assert.equal(h.status, 201);
     h = await pedir(puerto, 'GET', '/api/kekos');

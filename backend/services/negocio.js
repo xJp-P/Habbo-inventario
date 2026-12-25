@@ -570,6 +570,46 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
     return { borrados: r.length };
   }
 
+  // ── Tokens del widget del iPhone (migracion 20261022000000) ───────────────
+  // Aparte de los de los Snipers: solo leen resumen_widget. La huella se guarda pero la base no
+  // deja volver a leerla, asi que siempre se piden columnas concretas. Sin la migracion:
+  // { disponible: false } y la tarjeta de Ajustes pide instalarla.
+  const MIGRACION_WIDGET = 'Para usar el widget instala la migración 20261022000000_resumen_widget.sql en tu Supabase (aviso ámbar de arriba).';
+  const conMigracionWidget = async (promesa) => {
+    try { return await datos(promesa); } catch (e) {
+      if (faltaMigracion(e)) throw new ClientError(MIGRACION_WIDGET, 428);
+      throw e;
+    }
+  };
+
+  async function listarTokensWidget() {
+    try {
+      return { disponible: true, tokens: await datos(db().from('tokens_widget').select(COLUMNAS_TOKEN).order('creado_en', { ascending: false }).order('id', { ascending: false })) };
+    } catch (e) {
+      if (faltaMigracion(e)) return { disponible: false, tokens: [] };
+      throw e;
+    }
+  }
+
+  async function crearTokenWidget(nombre) {
+    const limpio = String(nombre || '').trim().slice(0, 60);
+    if (!limpio) throw new ClientError('Ponle un nombre al token (p. ej. "iPhone de casa").');
+    const token = 'hbw_' + crypto.randomBytes(32).toString('base64url');
+    const fila = await conMigracionWidget(db().from('tokens_widget').insert({
+      nombre: limpio,
+      hash: crypto.createHash('sha256').update(token, 'utf8').digest('hex'),
+      prefijo: token.slice(0, 12),
+    }).select(COLUMNAS_TOKEN).single());
+    return { ...fila, token };
+  }
+
+  // Revocar es borrarlo: el widget deja de leer al instante y no hay datos suyos que conservar.
+  async function borrarTokenWidget(id) {
+    const r = await conMigracionWidget(db().from('tokens_widget').delete().eq('id', Number(id)).select('id'));
+    if (!r.length) throw new ClientError('Ese token ya no existe.', 404);
+    return { borrados: 1 };
+  }
+
   // ── Kekos: los de los snipers (se detectan solos) y los manuales ──────────
   // Un keko manual es una cuenta sin Sniper (una bodega): nunca envia su inventario, asi
   // que nunca se audita. Llega con la migracion 20261008000000; sin ella no hay lista y
@@ -1082,6 +1122,7 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
     listarCompras, compraPorId, crearCompra, actualizarCompra, eliminarCompra,
     vender, revertirVenta, asignarLtd, publicarLote, publicarFurni, venderFurni, venderEnMano, retirarFurni, retirarLote, pendientesPorFurni, activarPendientes,
     importarExcel, listarTokens, crearToken, revocarToken, borrarToken, borrarTokensRevocados, vistaLimpieza,
+    listarTokensWidget, crearTokenWidget, borrarTokenWidget,
     listarKekos, crearKeko, renombrarKeko, borrarKeko, asignarSinKeko,
     resolverNombre, sincronizarConCatalogo,
     auditoria, revisionAuditoria, resumirRevision, resumenAuditoria, moverAKeko, darDeBaja, excluirDeAuditoria, entradaAuditoria,

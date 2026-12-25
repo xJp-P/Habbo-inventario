@@ -667,6 +667,16 @@ input[type=number]{-moz-appearance:textfield}
 /* Ajustes: Conexion y Kekos, lado a lado desde el mismo ancho */
 .aj-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(673px,50% - 7px)),1fr));gap:14px}
 .aud-fila:hover{border-color:var(--border2)}
+/* Ajustes › Widget del iPhone (v2.3.0): los tokens y los tres datos que pide el widget */
+.wg-fila{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--border)}
+.wg-nombre{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.wg-det{font-size:12px;line-height:1.5}
+.wg-punto{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px}
+.wg-nuevo{margin:2px 0 12px;overflow-wrap:anywhere}
+.wg-dato{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;font-size:13px}
+.wg-cod{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wg-pie{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:8px;font-size:12px}
+.wg-nota{font-size:12px;line-height:1.5;margin-top:10px}
 .aud-fila.sale{animation:amSale .26s ease forwards;pointer-events:none}
 @keyframes amSale{to{opacity:0;transform:translateX(14px)}}
 

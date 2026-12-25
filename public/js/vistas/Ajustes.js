@@ -12,6 +12,8 @@
 // plano (Auditoria, catalogo y, desde la 1.7.0, las ventas del Sniper). Los decide el
 // proceso principal (electron/notificaciones.js); aqui solo se leen y cambian las
 // preferencias y se pide uno de prueba. En Mac el aviso es el Dock.
+//
+// Widget del iPhone (v2.3.0): componentes/TarjetaWidget.js, al lado de Notificaciones.
 
 import { h, useState, useEffect } from '../core/react.js';
 import { API } from '../core/api.js';
@@ -20,6 +22,7 @@ import { _submitGuard } from '../core/ui.js';
 import { Ico } from '../componentes/iconos.js';
 import { Confirmar } from '../componentes/base.js';
 import { SelectorKeko } from '../componentes/SelectorKeko.js';
+import { TarjetaWidget } from '../componentes/TarjetaWidget.js';
 import { AsignarKekoModal } from '../modales/AsignarKekoModal.js';
 import { EliminarTokensModal } from '../modales/EliminarTokensModal.js';
 
@@ -391,6 +394,10 @@ export function AjustesView(props) {
     asignando ? h(AsignarKekoModal, { compras: props.compras, furnis: props.furnis, kekos: kekos.kekos, hacia: haciaSinKeko,
       onClose: function () { setAsignando(false); }, onAsignado: function (msg) { props.onCambio(msg); } }) : null,
 
+    h('div', { className: 'aj-par' },
+      h(TarjetaWidget, { conexion: conexion, onAviso: props.onAviso, onError: props.onError }),
+      h(Notificaciones, { enVivo: conexion ? conexion.auditoria_en_vivo : null, onAviso: props.onAviso, onError: props.onError })),
+
     h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 14 } },
       h('div', { className: 'card' },
         h('div', { className: 'card-titulo', style: { marginBottom: 4 } }, h(Ico, { name: 'upload', size: 16 }), 'Importar desde Excel'),
@@ -418,8 +425,6 @@ export function AjustesView(props) {
         h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
           h('button', { className: 'btn', onClick: actualizarCatalogo, disabled: enviando }, h(Ico, { name: 'refresh', size: 14 }), 'Actualizar ahora'),
           electron ? h('button', { className: 'btn', onClick: function () { window.electronAPI.abrirCarpetaDatos(); } }, h(Ico, { name: 'folder', size: 14 }), 'Carpeta de datos') : null)),
-
-      h(Notificaciones, { enVivo: conexion ? conexion.auditoria_en_vivo : null, onAviso: props.onAviso, onError: props.onError }),
 
       h('div', { className: 'card' },
         h('div', { className: 'card-titulo', style: { marginBottom: 4 } }, h(Ico, { name: 'settings', size: 16 }), 'Cuenta y apariencia'),

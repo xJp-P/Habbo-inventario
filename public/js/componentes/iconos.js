@@ -69,7 +69,9 @@ export var ICONS = {
   trofeo:    'M8 21h8 M12 17v4 M7 4h10v5a5 5 0 01-10 0z M5 4H3v2a4 4 0 004 4 M19 4h2v2a4 4 0 01-4 4',
   ir:        'M5 12h14 M13 6l6 6-6 6',
   // Furnis fantasma de antes de la 1.10.0 (v1.10.1): el aviso, su ventana y las etiquetas.
-  fantasma:  'M6 20V10a6 6 0 0112 0v10l-2-2-2 2-2-2-2 2-2-2z M10 10h.01 M14 10h.01'
+  fantasma:  'M6 20V10a6 6 0 0112 0v10l-2-2-2 2-2-2-2 2-2-2z M10 10h.01 M14 10h.01',
+  // El widget del iPhone (v2.3.0), en Ajustes.
+  movil:     'M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2z M11 18h2'
 };
 
 export function Ico(props){

@@ -116,6 +116,11 @@ module.exports = function crearRutasApi({ conexion, negocio, furnidata, eventos,
   r.post('/api/sniper/tokens/borrar-revocados', async (req, res) => res.json(await negocio.borrarTokensRevocados({ limpieza: (req.body || {}).limpieza === true })));
   r.delete('/api/sniper/tokens/:id', async (req, res) => res.json(await negocio.borrarToken(id(req), { limpieza: req.query.limpieza === '1' })));
 
+  // ── Tokens del widget del iPhone (migracion 20261022000000): crear, ver y revocar (= borrar) ──
+  r.get('/api/widget/tokens', async (_req, res) => res.json(await negocio.listarTokensWidget()));
+  r.post('/api/widget/tokens', async (req, res) => res.status(201).json(await negocio.crearTokenWidget((req.body || {}).nombre)));
+  r.delete('/api/widget/tokens/:id', async (req, res) => res.json(await negocio.borrarTokenWidget(id(req))));
+
   // ── Kekos (de los snipers y manuales) ────────────────────────────────────
   r.get('/api/kekos', async (_req, res) => res.json(await negocio.listarKekos()));
   r.post('/api/kekos', async (req, res) => res.status(201).json(await negocio.crearKeko((req.body || {}).nombre)));

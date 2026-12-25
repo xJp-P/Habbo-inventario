@@ -14,6 +14,7 @@ import { Modal, NombreFurni } from './base.js';
 import { AvatarKeko } from './BloquesKeko.js';
 import { avisoVisible, textoAviso, porKeko } from '../core/fantasmas.js';
 import { fmtHace } from '../core/format.js';
+import { alPortapapeles } from '../core/portapapeles.js';
 import { enlacesSupabase } from '../vistas/Acceso.js';
 
 export var AYUDA_FANTASMA = 'Lo volviste a registrar con «Entrada con costo» cuando volvió a tu mano: cuenta dos veces. Arriba, «Ver cómo limpiarlos».';
@@ -47,25 +48,6 @@ export function AvisoFantasmas(props) {
       h('div', { className: 'fantasmas-acc' },
         h('button', { className: 'btn btn-chico btn-verde', onClick: props.onVer }, h(Ico, { name: 'fantasma', size: 12, sw: 2 }), 'Ver cómo limpiarlos'),
         h('button', { className: 'btn btn-chico', title: 'Se oculta en este equipo hasta que la lista cambie', onClick: props.onAhoraNo }, 'Ahora no'))));
-}
-
-// Copia al portapapeles como «Copiar detalles» de ErroresModal: en la app de escritorio, el del
-// sistema (Electron); si no, el del navegador; y si no deja, la copia clasica con un cuadro
-// temporal. Resuelve true/false.
-function alPortapapeles(texto) {
-  var clasica = function () {
-    var area = document.createElement('textarea');
-    area.value = texto; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
-    document.body.appendChild(area); area.select();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
-    document.body.removeChild(area);
-    return ok;
-  };
-  var electron = window.electronAPI && window.electronAPI.copiar;
-  if (electron) return electron(texto).then(function () { return true; }, clasica);
-  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(texto).then(function () { return true; }, clasica);
-  return Promise.resolve(clasica());
 }
 
 function fecha(iso) {

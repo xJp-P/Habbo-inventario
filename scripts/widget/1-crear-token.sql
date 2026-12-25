@@ -5,7 +5,8 @@
 -- la base queda solo su huella. No lo pegues en ningun chat.
 --
 -- El token solo sirve para LEER el resumen. Cada vez que corras esto se crea uno nuevo; para
--- anularlos, 2-revocar-tokens.sql. Mas adelante se hara desde Ajustes, en la app.
+-- anularlos, 2-revocar-tokens.sql. Desde la 2.3.0 tambien se hace en la app, sin este archivo:
+-- Ajustes › Widget del iPhone.
 --
 -- Solo si tu proyecto tiene varios usuarios: escribe el correo del tuyo en la primera linea.
 
