@@ -933,7 +933,9 @@ async function main() {
   const par = ajA.slice(ajA.indexOf("className: 'aj-par'"), ajA.indexOf('eliminando ? h(EliminarTokensModal'));
   assert.ok(par.includes("'Conexión con SniperMercadillo'") && par.includes("}, 'Kekos')"), 'Ajustes: Conexion y Kekos, lado a lado');
   // v2.3.0 (maqueta aprobada): el widget del iPhone al lado de Notificaciones; abajo quedan tres tarjetas.
-  assert.match(ajA, /className: 'aj-par' \},\n\s+h\(TarjetaWidget, [^\n]+\n\s+h\(Notificaciones, /, 'Ajustes: Widget y Notificaciones, lado a lado');
+  // Solo con algun token suyo; si no, Notificaciones queda en su sitio de siempre (tercera de las cuatro de abajo).
+  assert.match(ajA, /conWidget \? h\('div', \{ className: 'aj-par' \},\n\s+h\(TarjetaWidget, [^\n]+\n\s+notificaciones\) : null/, 'Ajustes: Widget y Notificaciones, lado a lado');
+  assert.ok(ajA.indexOf("'Catálogo de Habbo.es')") < ajA.indexOf('conWidget ? null : notificaciones') && ajA.indexOf('conWidget ? null : notificaciones') < ajA.indexOf("'Cuenta y apariencia'"), 'sin el widget, Ajustes como siempre');
   assert.deepEqual([(ajA.match(/className: 'aj-par'/g) || []).length, (ajA.match(/h\(Notificaciones,/g) || []).length], [2, 1]);
   assert.equal((invJs.match(/h\(Columnas, \{ anchos: [^}]*, fijarPrimera: true \}\)/g) || []).length, 2, 'la tabla de los lotes de un furni reparte igual que la de afuera');
   assert.equal((invJs.match(/h\(Columnas,/g) || []).length, 2);
@@ -961,10 +963,12 @@ async function main() {
     assert.deepEqual([tWid({ revocado: true, ultimo_uso: new Date().toISOString() })].map((x) => [x.texto, x.vivo]), [['Ya no puede leer nada', false]]);
   } finally { if (zonaWid === undefined) delete process.env.TZ; else process.env.TZ = zonaWid; }
   assert.deepEqual([wid.esperandoUso(null), wid.esperandoUso([{ ultimo_uso: 'x' }]), wid.esperandoUso([{ ultimo_uso: null, revocado: true }]), wid.esperandoUso([{ ultimo_uso: 'x' }, { ultimo_uso: null }])], [false, false, false, true]);
+  assert.deepEqual([null, undefined, { disponible: false, tokens: [] }, { disponible: true, tokens: [] }, { disponible: true, tokens: [{ revocado: true }] }, { disponible: true, tokens: [{ revocado: false }] }].map(wid.mostrarTarjeta),
+    [false, false, false, false, true, true], 'la tarjeta solo sale si hay algun token, activo o revocado');
   const tarjetaWid = leerFuente('js', 'componentes', 'TarjetaWidget.js');
   assert.ok(tarjetaWid.includes("if (ok) props.onAviso(d.aviso); else props.onError("), 'no dice «copiado» si no se copio: el token no se vuelve a mostrar');
   assert.ok(!/github|scriptable/i.test(tarjetaWid), 'sin enlace ni guia hasta que el dueño lo decida (4B)');
-  ok('tarjeta del widget (logica): los tres datos con los nombres y el orden que pide el widget; que leyo y cuando, con el dia local; junto a Notificaciones; sin enlace');
+  ok('tarjeta del widget (logica): los tres datos con los nombres y el orden que pide el widget; que leyo y cuando, con el dia local; solo sale si hay algun token suyo, junto a Notificaciones; sin enlace');
 
   // ── Notificaciones del sistema (electron/notificaciones.js, con piezas falsas) ──
   const notif = require('../electron/notificaciones');
@@ -4638,7 +4642,7 @@ async function main() {
     await conex25.iniciar();
     const neg25 = crearServicioNegocio({ conexion: conex25, furnidata: { estado: () => ({ disponible: false }), porSpriteId: () => null } });
     assert.deepEqual(await neg25.listarTokensWidget(), { disponible: false, tokens: [] });
-    for (const f of [() => neg25.crearTokenWidget('iPhone'), () => neg25.borrarTokenWidget(1)]) await assert.rejects(f(), (e) => e.code === 428 && /20261022000000_resumen_widget/.test(e.message));
+    for (const f of [() => neg25.crearTokenWidget('iPhone'), () => neg25.revocarTokenWidget(1), () => neg25.borrarTokenWidget(1)]) await assert.rejects(f(), (e) => e.code === 428 && /20261022000000_resumen_widget/.test(e.message));
     await w25.pg.exec('alter default privileges in schema public grant all on tables to anon, authenticated; '
       + 'alter default privileges in schema public grant execute on functions to anon, authenticated;');
     const mig26 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261022000000_resumen_widget.sql'), 'utf8');
@@ -4646,7 +4650,9 @@ async function main() {
     await w25.pg.query("insert into public.tokens_widget (propietario, nombre, hash, prefijo) values ($1, 'De otro', 'h-otro', 'hbw_otro')", [uid25b]);
     const deApp = await neg25.crearTokenWidget('iPhone');
     assert.deepEqual((await neg25.listarTokensWidget()).tokens.map((t) => t.nombre), ['iPhone'], 'cada usuario, los suyos');
-    await assert.rejects(neg25.borrarTokenWidget((await w25.pg.query("select id from public.tokens_widget where nombre = 'De otro'")).rows[0].id), (e) => e.code === 404);
+    const idOtro = (await w25.pg.query("select id from public.tokens_widget where nombre = 'De otro'")).rows[0].id;
+    for (const f of [neg25.borrarTokenWidget, neg25.revocarTokenWidget]) await assert.rejects(f(idOtro), (e) => e.code === 404);
+    assert.deepEqual(await neg25.revocarTokenWidget(deApp.id), { revocado: true, borrado: false }, 'los de otro usuario no cuentan para saber si es el ultimo');
     await neg25.borrarTokenWidget(deApp.id);
     await w25.pg.query('delete from auth.users where id = $1', [uid25b]);
     assert.equal((await w25.pg.query('select count(*)::int as n from public.tokens_widget')).rows[0].n, 0, 'borrar el usuario borra sus tokens');
@@ -5045,13 +5051,22 @@ async function main() {
     h = await pedir(puerto, 'GET', '/api/sniper/tokens');
     assert.ok(!h.json.some((t) => t.prefijo === nuevoWid.prefijo), 'no se mezcla con los de los Snipers');
     h = await pedir(puerto, 'DELETE', `/api/widget/tokens/${nuevoWid.id}`);
-    assert.deepEqual([h.status, h.json], [200, { borrados: 1 }]);
+    assert.equal(h.status, 409, 'uno activo no se quita sin revocarlo');
+    const segundoWid = (await pedir(puerto, 'POST', '/api/widget/tokens', { cuerpo: { nombre: 'iPad' } })).json;
+    h = await pedir(puerto, 'POST', `/api/widget/tokens/${nuevoWid.id}/revocar`, { cuerpo: {} });
+    assert.deepEqual([h.status, h.json], [200, { revocado: true, borrado: true }], 'si quedan otros, sale de la lista');
     assert.equal((await leeWid()).error.code, 'PT401', 'revocado: deja de leer al instante');
-    h = await pedir(puerto, 'DELETE', `/api/widget/tokens/${nuevoWid.id}`);
-    assert.equal(h.status, 404);
+    for (const [m, ruta] of [['POST', '/revocar'], ['DELETE', '']]) assert.equal((await pedir(puerto, m, `/api/widget/tokens/${nuevoWid.id}${ruta}`, m === 'POST' ? { cuerpo: {} } : undefined)).status, 404);
+    h = await pedir(puerto, 'POST', `/api/widget/tokens/${segundoWid.id}/revocar`, { cuerpo: {} });
+    assert.deepEqual([h.status, h.json], [200, { revocado: true, borrado: false }], 'el ultimo se queda como revocado: la tarjeta no se esconde');
+    assert.equal((await clienteA.comoAnon().rpc('resumen_widget', { p_token: segundoWid.token, p_zona: 'UTC' })).error.code, 'PT401');
+    h = await pedir(puerto, 'GET', '/api/widget/tokens');
+    assert.deepEqual(h.json.tokens.map((t) => [t.nombre, t.revocado]), [['iPad', true]]);
+    h = await pedir(puerto, 'DELETE', `/api/widget/tokens/${segundoWid.id}`);
+    assert.deepEqual([h.status, h.json], [200, { borrados: 1 }]);
     h = await pedir(puerto, 'GET', '/api/widget/tokens');
     assert.deepEqual(h.json, { disponible: true, tokens: [] });
-    ok('tokens del widget desde la API de la app: se crea y lee al momento, se ve cuando leyo, no se vuelve a mostrar ni se mezcla con los de los Snipers; revocar lo borra y deja de leer');
+    ok('tokens del widget desde la API de la app: se crea y lee al momento, se ve cuando leyo, no se vuelve a mostrar ni se mezcla con los de los Snipers; al revocarlo deja de leer y sale de la lista, menos el ultimo, que queda como revocado');
     h = await pedir(puerto, 'POST', '/api/kekos', { cuerpo: { nombre: 'Bodega de Ana' } });
     assert.equal(h.status, 201);
     h = await pedir(puerto, 'GET', '/api/kekos');

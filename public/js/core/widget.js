@@ -28,6 +28,13 @@ export function estadoToken(t, ahora) {
   return { texto: 'Leyó tu resumen ' + fmtHace(t.ultimo_uso), vivo: ahora - Date.parse(t.ultimo_uso) < DIA_MS, creado: creado };
 }
 
+// ¿Sale la tarjeta en Ajustes? Solo si este Supabase tiene algun token del widget, activo o
+// revocado (decision del dueño, 24-12-2026): los demas usuarios no tienen ninguno y ven Ajustes
+// como siempre. El primero se crea con scripts/widget/1-crear-token.sql. datos: /api/widget/tokens.
+export function mostrarTarjeta(datos) {
+  return !!(datos && datos.disponible && datos.tokens && datos.tokens.length);
+}
+
 // ¿Hay algun token que el iPhone aun no uso? La tarjeta sigue mirando hasta que lea.
 export function esperandoUso(tokens) {
   return (tokens || []).some(function (t) { return !t.revocado && !t.ultimo_uso; });

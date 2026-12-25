@@ -572,8 +572,8 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
 
   // ── Tokens del widget del iPhone (migracion 20261022000000) ───────────────
   // Aparte de los de los Snipers: solo leen resumen_widget. La huella se guarda pero la base no
-  // deja volver a leerla, asi que siempre se piden columnas concretas. Sin la migracion:
-  // { disponible: false } y la tarjeta de Ajustes pide instalarla.
+  // deja volver a leerla, asi que siempre se piden columnas concretas. Sin la migracion (es
+  // opcional): { disponible: false } y la tarjeta de Ajustes no sale.
   const MIGRACION_WIDGET = 'Para usar el widget instala la migración 20261022000000_resumen_widget.sql en el SQL Editor de tu Supabase.';
   const conMigracionWidget = async (promesa) => {
     try { return await datos(promesa); } catch (e) {
@@ -603,11 +603,25 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
     return { ...fila, token };
   }
 
-  // Revocar es borrarlo: el widget deja de leer al instante y no hay datos suyos que conservar.
-  async function borrarTokenWidget(id) {
-    const r = await conMigracionWidget(db().from('tokens_widget').delete().eq('id', Number(id)).select('id'));
+  // Revocar: el widget deja de leer al instante y el token sale de la lista (no hay datos suyos
+  // que conservar). El ULTIMO se queda como revocado: la tarjeta de Ajustes solo sale si hay algun
+  // token, y borrarlo la esconderia sin querer. Primero se revoca: si borrar falla, ya no sirve.
+  async function revocarTokenWidget(id) {
+    const r = await conMigracionWidget(db().from('tokens_widget').update({ revocado: true }).eq('id', Number(id)).select('id'));
     if (!r.length) throw new ClientError('Ese token ya no existe.', 404);
-    return { borrados: 1 };
+    const otros = await datos(db().from('tokens_widget').select('id').neq('id', Number(id)).limit(1));
+    if (!otros.length) return { revocado: true, borrado: false };
+    await datos(db().from('tokens_widget').delete().eq('id', Number(id)).eq('revocado', true).select('id'));
+    return { revocado: true, borrado: true };
+  }
+
+  // Quitar de la lista uno ya revocado (el ultimo, o los que se revocaron desde el SQL Editor).
+  async function borrarTokenWidget(id) {
+    const r = await conMigracionWidget(db().from('tokens_widget').delete().eq('id', Number(id)).eq('revocado', true).select('id'));
+    if (r.length) return { borrados: 1 };
+    const existe = await datos(db().from('tokens_widget').select('id').eq('id', Number(id)));
+    if (existe.length) throw new ClientError('Solo se quitan los tokens revocados: revócalo primero.', 409);
+    throw new ClientError('Ese token ya no existe.', 404);
   }
 
   // ── Kekos: los de los snipers (se detectan solos) y los manuales ──────────
@@ -1122,7 +1136,7 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
     listarCompras, compraPorId, crearCompra, actualizarCompra, eliminarCompra,
     vender, revertirVenta, asignarLtd, publicarLote, publicarFurni, venderFurni, venderEnMano, retirarFurni, retirarLote, pendientesPorFurni, activarPendientes,
     importarExcel, listarTokens, crearToken, revocarToken, borrarToken, borrarTokensRevocados, vistaLimpieza,
-    listarTokensWidget, crearTokenWidget, borrarTokenWidget,
+    listarTokensWidget, crearTokenWidget, revocarTokenWidget, borrarTokenWidget,
     listarKekos, crearKeko, renombrarKeko, borrarKeko, asignarSinKeko,
     resolverNombre, sincronizarConCatalogo,
     auditoria, revisionAuditoria, resumirRevision, resumenAuditoria, moverAKeko, darDeBaja, excluirDeAuditoria, entradaAuditoria,

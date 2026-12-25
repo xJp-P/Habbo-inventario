@@ -8,7 +8,7 @@ Cada versión indica en **Migraciones de Supabase** si hace falta ejecutar un ar
 nuevo de `supabase/migrations/`. Las apps instaladas se actualizan solas, así que esa
 migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
-## [2.3.0] - en curso
+## [2.3.0] - 2026-12-24
 
 ### Cambiado
 
