@@ -2354,7 +2354,7 @@ async function main() {
     await pk.cerrar();
 
     // Sin la migracion 18: si el furni solo esta en ese keko, se hace igual; si hay lotes de otro, 428.
-    const pk17 = await crearClienteLocal({ omitir: ['20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const pk17 = await crearClienteLocal({ omitir: ['20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await pk17.crearUsuario('pk17@prueba.local', 'clave-pk17');
     await pk17.auth.signInWithPassword({ email: 'pk17@prueba.local', password: 'clave-pk17' });
     const conex17 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: pk17 });
@@ -2639,7 +2639,7 @@ async function main() {
     assert.ok((await vs.from('ventas_por_asignar').select('id').eq('keko', 'Sol_Demo')).data.length > 0, 'las de otros kekos se quedan');
     await vs.cerrar();
     // Sobre una base con la 18: la venta se rechaza (sin registrarse); con la migracion (dos veces) ya entra.
-    const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const v18 = await crearClienteLocal({ omitir: ['20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await v18.crearUsuario('v18@prueba.local', 'clave-v18');
     await v18.auth.signInWithPassword({ email: 'v18@prueba.local', password: 'clave-v18' });
     const conex18 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: v18 });
@@ -2708,7 +2708,7 @@ async function main() {
     assert.deepEqual([(await negHm.actualizarCompra(vendHoy.id, { fecha_venta: '2026-09-30' })).vendido_en, (await loteHm(vendHoy.id)).vendido_por], [null, 'manual']);
     // Sin la migracion 20 (una base con la 19): se reintenta sin la hora y nunca se pierde el keko.
     await hm.cerrar();
-    const h19 = await crearClienteLocal({ omitir: ['20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const h19 = await crearClienteLocal({ omitir: ['20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await h19.crearUsuario('h19@prueba.local', 'clave-h19');
     await h19.auth.signInWithPassword({ email: 'h19@prueba.local', password: 'clave-h19' });
     const conexH19 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: h19 });
@@ -3074,7 +3074,7 @@ async function main() {
 
     // Sin la migracion 21 (una base con la 20): la foto entra como siempre, sin regresos. Con la
     // migracion (dos veces), la misma foto devuelve lo caducado.
-    const r20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const r20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await r20.crearUsuario('r20@prueba.local', 'clave-r20');
     await r20.auth.signInWithPassword({ email: 'r20@prueba.local', password: 'clave-r20' });
     const conexR20 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: r20 });
@@ -3261,7 +3261,7 @@ async function main() {
     ok('el precio de lo publicado en un keko manual (migracion 22): las unidades a un precio y moneda o un solo lote, de lo publicado hace mas tiempo a lo mas nuevo (el plan de la ventana es el de la base); una parte divide el lote y la nueva conserva keko, fecha de publicacion, quien lo publico y costo; la fecha no cambia y la ganancia se recalcula; en un keko con Sniper o sin keko, nunca; avisa si el precio cambio mientras tanto; lingos a creditos; un LTD conserva su numero; ni anon ni otro usuario');
 
     // Sin la migracion 22 (una base con la 21): la app pide la migracion; con ella (dos veces), cambia.
-    const p21 = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const p21 = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await p21.crearUsuario('p21@prueba.local', 'clave-p21');
     await p21.auth.signInWithPassword({ email: 'p21@prueba.local', password: 'clave-p21' });
     const conexP21 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p21 });
@@ -3283,7 +3283,7 @@ async function main() {
     assert.equal((await crearServicioInstalacion().comprobar(p21.comoAnon())).siguiente, '20261019000000_publicar_lo_caducado.sql', 'el asistente ya ve la 22');
     assert.equal((await negP21.cambiarPrecioLote(c21.id, { precio: 160 })).cantidad, 1, 'con la migracion, cambia');
     await p21.cerrar();
-    const p20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const p20 = await crearClienteLocal({ omitir: ['20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await assert.rejects(p20.pg.exec(mig22), /Falta ejecutar antes 20261017000000_regreso_mercadillo\.sql/, 'sin la 21 no entra');
     await p20.cerrar();
     ok('el precio en un keko manual sin la migracion 22 (base con la 21): la app pide la 22 y el asistente la ve; la migracion entra dos veces y despues cambia; sin la 21 no entra');
@@ -3494,7 +3494,7 @@ async function main() {
 
     // Sin la migracion 23 (una base con la 22): la carrera rechaza y publicar toma de otro keko, como antes; con ella
     // (dos veces), reutiliza y no cruza kekos. Sin la 22 no entra.
-    const p22 = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const p22 = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await p22.crearUsuario('p22@prueba.local', 'clave-p22');
     await p22.auth.signInWithPassword({ email: 'p22@prueba.local', password: 'clave-p22' });
     const conexP22 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p22 });
@@ -3526,7 +3526,7 @@ async function main() {
     rP22 = await evP22([publicarVs('p22_p4', 996100, 1, 60, Date.now() - 30000)]);
     assert.equal(rP22.errores.length, 1, 'y ya no cruza kekos');
     await p22.cerrar();
-    const p21b = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const p21b = await crearClienteLocal({ omitir: ['20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await assert.rejects(p21b.pg.exec(mig23), /Falta ejecutar antes 20261018000000_precio_kekos_manuales\.sql/, 'sin la 22 no entra');
     await p21b.cerrar();
     ok('publicar sin la migracion 23 (base con la 22): la carrera se rechaza y publicar toma lo de otro keko, como antes; el asistente ve que falta; la migracion entra dos veces y despues reutiliza y no cruza kekos; sin la 22 no entra');
@@ -3979,7 +3979,7 @@ async function main() {
     ok('la foto del Mercadillo, en observacion (migracion 24): la Heladera (sin publicar, con el lote, el precio y la hora que pondria) y ningun lote cambia en ningun envio; solo corregiria si la suma cuadra, nada se movio despues de las DOS fotos y la foto vino completa; venta en camino, vuelta a la mano y lo no registrado solo avisan; varios precios, lingos, partes de un lote y LTD por numero; 150 casos al azar; el reenvio tras el inventario la aclara sin contar otra lectura ni moverle la hora (reloj adelantado); la bitacora cuenta lecturas nuevas, guarda las dos fotos y se cierra; cerrada a anon; la consulta de observacion es de solo lectura y aparta las pasajeras; la limpieza profunda la borra');
 
     // Sin la migracion 24 (una base con la 23): el Sniper recibe «no existe» y lo demas sigue; entra dos veces; sin la 23, no.
-    const p23 = await crearClienteLocal({ omitir: ['20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const p23 = await crearClienteLocal({ omitir: ['20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await p23.crearUsuario('p23@prueba.local', 'clave-p23');
     await p23.auth.signInWithPassword({ email: 'p23@prueba.local', password: 'clave-p23' });
     const conexP23 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: p23 });
@@ -4010,7 +4010,7 @@ async function main() {
     assert.equal((await mercP23()).data.guardada, true);
     assert.equal((await crearServicioInstalacion().comprobar(p23.comoAnon())).siguiente, '20261021000000_auditoria_con_mercadillo.sql', 'el asistente ya ve la 24');
     await p23.cerrar();
-    const p22b = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const p22b = await crearClienteLocal({ omitir: ['20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await assert.rejects(p22b.pg.exec(mig24), /Falta ejecutar antes 20261019000000_publicar_lo_caducado\.sql/, 'sin la 23 no entra');
     await p22b.cerrar();
     ok('la foto del Mercadillo sin la migracion 24 (base con la 23): el Sniper recibe que no existe y la foto del inventario sigue; el asistente ve que falta; entra dos veces sin perder nada; sin la 23 no entra');
@@ -4391,7 +4391,7 @@ async function main() {
     ok('la Auditoria con el Mercadillo (migracion 25): una sola lista, cada furni una vez con sus dos cuentas; lo recien movido se aclara 10 minutos sin contar; publicar lo que esta a la venta (precio y hora de Habbo), devolver justo el lote que ya no esta, moverlo de keko, borrarlo o agregar ya publicado lo que la app no tenia; poner el numero de un LTD; quitar una oferta y volver a incluirla; si lo que viste cambio, 409 y ningun lote se toca; el numero del menu dice lo mismo; cada usuario lo suyo');
 
     // Sin la migracion 25 (una base con la 24): la Auditoria, como siempre, y los botones piden instalarla.
-    const m24 = await crearClienteLocal({ omitir: ['20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const m24 = await crearClienteLocal({ omitir: ['20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await m24.crearUsuario('m24@prueba.local', 'clave-m24');
     await m24.auth.signInWithPassword({ email: 'm24@prueba.local', password: 'clave-m24' });
     const conexM24 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: m24 });
@@ -4428,7 +4428,7 @@ async function main() {
     ['agregar_publicada', 'auditoria_con_mercadillo', 'corregir_oferta', 'mercadillo_en_vivo', 'publicar_oferta', 'quitar_ofertas', 'resolver_sin_oferta', 'resumen_auditoria_mercadillo'].map((x) => 'authenticated ' + x), 'las internas, cerradas para todos');
     await conexM24.detener();
     await m24.cerrar();
-    const m23 = await crearClienteLocal({ omitir: ['20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const m23 = await crearClienteLocal({ omitir: ['20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await assert.rejects(m23.pg.exec(mig25), /Falta ejecutar antes 20261020000000_foto_mercadillo\.sql/, 'sin la 24 no entra');
     await m23.cerrar();
     ok('la Auditoria con el Mercadillo sin la migracion 25 (base con la 24): la lista y el numero de siempre, y los botones nuevos piden instalarla (428); entra dos veces sin perder lo que quitaste, sin abrir nada a la clave anon; sin la 24 no entra');
@@ -4696,10 +4696,10 @@ async function main() {
     const contratoWi = { v: 1, calculado_en: '2026-12-24T23:30:00Z', zona: 'America/Bogota', tasa: 50,
       capital: { total: 1, revisar: { costo: 1, unidades: 1, lotes: 1 }, mano: { costo: 1, unidades: 1, lotes: 1 }, publicado: { costo: 1, unidades: 1, lotes: 1 } },
       por_cobrar: { ganancia: 1, entraria: 1, margen: 0.2, lotes: 1 },
-      realizado: Object.fromEntries(['hoy', 'ayer', 'd7', 'd30', 'mes'].map((k) => [k, { ganancia: 1, margen: 0.2, ventas: 1, unidades: 1, variacion: k === 'hoy' || k === 'ayer' ? null : { tipo: 'sube', valor: 0.1 } }])),
-      por_dia: [{ dia: '2026-11-25', ganancia: 1 }], caducan_hoy: { ofertas: 1, unidades: 1, proxima_en: '2026-12-25T02:10:00Z' }, caducadas: { unidades: 0 }, por_asignar: 2,
+      realizado: Object.fromEntries(['hoy', 'ayer', 'd7', 'd30', 'mes', 'todo'].map((k) => [k, { ganancia: 1, margen: 0.2, ventas: 1, unidades: 1, variacion: ['hoy', 'ayer', 'todo'].includes(k) ? null : { tipo: 'sube', valor: 0.1 } }])),
+      por_dia: [{ dia: '2026-11-25', ganancia: 1 }], historia: [{ dia: '2026-06-12', ganancia: 1 }], caducan_hoy: { ofertas: 1, unidades: 1, proxima_en: '2026-12-25T02:10:00Z' }, caducadas: { unidades: 0 }, por_asignar: 2,
       ultima_venta: { furni: 'Lámpara Dragón', ganancia: 1, unidades: 1, dia: '2026-12-24', en: '2026-12-24T22:55:00Z' }, snipers: [{ nombre: 'Sniper 1', ultimo_contacto: '2026-12-24T23:18:00Z' }],
-      kekos: [{ nombre: 'KekoUno', origen: 'sniper', ultimo_contacto: '2026-12-24T23:18:00Z', en_mano: { unidades: 1, costo: 1 }, publicado: { unidades: 1, costo: 1 }, hoy: { ganancia: 1, ventas: 1 }, d30: { ganancia: 1, ventas: 1 } }] };
+      kekos: [{ nombre: 'KekoUno', origen: 'sniper', ultimo_contacto: '2026-12-24T23:18:00Z', en_mano: { unidades: 1, costo: 1 }, publicado: { unidades: 1, costo: 1 }, hoy: { ganancia: 1, ventas: 1 }, d7: { ganancia: 1, ventas: 1 }, d30: { ganancia: 1, ventas: 1 }, todo: { ganancia: 1, ventas: 1 } }] };
     const PUEDE_NULL = ['margen', 'variacion', 'valor', 'proxima_en', 'ultima_venta', 'en', 'ultimo_contacto'];
     const mismaForma = (x, y, donde = '') => {
       if (Array.isArray(y)) { assert.ok(Array.isArray(x), donde); x.forEach((z, i) => mismaForma(z, y[0], donde + '[' + i + ']')); return; }
@@ -4720,8 +4720,8 @@ async function main() {
     mismaForma(vacioWi, contratoWi);
     assert.equal(vacioWi.por_dia.length, 30);
     const sinVentasWi = { ganancia: 0, margen: null, ventas: 0, unidades: 0, variacion: null };
-    assert.deepEqual([vacioWi.tasa, vacioWi.capital.total, vacioWi.por_cobrar, vacioWi.realizado, vacioWi.caducan_hoy, vacioWi.caducadas, vacioWi.por_asignar, vacioWi.ultima_venta, vacioWi.snipers, vacioWi.kekos],
-      [50, 0, { ganancia: 0, entraria: 0, margen: null, lotes: 0 }, { hoy: sinVentasWi, ayer: sinVentasWi, d7: sinVentasWi, d30: sinVentasWi, mes: sinVentasWi }, { ofertas: 0, unidades: 0, proxima_en: null }, { unidades: 0 }, 0, null, [], []]);
+    assert.deepEqual([vacioWi.tasa, vacioWi.capital.total, vacioWi.por_cobrar, vacioWi.realizado, vacioWi.caducan_hoy, vacioWi.caducadas, vacioWi.por_asignar, vacioWi.ultima_venta, vacioWi.snipers, vacioWi.kekos, vacioWi.historia],
+      [50, 0, { ganancia: 0, entraria: 0, margen: null, lotes: 0 }, { hoy: sinVentasWi, ayer: sinVentasWi, d7: sinVentasWi, d30: sinVentasWi, mes: sinVentasWi, todo: sinVentasWi }, { ofertas: 0, unidades: 0, proxima_en: null }, { unidades: 0 }, 0, null, [], [], []]);
 
     // Dos usuarios con lotes al azar (siempre los mismos): los del otro no pueden colarse.
     await negWi.fijarTasa(62.5);
@@ -4800,11 +4800,11 @@ async function main() {
       const deClave = new Map(bloques.map((b) => [b.keko.clave, b]));
       const uno = (clave, nombre, origen) => {
         const cap = tb.capital(deClave.has(clave) ? deClave.get(clave).items : []);
-        const h = hi.metricas(hi.filtrar(filas, { rango: 'hoy', kekos: [clave] }, ahora)), t = tb.realizado(filas, '30', clave, ahora);
+        const h = hi.metricas(hi.filtrar(filas, { rango: 'hoy', kekos: [clave] }, ahora)), t = tb.realizado(filas, '30', clave, ahora), s7 = tb.realizado(filas, '7', clave, ahora), t0 = tb.realizado(filas, 'todo', clave, ahora);
         const usos = d.tokens.filter((x) => !x.revocado && x.ultimo_uso && clave && ke.claveKeko(x.keko) === clave).map((x) => Date.parse(x.ultimo_uso));
         return { nombre, origen, ultimo_contacto: usos.length ? new Date(Math.floor(Math.max(...usos) / 1000) * 1000).toISOString().replace('.000Z', 'Z') : null,
           en_mano: { unidades: cap.mano.unidades, costo: cap.mano.costo }, publicado: { unidades: cap.publicado.unidades, costo: cap.publicado.costo },
-          hoy: { ganancia: h.ganancia, ventas: h.ventas }, d30: { ganancia: t.ganancia, ventas: t.ventas } };
+          hoy: { ganancia: h.ganancia, ventas: h.ventas }, d7: { ganancia: s7.ganancia, ventas: s7.ventas }, d30: { ganancia: t.ganancia, ventas: t.ventas }, todo: { ganancia: t0.ganancia, ventas: t0.ventas } };
       };
       const vistos = new Map();
       for (const k of d.kekos) if (!vistos.has(ke.claveKeko(k.nombre))) vistos.set(ke.claveKeko(k.nombre), uno(ke.claveKeko(k.nombre), k.nombre, k.origen));
@@ -4814,6 +4814,17 @@ async function main() {
       }
       const orden = [...vistos].sort((a, b) => (a[1].origen === 'sniper' ? 0 : 1) - (b[1].origen === 'sniper' ? 0 : 1) || (a[0] < b[0] ? -1 : 1)).map((x) => x[1]);
       return orden.concat(deClave.has('') ? [uno('', null, 'sin')] : []);
+    };
+    // La historia en tramos iguales, hecha aparte: lo que no tiene dia, en el primero; lo posterior a hoy, en el ultimo.
+    const historiaDeLaApp = (filas, ahora) => {
+      const { historial: hi } = jsWi; const hoy = hi.hoyDe(ahora), ventas = filas.filter((x) => x.tipo === 'lote'), dias = ventas.map((x) => x.dia).filter(Boolean).sort();
+      if (!ventas.length) return [];
+      const desde = dias.length && dias[0] < hoy ? dias[0] : hoy, tramos = []; let largo = 1;
+      const hasta = (n) => { const xs = []; for (let d = desde; d <= hoy; d = hi.sumarDias(d, n)) xs.push(d); return xs; };
+      while (hasta(largo).length > 60) largo++;
+      for (const dia of hasta(largo)) tramos.push({ dia, ganancia: 0 });
+      for (const v of ventas) tramos.filter((t, i) => !i || (v.dia && t.dia <= v.dia)).pop().ganancia += v.ganancia;
+      return tramos;
     };
     const deLaApp = (d, zona, ahora) => {
       const { tablero: tb, historial: hi, caducidad: ca } = jsWi;
@@ -4830,8 +4841,9 @@ async function main() {
       return { v: 1, calculado_en: seg(ahora), zona, tasa: d.compras[0].tasa,
         capital: { total: c.total.costo, revisar: parte(c.revisar), mano: parte(c.mano), publicado: parte(c.publicado) },
         por_cobrar: { ganancia: pc.ganancia, entraria: pc.entraria, margen: pc.costo ? pc.margen : null, lotes: pc.lotes },
-        realizado: { hoy: cifras(hi.metricas(hi.filtrar(filas, { rango: 'hoy' }, ahora)), null), ayer: cifras(hi.metricas(hi.filtrar(filas, { rango: 'propio', desde: ayer, hasta: ayer }, ahora)), null), d7: del('7'), d30: del('30'), mes: del('mes') },
+        realizado: { hoy: cifras(hi.metricas(hi.filtrar(filas, { rango: 'hoy' }, ahora)), null), ayer: cifras(hi.metricas(hi.filtrar(filas, { rango: 'propio', desde: ayer, hasta: ayer }, ahora)), null), d7: del('7'), d30: del('30'), mes: del('mes'), todo: del('todo') },
         por_dia: tb.serieRendimiento(filas, '30', 'todos', ahora).puntos.map((p) => ({ dia: p.clave, ganancia: p.ganancia })),
+        historia: historiaDeLaApp(filas, ahora),
         caducan_hoy: { ofertas: avisos.caducan_hoy ? avisos.caducan_hoy.n : 0, unidades: hoyCad.reduce((s, l) => s + l.cantidad, 0), proxima_en: avisos.caducan_hoy ? seg(ca.vence(avisos.caducan_hoy.proxima.lote)) : null },
         caducadas: { unidades: avisos.caducadas ? avisos.caducadas.n : 0 }, por_asignar: avisos.por_asignar ? avisos.por_asignar.n : 0,
         ultima_venta: u ? { furni: u.nombre, ganancia: u.ganancia, unidades: u.cantidad, dia: u.dia, en: u.conHora ? seg(u.momento) : null } : null,
@@ -4844,6 +4856,7 @@ async function main() {
       for (const [que, a, b] of [['en mano', suma((k) => k.en_mano.costo), r.capital.mano.costo], ['en mano (und)', suma((k) => k.en_mano.unidades), r.capital.mano.unidades],
         ['publicado', suma((k) => k.publicado.costo), r.capital.publicado.costo], ['publicado (und)', suma((k) => k.publicado.unidades), r.capital.publicado.unidades],
         ['hoy', suma((k) => k.hoy.ganancia), r.realizado.hoy.ganancia], ['ventas de hoy', suma((k) => k.hoy.ventas), r.realizado.hoy.ventas],
+        ['7 dias', suma((k) => k.d7.ganancia), r.realizado.d7.ganancia], ['ventas de 7 dias', suma((k) => k.d7.ventas), r.realizado.d7.ventas],
         ['30 dias', suma((k) => k.d30.ganancia), r.realizado.d30.ganancia], ['ventas de 30 dias', suma((k) => k.d30.ventas), r.realizado.d30.ventas]]) {
         assert.ok(Math.abs(a - b) < 1e-4, `${donde}: los kekos suman ${a} en «${que}» y el total es ${b}`);
       }
@@ -4859,6 +4872,8 @@ async function main() {
     };
     const CASOS_WI = [['America/Bogota', AHORA_WI], ['America/Bogota', Date.UTC(2026, 11, 24, 4, 59, 59)], ['America/Bogota', Date.UTC(2026, 11, 24, 5)], ['America/Bogota', Date.UTC(2027, 0, 1, 3)],
       ['America/Bogota', Date.UTC(2027, 2, 31, 15)], ['America/Bogota', Date.UTC(2027, 0, 1, 12)], ['Europe/Madrid', Date.UTC(2027, 2, 28, 22, 30)], ['Pacific/Kiritimati', AHORA_WI], ['UTC', AHORA_WI]];
+    // Sumada como la guarda el JSON, sin los redondeos de JavaScript.
+    const exactaWi = async (r) => (await sqlWi("select (select coalesce(sum((x ->> 'ganancia')::numeric), 0) from json_array_elements($1::json -> 'historia') x) = ($1::json #>> '{realizado,todo,ganancia}')::numeric as ok", [JSON.stringify(r)]))[0].ok;
     const zonaAntes = process.env.TZ;
     const vistoWi = new Set();
     let muestraWi = null;
@@ -4875,6 +4890,9 @@ async function main() {
         if (!muestraWi) muestraWi = base;
         for (const k of ['d7', 'd30', 'mes']) if (base.realizado[k].variacion) vistoWi.add(base.realizado[k].variacion.tipo);
         assert.ok(Math.abs(base.por_dia.reduce((s, x) => s + x.ganancia, 0) - base.realizado.d30.ganancia) < 1e-4, 'los 30 dias suman la ganancia de 30 dias');
+        const pasos = base.historia.slice(1).map((x, i) => (Date.parse(x.dia) - Date.parse(base.historia[i].dia)) / 86400000);
+        assert.ok(base.historia.length > 50 && base.historia.length <= 60 && new Set(pasos).size === 1, 'la historia: ' + base.historia.length + ' tramos iguales');
+        assert.equal(base.historia[0].dia, '2026-01-05', 'desde la primera venta con fecha'); assert.ok(await exactaWi(base), 'la historia suma exactamente todo');
         assert.deepEqual([base.por_dia[29].ganancia, base.por_dia[28].ganancia], [base.realizado.hoy.ganancia, base.realizado.ayer.ganancia], 'los dos ultimos son ayer y hoy');
       }
     } finally { if (zonaAntes === undefined) delete process.env.TZ; else process.env.TZ = zonaAntes; }
@@ -4887,9 +4905,40 @@ async function main() {
     assert.deepEqual(muestraWi.kekos.map((k) => [k.nombre && k.nombre.toLowerCase(), k.origen, k.ultimo_contacto]), [
       ['k-sniper', 'sniper', '2026-12-24T23:21:00Z'], ['revocado', 'sniper', null], ['solofoto', 'sniper', null],
       ['bodega', 'manual', null], ['borrado', 'manual', null], ['desconocido', 'manual', null], ['sinnada', 'manual', null], ['solo en mano', 'manual', null], ['solo publicado', 'manual', null], [null, 'sin', null]]);
-    assert.deepEqual(muestraWi.kekos.find((k) => k.nombre === 'SinNada'), { nombre: 'SinNada', origen: 'manual', ultimo_contacto: null, en_mano: { unidades: 0, costo: 0 }, publicado: { unidades: 0, costo: 0 }, hoy: { ganancia: 0, ventas: 0 }, d30: { ganancia: 0, ventas: 0 } });
+    assert.deepEqual(muestraWi.kekos.find((k) => k.nombre === 'SinNada'), { nombre: 'SinNada', origen: 'manual', ultimo_contacto: null, en_mano: { unidades: 0, costo: 0 }, publicado: { unidades: 0, costo: 0 }, hoy: { ganancia: 0, ventas: 0 }, d7: { ganancia: 0, ventas: 0 }, d30: { ganancia: 0, ventas: 0 }, todo: { ganancia: 0, ventas: 0 } });
     assert.ok(muestraWi.kekos.filter((k) => k.hoy.ventas).length >= 3 && muestraWi.kekos.filter((k) => k.en_mano.unidades).length >= 6, 'la muestra reparte entre varios kekos');
     assert.equal((await enWi(uidWa, 'America/Bogota', Date.UTC(2027, 3, 1))).kekos.some((k) => /^borrado$/i.test(k.nombre)), false, 'el borrado se va cuando sus ventas pasan de 30 dias');
+    // Los casos de la historia: sin ventas, solo sin fecha, un dia, 60 dias justos, 61, un dia posterior a hoy y una tasa con muchos decimales.
+    const uidHw = await wi.crearUsuario('wh@prueba.local', 'clave-wh');
+    const furniHw = (await sqlWi('insert into public.furnis (propietario, nombre) values ($1, $2) returning id', [uidHw, 'De la historia']))[0].id;
+    const ventaHw = (dia, x) => loteWi(uidHw, furniHw, { estado: 'vendido', moneda_venta: 'creditos', precio_venta: 15, fecha_venta: dia, ...x });
+    const historiaHw = async () => { const r = await enWi(uidHw, 'America/Bogota', AHORA_WI); mismaForma(r, contratoWi); assert.ok(await exactaWi(r), JSON.stringify(r.historia).slice(0, 200)); return r; };
+    assert.deepEqual((await historiaHw()).historia, []);
+    await ventaHw(null, { fuente: 'excel' });
+    assert.deepEqual((await historiaHw()).historia, [{ dia: '2026-12-24', ganancia: 5 }], 'solo del Excel: un tramo');
+    await ventaHw('2026-12-24', { precio_venta: 17 });
+    assert.deepEqual((await historiaHw()).historia, [{ dia: '2026-12-24', ganancia: 12 }]);
+    await ventaHw('2026-10-26', { precio_venta: 7 });
+    let rHw = (await historiaHw()).historia;
+    assert.deepEqual([rHw.length, rHw[0], rHw[1], rHw[59]], [60, { dia: '2026-10-26', ganancia: 2 }, { dia: '2026-10-27', ganancia: 0 }, { dia: '2026-12-24', ganancia: 7 }], '60 dias: uno por tramo; lo sin fecha y las perdidas, en el primero');
+    await ventaHw('2026-10-25', { precio_venta: 10 });
+    await ventaHw('2026-12-26', { precio_venta: 11 });
+    rHw = await historiaHw();
+    assert.deepEqual([rHw.historia.length, rHw.historia[0], rHw.historia[1].dia, rHw.historia[30]], [31, { dia: '2026-10-25', ganancia: 2 }, '2026-10-27', { dia: '2026-12-24', ganancia: 8 }], '61 dias: de dos en dos, y lo posterior a hoy en el ultimo');
+    assert.deepEqual(rHw.realizado.todo, { ganancia: 10, margen: 0.2, ventas: 5, unidades: 5, variacion: null }); assert.deepEqual(rHw.kekos.map((k) => [k.hoy, k.d7, k.d30, k.todo]), [[{ ganancia: 7, ventas: 1 }, { ganancia: 7, ventas: 1 }, { ganancia: 7, ventas: 1 }, { ganancia: 10, ventas: 5 }]]);
+    await sqlWi("insert into public.config (propietario, clave, valor) values ($1, 'tasa_lingo', '47.333333333')", [uidHw]);
+    for (const d of ['2026-01-03', '2026-02-09', '2026-05-17', '2026-08-30', '2026-11-11']) await ventaHw(d, { moneda_venta: 'lingos', precio_venta: 1.337, moneda_compra: 'lingos', precio_compra: 0.111 });
+    await historiaHw();
+    await sqlWi('delete from auth.users where id = $1', [uidHw]);
+    // Lo que ya mandaba la 26 sale igual, campo por campo.
+    const leeMig = (f) => fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', f), 'utf8');
+    const sinNuevos = (r) => { const x = JSON.parse(JSON.stringify(r)); delete x.realizado.todo; delete x.historia; for (const k of x.kekos) { delete k.d7; delete k.todo; } return JSON.stringify(x); };
+    const conLa27 = []; for (const [zona, ahora] of CASOS_WI) conLa27.push(await enWi(uidWa, zona, ahora));
+    await wi.pg.exec(leeMig('20261022000000_resumen_widget.sql'));
+    for (const [i, [zona, ahora]] of CASOS_WI.entries()) assert.equal(JSON.stringify(await enWi(uidWa, zona, ahora)), sinNuevos(conLa27[i]), 'la 26 y la 27, iguales en lo que ya habia: ' + zona);
+    await wi.pg.exec(leeMig('20261023000000_periodos_widget.sql'));
+    assert.deepEqual(await enWi(uidWa, ...CASOS_WI[0]), conLa27[0]);
+    ok('widget, periodos (migracion 27): «todo» y cada keko en 7 dias y en todo, iguales al Resumen; la historia va desde la primera venta hasta hoy en tramos iguales (60 como mucho) y suma exactamente «todo», tambien con ventas sin fecha, posteriores a hoy o con muchos decimales; lo que ya mandaba la 26 no cambia');
     // La variacion, con los bordes de tablero.js (ceros que se redondean, casi igual, perdidas).
     for (const [a, b] of [[0, 0], [0.4, -0.4], [0.5, 0], [-0.5, 0], [-0.6, 0.2], [10, 0], [-10, 0], [10, -0.5], [-3, -0.5], [0, 10], [0, -10], [100, 100.04], [100, 100.06], [100.06, 100], [5, -10], [-10, -5], [-5, -10], [null, 5], [5, null], [1 / 3, 7]]) {
       const base = (await sqlWi('select public._variacion_widget($1, $2) as r', [a, b]))[0].r;
@@ -4964,17 +5013,17 @@ async function main() {
     ok('widget: el token solo lee y solo lo de su dueño; no escribe mas que su ultimo uso; invalido, revocado o de un Sniper, 401; zona que no existe o que Postgres leeria al reves («UTC-5»), 400; no sirve para nada de un Sniper; los archivos para crearlo y revocarlo');
 
     // Sin la migracion 26 (una base con la 25): la app sigue igual y solo la ofrece.
-    const w25 = await crearClienteLocal({ omitir: ['20261022000000_resumen_widget.sql'] });
+    const w25 = await crearClienteLocal({ omitir: ['20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await w25.crearUsuario('w25@prueba.local', 'clave-w25');
     assert.ok(['42883', 'PGRST202'].includes((await w25.rpc('resumen_widget', { p_token: 'x', p_zona: 'UTC' })).error.code), 'sin la 26: 404 en Supabase');
     const est25 = await crearServicioInstalacion().comprobar(w25.comoAnon());
     // La 26 es opcional (decision del dueño): sin ella no falta nada, asi que no hay aviso ambar.
     assert.deepEqual([est25.instaladas, est25.total, est25.completa, est25.siguiente], [MIGRACIONES.length, MIGRACIONES.length, true, null], 'sin la 26 la app esta completa');
     assert.ok(!est25.migraciones.some((m) => /widget/.test(m.archivo + m.titulo)), 'ni la nombra');
-    for (const [base, falta] of [[w25, true], [wi, false]]) {
-      const rSonda = await OPCIONALES[0].sonda(base.comoAnon());
-      assert.equal(['42883', 'PGRST202'].includes(rSonda.error.code), falta, 'su sonda, por si algun dia hace falta: ' + rSonda.error.code);
-    }
+    const sondasWi = async (base) => Promise.all(OPCIONALES.map(async (o) => !['42883', 'PGRST202'].includes((await o.sonda(base.comoAnon())).error.code)));
+    assert.deepEqual([await sondasWi(w25), await sondasWi(wi)], [[false, false], [true, true]], 'sus sondas, por si algun dia hacen falta');
+    const mig27 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261023000000_periodos_widget.sql'), 'utf8');
+    await assert.rejects(w25.pg.exec(mig27), /Falta ejecutar antes 20261022000000_resumen_widget\.sql/, 'la 27, sin la 26, no entra');
     await wi.cerrar();
     // La tarjeta de Ajustes: sin la 26 solo pide instalarla; despues funciona, y cada usuario ve lo suyo.
     const uid25b = await w25.crearUsuario('w25b@prueba.local', 'clave-w25b');
@@ -5001,20 +5050,25 @@ async function main() {
     assert.match(tokUno, /^hbw_/, 'con un solo usuario no hay que escribir nada');
     await w25.pg.exec(mig26);
     assert.equal((await w25.comoAnon().rpc('resumen_widget', { p_token: tokUno, p_zona: 'America/Bogota' })).data.v, 1, 'correrla otra vez conserva los tokens');
+    // Con la 26 y sin la 27 el widget lee igual, sin los datos nuevos; la 27 los agrega y entra dos veces.
+    const leeUno = async () => (await w25.comoAnon().rpc('resumen_widget', { p_token: tokUno, p_zona: 'America/Bogota' })).data;
+    assert.deepEqual([await sondasWi(w25), 'todo' in (await leeUno()).realizado, 'historia' in (await leeUno())], [[true, false], false, false]);
+    for (let i = 0; i < 2; i++) await w25.pg.exec(mig27);
+    assert.deepEqual([await sondasWi(w25), (await leeUno()).historia, (await leeUno()).realizado.todo.ventas, (await leeUno()).v], [[true, true], [], 0, 1]);
     assert.deepEqual((await w25.pg.query("select r.rolname || ' ' || f.proname as permiso from pg_proc f cross join (values ('anon'), ('authenticated')) r(rolname) "
-      + "where f.proname in ('resumen_widget', '_resumen_widget', '_token_widget_valido', '_zona_horaria_valida', '_cifra_widget', '_hora_widget', '_variacion_widget') and has_function_privilege(r.rolname, f.oid, 'execute') order by 1")).rows.map((x) => x.permiso),
+      + "where f.proname in ('resumen_widget', '_resumen_widget', '_token_widget_valido', '_zona_horaria_valida', '_cifra_widget', '_hora_widget', '_variacion_widget', '_dias_por_tramo_widget') and has_function_privilege(r.rolname, f.oid, 'execute') order by 1")).rows.map((x) => x.permiso),
     ['anon resumen_widget', 'authenticated resumen_widget'], 'las internas, cerradas para todos');
     assert.deepEqual((await w25.pg.query("select r.rolname || ' ' || p.priv as permiso from (values ('anon'), ('authenticated')) r(rolname) cross join (values ('select'), ('insert'), ('update'), ('delete'), ('truncate')) p(priv) "
       + "where has_table_privilege(r.rolname, 'public.tokens_widget', p.priv) order by 1")).rows.map((x) => x.permiso), ['authenticated delete'], 'lo demas, solo por columnas');
     assert.equal((await crearServicioInstalacion().comprobar(w25.comoAnon())).completa, true);
     await w25.cerrar();
-    const w24 = await crearClienteLocal({ omitir: ['20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const w24 = await crearClienteLocal({ omitir: ['20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await assert.rejects(w24.pg.exec(mig26), /Falta ejecutar antes 20261021000000_auditoria_con_mercadillo\.sql/, 'sin la 25 no entra');
     await w24.cerrar();
-    ok('widget sin la migracion 26 (base con la 25): es opcional, la app esta completa y no la pide; entra dos veces y conserva los tokens; con los permisos por defecto de Supabase solo queda abierta la funcion del widget; sin la 25 no entra');
+    ok('widget sin las migraciones 26 y 27 (base con la 25): son opcionales, la app esta completa y no las pide; con la 26 sola el widget lee igual; entran dos veces y conservan los tokens; con los permisos por defecto de Supabase solo queda abierta la funcion del widget; sin la anterior no entran');
 
     // ── App actualizada sobre una base que aun no tiene la migracion 20261007000000 ──
-    const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const sinAuditoria = await crearClienteLocal({ omitir: ['20261007000000_auditoria_inventario.sql', '20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await sinAuditoria.crearUsuario('dani@prueba.local', 'clave-dani');
     await sinAuditoria.auth.signInWithPassword({ email: 'dani@prueba.local', password: 'clave-dani' });
     const conexD = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinAuditoria });
@@ -5033,7 +5087,7 @@ async function main() {
     ok('app 1.1 sobre una base sin la migracion de auditoria: + Compra, la venta manual y los tokens siguen funcionando; la auditoria pide instalarla');
 
     // ── App 1.2 sobre una base con la migracion 11 pero sin la 12 ──
-    const sinKekos = await crearClienteLocal({ omitir: ['20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const sinKekos = await crearClienteLocal({ omitir: ['20261008000000_kekos_manuales.sql', '20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await sinKekos.crearUsuario('eva@prueba.local', 'clave-eva');
     await sinKekos.auth.signInWithPassword({ email: 'eva@prueba.local', password: 'clave-eva' });
     const conexE = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinKekos });
@@ -5046,7 +5100,7 @@ async function main() {
     ok('app 1.2 sobre una base sin la migracion de kekos: no hay lista (el formulario no pide keko) y la compra con keko sigue funcionando');
 
     // ── Base con la 12 pero sin la 13: el Sniper ya manda costos y la base los ignora ──
-    const sinCostos = await crearClienteLocal({ omitir: ['20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const sinCostos = await crearClienteLocal({ omitir: ['20261009000000_costos_auditoria.sql', '20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await sinCostos.crearUsuario('fede@prueba.local', 'clave-fede');
     await sinCostos.auth.signInWithPassword({ email: 'fede@prueba.local', password: 'clave-fede' });
     const conexF = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinCostos });
@@ -5063,7 +5117,7 @@ async function main() {
     ok('base sin la migracion de costos: el inventario del Sniper con costos entra igual (los ignora) y la bandeja no propone costo');
 
     // ── Base con la 13 pero sin la 14: el Sniper ya manda un elemento por costo ──
-    const sinTramos = await crearClienteLocal({ omitir: ['20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql'] });
+    const sinTramos = await crearClienteLocal({ omitir: ['20261010000000_costos_por_tramo.sql', '20261011000000_inventario_en_vivo.sql', '20261012000000_limpieza_tokens.sql', '20261013000000_origen_con_evidencia.sql', '20261014000000_inventario_por_keko.sql', '20261015000000_ventas_sniper.sql', '20261016000000_hora_ventas_manuales.sql', '20261017000000_regreso_mercadillo.sql', '20261018000000_precio_kekos_manuales.sql', '20261019000000_publicar_lo_caducado.sql', '20261020000000_foto_mercadillo.sql', '20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
     await sinTramos.crearUsuario('gabi@prueba.local', 'clave-gabi');
     await sinTramos.auth.signInWithPassword({ email: 'gabi@prueba.local', password: 'clave-gabi' });
     const conexG = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: sinTramos });

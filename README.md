@@ -114,7 +114,7 @@ Las migraciones son los archivos de [`supabase/migrations/`](supabase/migrations
 | 24 | `20261020000000_foto_mercadillo.sql` | Recibe la foto de lo que cada keko tiene a la venta en Habbo y la compara con lo publicado en la app. No cambia ningún lote |
 | 25 | `20261021000000_auditoria_con_mercadillo.sql` | La Auditoría muestra las diferencias con lo que hay a la venta y las resuelves con un clic. Nada se corrige solo |
 
-La 26, `20261022000000_resumen_widget.sql`, es **opcional**: solo hace falta para el [widget del iPhone](#widget-del-iphone-opcional). Sin ella la app funciona completa y nunca te la pide.
+La 26, `20261022000000_resumen_widget.sql`, y la 27, `20261023000000_periodos_widget.sql`, son **opcionales**: solo hacen falta para el [widget del iPhone](#widget-del-iphone-opcional). Sin ellas la app funciona completa y nunca te las pide.
 
 Para cada archivo, en orden:
 

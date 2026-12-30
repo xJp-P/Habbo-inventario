@@ -63,6 +63,7 @@ const MIGRACIONES = [
 // obligatoria nunca puede exigir una de estas: comprueba la ultima de MIGRACIONES.
 const OPCIONALES = [
   { archivo: '20261022000000_resumen_widget.sql', titulo: 'El resumen para el widget del iPhone (token de solo lectura)', sonda: funcion('resumen_widget', { p_token: TOKEN_SONDA, p_zona: 'UTC' }) },
+  { archivo: '20261023000000_periodos_widget.sql', titulo: 'Los períodos del widget del iPhone (Todo y su historia)', sonda: funcion('_dias_por_tramo_widget', { p_desde: '2026-01-01', p_hasta: '2026-01-01' }) },
 ];
 
 const FALTA = new Set(['PGRST202', '42883', '42703', 'PGRST204', 'PGRST205', '42P01']);
