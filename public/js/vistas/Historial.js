@@ -146,10 +146,12 @@ function Franja(props) {
           por === 'mes' ? MESES[Number(q.clave.slice(5, 7)) - 1].slice(0, 3) : diaCorto(q.desde, ahora));
       }))),
     h('div', { className: 'h-cuentas' },
+      // En este orden (pedido del dueño): la cuenta que lleva a la ganancia y, al lado, quien la hizo.
+      cuenta('Vendiste', plu(m.unidades, 'unidad', 'unidades'), plu(m.furnis, 'furni distinto', 'furnis distintos')),
+      cuenta('Costó', monto(m.costo), 'lo que vendiste'),
       cuenta('Entró', monto(m.entro), 'ya sin la comisión'),
       cuenta('Comisión', monto(m.comision), 'para el mercadillo'),
-      cuenta('Costo', monto(m.costo), 'de lo vendido'),
-      cuenta('Vendiste', plu(m.unidades, 'unidad', 'unidades'), plu(m.furnis, 'furni distinto', 'furnis distintos')),
+      cuenta('Ganancia', h(Monto, { valor: m.ganancia, signo: true, tono: true, tasa: tasa }), 'entró − costó'),
       cuenta('Sniper', monto(m.sniper.ganancia, true), plu(m.sniper.ventas, 'venta', 'ventas'), 's'),
       cuenta('Manual', monto(m.manual.ganancia, true), plu(m.manual.ventas, 'venta', 'ventas'), 'm'),
       h('div', { className: 'mejor' }, m.mejor ? h(IconoFurni, { classname: m.mejor.classname, revision: m.mejor.revision, size: 36 }) : null,

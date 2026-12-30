@@ -561,7 +561,7 @@ input[type=number]{-moz-appearance:textfield}
 .h-ejes span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .h-ejes .pri{transform:none;left:0!important}
 .h-ejes .ult{transform:none;left:auto!important;right:0}
-.h-cuentas{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.75fr);gap:14px 20px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.h-cuentas{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,2.2fr);gap:14px 16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 .h-cuentas dl{min-width:0}
 .h-cuentas dt{font-size:12.5px;color:var(--text2)}
 .h-cuentas dd{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -573,7 +573,9 @@ input[type=number]{-moz-appearance:textfield}
 .h-cuentas .mejor{display:flex;align-items:center;gap:12px;min-width:0}
 .h-cuentas .mejor dl{flex:1}
 .h-cuentas .mejor .furni-ico{background:none}
-@container (max-width:900px){.h-frase{white-space:normal;min-height:42px}.h-res-in{grid-template-columns:minmax(225px,33%) minmax(0,1fr);column-gap:30px}.h-cuentas{grid-template-columns:repeat(4,minmax(0,1fr))}.h-cuentas .mejor{grid-column:span 2}}
+@container (max-width:900px){.h-frase{white-space:normal;min-height:42px}.h-res-in{grid-template-columns:minmax(225px,33%) minmax(0,1fr);column-gap:30px}}
+/* Las 8 cuentas en una fila piden unos 110 px cada una: con menos sitio, 4 y 4 */
+@container (max-width:1120px){.h-cuentas{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.9fr)}}
 /* El libro: sin overflow:hidden (romperia los titulos y los dias fijos). Una linea por venta. */
 .h-libro{background:var(--bg2);border:1px solid var(--border);border-radius:12px}
 .h-tabla{table-layout:fixed}

@@ -987,6 +987,8 @@ async function main() {
   const anchosHist = new Function('return ' + histJs.match(/var COLUMNAS = (\[\[[\s\S]*?\]\]);/)[1])().map((c) => c[2]);
   // El Historial pulido: el total del dia cae bajo «Entró» y «Ganancia» tambien sin Keko ni Precio c/u,
   // y al furni le queda sitio (190 px completo; 220 con la ventana de 1000 px, 712 de lista).
+  assert.deepEqual([...histJs.slice(histJs.indexOf("className: 'h-cuentas'"), histJs.indexOf('export function HistorialView')).matchAll(/cuenta\('([^']+)'|'dt', null, '([^']+)'/g)].map((x) => x[1] || x[2]),
+    ['Vendiste', 'Costó', 'Entró', 'Comisión', 'Ganancia', 'Sniper', 'Manual', 'Mejor furni'], 'las cuentas de la franja, en el orden que pidio el dueño');
   const colsH = new Function('return ' + histJs.match(/var COLUMNAS = (\[\[[\s\S]*?\]\]);/)[1])(), angH = new Function('return ' + histJs.match(/var ANGOSTAS = (\{.*?\});/)[1])();
   assert.deepEqual(colsH.map((c) => c[1]), ['Hora', 'Furni', 'Keko', 'Cant.', 'Precio c/u', 'Entró', 'Ganancia', '% ROI', 'Origen']);
   assert.deepEqual(colsH.slice(-4).map((c) => c[0]), ['entro', 'ganancia', 'roi', 'origen']);
