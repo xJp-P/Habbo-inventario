@@ -37,6 +37,8 @@ Lo que tienes en mano no tiene precio ni ganancia: el precio aparece al publicar
 
 **Temas:** *Grafito* (oscuro) y *Plomo* (claro). Se cambian arriba a la derecha o en Ajustes.
 
+**Novedades:** arriba a la derecha está la versión que usas. Un clic abre lo que trajo esa versión y todas las anteriores; al actualizar, la misma ventana sale sola una vez.
+
 **Ofertas que caducan:** una oferta del Mercadillo de Habbo.es dura 7 días (168 h). Si caduca, el furni vuelve a tu inventario de Habbo, y la app lo regresa sola a Comprado cuando el inventario que envía el Sniper lo trae en la mano (solo en ese keko, y te avisa). Lo del Sniper ya caducado también se puede retirar desde la app. La pestaña **«Expirado»** del Mercadillo de Habbo es solo un aviso: no hace falta tocarla.
 
 ## Cómo funciona

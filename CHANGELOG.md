@@ -8,6 +8,47 @@ Cada versión indica en **Migraciones de Supabase** si hace falta ejecutar un ar
 nuevo de `supabase/migrations/`. Las apps instaladas se actualizan solas, así que esa
 migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
+## [2.4.0] - 2026-12-30
+
+### Añadido
+
+- **Novedades de todas las versiones.** Arriba a la derecha, en todas las secciones, está la versión
+  que usas (`v2.4.0`): un clic abre **Novedades**, con lo que trajo esa versión y todas las anteriores.
+  Es la misma ventana que sale una sola vez al actualizar, ahora sobria y ordenada por secciones.
+- **Widget del iPhone 1.2.0**, con botones para ver **Hoy, 7 días, 30 días y Todo** sin abrir Scriptable:
+  cambian la ganancia, la gráfica y lo que ganó cada keko, y el iPhone recuerda el último que elegiste.
+  Siempre va en oscuro, también con el iPhone en modo claro.
+  - A quien ya lo usa, la app le avisa en **Ajustes → Widget del iPhone** y lo lleva en dos pasos: el
+    script nuevo y tu Supabase. La conexión se conserva: no hay que escanear nada.
+    [Cómo actualizarlo](https://github.com/xJp-P/Habbo-inventario/blob/main/docs/WIDGET-IPHONE.md#actualizar-el-widget).
+- **Mercadillo: la columna «% ROI»**, lo que ganarías (ya sin la comisión) sobre lo que te costó.
+- **Resumen: «Mejores furnis» en Destacados**, los que más ganancia dejaron en el período.
+
+### Cambiado
+
+- **Dos temas nuevos en toda la app: Grafito (oscuro) y Plomo (claro)**, con el contraste comprobado.
+  El menú y la cabecera son planos.
+- **El crédito se escribe «c»** en toda la app, también en los avisos y en el archivo del Historial.
+  El lingo sigue siendo «L».
+- **Resumen.** Sin tarjetas: manda la ganancia realizada, con su curva. Al recorrerla, la cifra dice
+  cuánto llevabas hasta esa fecha y cuánto entró ese día, semana o mes; un clic abre ese tramo en el
+  Historial. Se ve una sola moneda (la otra, al pasar el ratón) y lo pendiente sale solo si hay algo.
+- **Mercadillo.** El detalle de cada furni muestra solo lo que la fila no dice: lo que te entraría, la
+  comisión, lo invertido, el precio mínimo para no perder y lo que ya ganaste con él en ese keko.
+- **Historial.** Los filtros van en una línea que no se va al bajar. El resumen es una sola franja: al
+  pasar por un día de la gráfica, todas las cuentas hablan de ese día, y un clic lo deja fijo. Cada
+  venta ocupa una línea, con su % ROI.
+- **Inventario.** Buscar y las pestañas quedan a la vista al bajar, y los avisos van en una línea. Cada
+  fila dice los días en mano, lo que falta para que caduque la oferta, o cuándo se vendió y quién lo
+  registró. En la ventana angosta ya no hay que deslizar de lado.
+
+### Migraciones de Supabase
+
+**Ninguna obligatoria.** Si no usas el widget, no hay que ejecutar nada.
+
+- `20261023000000_periodos_widget.sql` (opcional, requiere la `20261022000000`): los datos de los
+  botones del widget. El asistente copia de una vez las que te falten. No cambia tus lotes ni tus ventas.
+
 ## [2.3.1] - 2026-12-25
 
 ### Añadido

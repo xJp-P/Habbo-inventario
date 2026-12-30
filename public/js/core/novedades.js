@@ -1,14 +1,16 @@
-// public/js/core/novedades.js — que novedades mostrar al abrir la app.
+// public/js/core/novedades.js — que novedades mostrar, y cuando.
 //
-// La regla es la de Proyecto_Cartera (app.js, «Changelog post-actualizacion»): se muestran
-// las de la version que corre si la ultima vista (`localStorage.lastSeenVersion`) es otra,
-// incluida ninguna (primer arranque o datos borrados), y si esa version tiene entrada en
-// CHANGELOGS. Despues se guarda la version como vista, asi que salen una sola vez.
+// La ventana «Novedades» es una sola y se abre de dos formas: sola, una vez, al abrir la app
+// despues de actualizar; y cuando se quiera, desde la version de la cabecera. En las dos muestra
+// lo mismo: la version que corre arriba y las anteriores debajo.
 //
-// Lo propio de aqui es la PREVISUALIZACION para desarrollo: `?novedades` en la direccion
-// (o `--novedades` al arrancar) la muestra aunque ya se haya visto; si la version que corre
-// no tiene entrada, muestra la mas reciente, asi se puede revisar el texto de la proxima
-// version antes de subirla. `?novedades=1.3.0` muestra una version concreta.
+// Sola, si la ultima version vista (`localStorage.lastSeenVersion`) es otra, incluida ninguna
+// (primer arranque o datos borrados), y la que corre tiene entrada en CHANGELOGS. Despues se
+// guarda como vista.
+//
+// Para revisar el texto antes de publicar: `?novedades` en la direccion (o `--novedades` al
+// arrancar) la abre aunque ya se haya visto; si la version que corre no tiene entrada, desde la
+// mas reciente. `?novedades=1.3.0` la abre desde esa version.
 // Modulo aparte, sin React, para que npm run verificar lo pruebe.
 
 import { CHANGELOGS } from '../datos/changelogs.js';
@@ -19,6 +21,17 @@ function comparar(a, b) {
   var x = String(a).split('.').map(Number); var y = String(b).split('.').map(Number);
   for (var i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
   return 0;
+}
+
+// Lo que pinta la ventana: [{ version, secciones: [{ titulo, parrafos }] }], de `desde` hacia
+// atras. Una version mas nueva que la que corre no sale: su texto puede estar a medio escribir.
+export function historialDeNovedades(desde, changelogs) {
+  var cl = changelogs || CHANGELOGS;
+  return Object.keys(cl).filter(function (v) { return comparar(v, desde) <= 0; })
+    .sort(function (a, b) { return comparar(b, a); })
+    .map(function (v) {
+      return { version: v, secciones: cl[v].map(function (s) { return { titulo: s[0], parrafos: s.slice(1) }; }) };
+    });
 }
 
 export function ultimaVersionConNovedades(changelogs) {
@@ -32,15 +45,15 @@ export function previsualizacionPedida(busqueda) {
   return m ? (m[1] || true) : null;
 }
 
-// { version, items } a mostrar, o null. `vista`: la ultima version vista (o null).
+// La version desde la que se abre sola al arrancar, o null si no toca. `vista`: la ultima version
+// vista (o null).
 export function novedadesAMostrar(opciones) {
   var cl = opciones.changelogs || CHANGELOGS;
   var version = opciones.version;
   var forzar = opciones.forzar;
   if (forzar) {
     var elegida = typeof forzar === 'string' ? forzar : (cl[version] ? version : ultimaVersionConNovedades(cl));
-    return elegida && cl[elegida] ? { version: elegida, items: cl[elegida] } : null;
+    return elegida && cl[elegida] ? elegida : null;
   }
-  if (!version || opciones.vista === version || !cl[version]) return null;
-  return { version: version, items: cl[version] };
+  return version && opciones.vista !== version && cl[version] ? version : null;
 }

@@ -225,12 +225,11 @@ function App() {
   }, [lista]);
   function reintentarCarga() { setVerErrores(null); recargar(); }
 
-  // ── Novedades post-actualizacion (como Proyecto_Cartera) ──────────────────
-  // Compara la version que corre con la ultima vista (localStorage.lastSeenVersion): si
-  // difieren (tambien si no hay ninguna) y hay novedades para esa version, se muestran una
-  // vez, y la version queda como vista. Espera a que la app este lista para no tapar el
-  // asistente ni el acceso. `?novedades` (o --novedades al arrancar) la fuerza: ver
-  // core/novedades.js.
+  // ── Novedades ──────────────────────────────────────────────────────────────
+  // `novedades`: la version desde la que se ven (null = cerrada). Se abre desde la version de la
+  // cabecera y, sola, una vez tras actualizar: si la version que corre no es la ultima vista
+  // (localStorage.lastSeenVersion). Espera a que la app este lista para no tapar el asistente
+  // ni el acceso. `?novedades` (o --novedades al arrancar) la fuerza: ver core/novedades.js.
   useEffect(function () {
     if (!lista || !cuenta.version) return;
     var vista = null;
@@ -562,11 +561,13 @@ function App() {
         // Lo que cada vista ponga en la cabecera (hoy, el Resumen: createPortal).
         h('div', { id: 'cab-vista', className: 'cab-hueco' }),
         h('div', { style: { flex: 1 } }),
-        errores.length ? h('button', { className: 'btn-errores', onClick: abrirErrores, title: 'Errores de esta sesión: ver y copiar los detalles' },
-          h(Ico, { name: 'alert', size: 13 }), errores.length === 1 ? '1 error' : errores.length + ' errores') : null,
+        errores.length ? h('button', { className: 'btn-errores', onClick: abrirErrores, 'aria-label': errores.length === 1 ? '1 error' : errores.length + ' errores', title: 'Errores de esta sesión: ver y copiar los detalles' },
+          h(Ico, { name: 'alert', size: 13 }), errores.length, h('span', null, errores.length === 1 ? 'error' : 'errores')) : null,
         h('div', { id: 'cab-acciones', className: 'cab-hueco' }),
         // En el Resumen la dice el selector de moneda.
         vista === 'resumen' ? null : h('span', { className: 'cab-tasa', 'data-tip': 'Tasa del Lingo en Habbo.es (valor fijo del juego)' }, '1 L = ' + fmtLg(tasa) + ' c'),
+        cuenta.version ? h('button', { type: 'button', className: 'cab-version', onClick: function () { setNovedades(cuenta.version); }, 'aria-haspopup': 'dialog',
+          'aria-label': 'Versión ' + cuenta.version + ': ver las novedades', 'data-tip': 'Novedades de cada versión' }, 'v' + cuenta.version) : null,
         h('button', { className: 'redondo', onClick: function () { setTema(tema === 'dark' ? 'light' : 'dark'); }, 'aria-label': tema === 'dark' ? 'Tema claro (Plomo)' : 'Tema oscuro (Grafito)', 'data-tip': tema === 'dark' ? 'Tema claro' : 'Tema oscuro' },
           h(Ico, { name: tema === 'dark' ? 'sun' : 'moon', size: 16 }))),
       h('div', { className: 'main-content' }, avisoMigraciones, h(Barrera, { key: vista, seccion: nav[2], onVerErrores: abrirErrores }, contenido))),
@@ -576,7 +577,7 @@ function App() {
       onReintentar: verErrores === 'carga' ? reintentarCarga : null,
       onLimpiar: function () { limpiarErrores(); setVerErrores(null); },
       onClose: function () { setVerErrores(null); } }) : null,
-    novedades ? h(NovedadesModal, { version: novedades.version, items: novedades.items, onClose: function () { setNovedades(null); } }) : null,
+    novedades ? h(NovedadesModal, { desde: novedades, onClose: function () { setNovedades(null); } }) : null,
     modal && modal.tipo === 'compra' ? h(CompraModal, { furni: modal.furni, keko: modal.keko, propios: datos.furnis || [], kekos: kekos, onClose: function () { setModal(null); }, onGuardado: function (_r, msg) { cambio(msg); } }) : null,
     modal && modal.tipo === 'fantasmas' && hayFantasmas(fantasmas) ? h(FantasmasModal, { datos: fantasmas, cuenta: cuenta, compras: datos.compras || [], furnis: datos.furnis || [], kekos: kekos,
       onClose: function () { setModal(null); }, onComprobar: comprobarFantasmas }) : null,

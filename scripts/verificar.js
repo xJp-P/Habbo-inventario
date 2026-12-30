@@ -1469,25 +1469,48 @@ async function main() {
   }
   ok(`publicar: ningun nombre real de los kekos ni dato personal en lo publico (${revisados})`);
 
-  // ── Ventana de novedades (como Proyecto_Cartera) ──
+  // ── «Novedades»: el historial, cuando se abre sola y la version de la cabecera (v2.4.0) ──
   const { CHANGELOGS } = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'datos', 'changelogs.js')).href);
   const nov = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'novedades.js')).href);
-  const mayorQue = (a, b) => { const x = a.split('.').map(Number); const y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
-  if (mayorQue(paquete.version, '1.2.0')) assert.ok(CHANGELOGS[paquete.version], `la version ${paquete.version} necesita sus novedades en public/js/datos/changelogs.js`);
-  for (const [version, items] of Object.entries(CHANGELOGS)) {
-    assert.ok(Array.isArray(items) && items.length && items.every((t) => typeof t === 'string' && t.trim()), `novedades ${version}: lista de textos`);
-    const tecnico = items.find((t) => /\b(SQL|JSON|endpoint|RPC|Supabase|API|payload|backend|frontend|FIFO)\b|migraci|servidor|base de datos/i.test(t));
-    assert.equal(tecnico, undefined, `novedades ${version}: sin tecnicismos («${tecnico}»)`);
+  const deChangelog = [...fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8').matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1]);
+  assert.equal(deChangelog[0], paquete.version, 'el CHANGELOG empieza por la version que se va a publicar');
+  assert.deepEqual(Object.keys(CHANGELOGS), deChangelog, 'public/js/datos/changelogs.js y CHANGELOG.md cuentan las mismas versiones, de la mas nueva a la primera');
+  for (const [version, secciones] of Object.entries(CHANGELOGS)) {
+    assert.ok(Array.isArray(secciones) && secciones.length, `novedades ${version}: secciones`);
+    assert.equal(new Set(secciones.map((x) => x[0])).size, secciones.length, `novedades ${version}: subtitulos sin repetir`);
+    for (const x of secciones) {
+      assert.ok(Array.isArray(x) && x.length >= 2 && x.every((t) => typeof t === 'string' && t.trim() === t && t), `novedades ${version}: [subtitulo, parrafos...]`);
+      assert.ok(x[0].length <= 32 && !/[.:]$/.test(x[0]), `novedades ${version}: subtitulo corto («${x[0]}»)`);
+      for (const t of x.slice(1)) assert.ok(t.length <= 300 && /[.»)]$/.test(t), `novedades ${version}: parrafos cortos (${t.length}: «${t.slice(0, 50)}»)`);
+      for (const t of x) {
+        assert.doesNotMatch(t, /\b(SQL|JSON|endpoint|RPC|Supabase|API|payload|backend|frontend|FIFO)\b|migraci|servidor|base de datos/i, `novedades ${version}: sin tecnicismos`);
+        assert.doesNotMatch(t, /[¡!]|\p{Extended_Pictographic}/u, `novedades ${version}: sobrias, sin exclamaciones ni emojis`);
+      }
+    }
   }
-  assert.deepEqual(nov.novedadesAMostrar({ version: '1.3.0', vista: '1.2.0', changelogs: CHANGELOGS }), { version: '1.3.0', items: CHANGELOGS['1.3.0'] }, 'tras actualizar se muestran');
-  assert.ok(nov.novedadesAMostrar({ version: '1.3.0', vista: null, changelogs: CHANGELOGS }), 'sin ninguna vista (primer arranque) tambien, como en Cartera');
-  assert.equal(nov.novedadesAMostrar({ version: '1.3.0', vista: '1.3.0', changelogs: CHANGELOGS }), null, 'una sola vez por version');
-  assert.equal(nov.novedadesAMostrar({ version: '9.9.9', vista: '1.3.0', changelogs: CHANGELOGS }), null, 'sin entrada para esa version no hay ventana');
+  const histN = nov.historialDeNovedades(paquete.version);
+  assert.deepEqual(histN.map((v) => v.version), deChangelog, 'la version que corre arriba y todas las anteriores debajo');
+  assert.deepEqual(histN.map((v) => v.secciones.map((x) => [x.titulo, ...x.parrafos])), Object.values(CHANGELOGS), 'con todo su texto');
+  const deMentira = { '1.9.0': [['A', 'a.']], '1.10.1': [['B', 'b.', 'c.']], '2.0.0': [['C', 'd.']], '1.10.0': [['D', 'e.']] };
+  assert.deepEqual(nov.historialDeNovedades('1.10.1', deMentira).map((v) => v.version), ['1.10.1', '1.10.0', '1.9.0'], 'por numero (la 1.10 va despues de la 1.9) y nada mas nuevo que la que corre');
+  assert.deepEqual(nov.historialDeNovedades('1.10.1', deMentira)[0], { version: '1.10.1', secciones: [{ titulo: 'B', parrafos: ['b.', 'c.'] }] });
+  assert.deepEqual([nov.historialDeNovedades('1.9.9', deMentira).map((v) => v.version), nov.historialDeNovedades('1.0.0', deMentira)], [['1.9.0'], []], 'una version sin entrada muestra las anteriores');
+  const tocaN = (o) => nov.novedadesAMostrar({ changelogs: deMentira, ...o });
+  assert.deepEqual([tocaN({ version: '2.0.0', vista: '1.10.1' }), tocaN({ version: '2.0.0', vista: null }), tocaN({ version: '2.0.0', vista: '2.0.0' }), tocaN({ version: '9.9.9', vista: '2.0.0' }), tocaN({ version: undefined, vista: null })],
+    ['2.0.0', '2.0.0', null, null, null], 'sola: una vez por version, tambien en el primer arranque; sin entrada, nada');
   assert.deepEqual([nov.previsualizacionPedida('?novedades'), nov.previsualizacionPedida('?a=1&novedades=1.3.0'), nov.previsualizacionPedida('?novedadesx'), nov.previsualizacionPedida('')], [true, '1.3.0', null, null]);
-  assert.equal(nov.novedadesAMostrar({ version: '1.2.0', vista: '1.2.0', forzar: true, changelogs: CHANGELOGS }).version, nov.ultimaVersionConNovedades(CHANGELOGS),
-    'previsualizar sin entrada para la version que corre muestra la mas reciente');
-  assert.equal(nov.novedadesAMostrar({ version: '1.3.0', vista: '1.3.0', forzar: '1.3.0', changelogs: CHANGELOGS }).version, '1.3.0', 'o la que se pida');
-  ok('novedades: cada version publicada despues de la 1.2.0 trae las suyas, sin tecnicismos; salen una vez tras actualizar y ?novedades las previsualiza');
+  assert.deepEqual([tocaN({ version: '2.0.0', vista: '2.0.0', forzar: true }), tocaN({ version: '9.9.9', vista: '9.9.9', forzar: true }), tocaN({ version: '2.0.0', vista: '2.0.0', forzar: '1.9.0' }), tocaN({ version: '2.0.0', forzar: '7.7.7' })],
+    ['2.0.0', '2.0.0', '1.9.0', null], '?novedades: la que corre, la mas reciente si no tiene entrada, o la que se pida');
+  // La misma ventana en los dos casos, y la version en la cabecera (fuera de las vistas: sale en todas).
+  const appNov = leerFuente('js', 'app.js'), modalNov = leerFuente('js', 'componentes', 'NovedadesModal.js'), cssNov = leerFuente('css', 'styles.css');
+  assert.equal(appNov.split('h(NovedadesModal').length - 1, 1, 'una sola ventana de novedades');
+  assert.match(appNov, /var mostrar = novedadesAMostrar\([^\n]+\n\s+if \(mostrar\) setNovedades\(mostrar\);/, 'se abre sola');
+  assert.match(appNov, /className: 'cab-version', onClick: function \(\) \{ setNovedades\(cuenta\.version\); \}[^]{0,220}'v' \+ cuenta\.version\) : null,\n\s+h\('button', \{ className: 'redondo'/, 'y desde la version, en la cabecera, junto al tema');
+  assert.ok(/e\.key === 'Escape'/.test(modalNov) && /fuera\.current && e\.target === e\.currentTarget/.test(modalNov) && /'aria-label': 'Cerrar'/.test(modalNov), 'se cierra con Esc, con un clic fuera y con su boton');
+  assert.deepEqual([...modalNov.matchAll(/h\(Ico, \{ name: '(\w+)'/g)].map((m) => m[1]), ['x'], 'sin mas iconos que el de cerrar');
+  // En la ventana mas angosta solo se encoge el nombre del keko que filtra; lo demas, entero.
+  assert.ok(cssNov.includes('#cab-acciones,.cab-titulo,.cab-tasa{flex:none}') && /\.btn-errores\{[^}]*flex:none;white-space:nowrap/.test(cssNov) && /\.cab-version\{flex:none;/.test(cssNov) && cssNov.includes('.main-header:has(.cab-filtro) .btn-errores span{display:none}'));
+  ok(`novedades: ${histN.length} versiones, las mismas del CHANGELOG, en secciones cortas, sobrias y sin tecnicismos; la que corre arriba; salen solas una vez tras actualizar y desde la version de la cabecera, siempre en la misma ventana`);
 
   // ── Errores visibles (v1.6.1): registro, informe para copiar y espera maxima ──
   const errMod = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'errores.js')).href);

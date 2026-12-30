@@ -237,12 +237,23 @@ input[type=number]{-moz-appearance:textfield}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);animation:fadeIn .2s ease}
 .modal-sheet{background:var(--bg2);border:1px solid var(--border);width:92%;max-width:520px;border-radius:16px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.4);animation:slideUp .25s cubic-bezier(.32,.72,0,1)}
 .modal-cab{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 4px;gap:10px}
-.novedades{max-width:380px;max-height:min(620px,80vh);padding:20px 20px 16px}
-.novedades-cab{flex-shrink:0;text-align:center;margin-bottom:14px}
-.novedades-lista{flex:1 1 auto;min-height:0;overflow-y:auto;margin-bottom:14px;padding:6px 6px 6px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.novedades-item{display:flex;align-items:flex-start;gap:8px;padding:7px 0;font-size:13px;color:var(--text2);line-height:1.45}
-.novedades-sep{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;padding:12px 0 4px}
-.novedades-ok{flex-shrink:0;width:100%;justify-content:center;padding:10px 0;font-size:14px}
+/* La ventana «Novedades» (componentes/NovedadesModal.js): solo se desplaza el texto */
+.nv{position:relative;max-width:600px;max-height:min(740px,86vh);border-radius:20px;overflow:hidden}
+.nv-cab{position:relative;z-index:1;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 26px 12px 32px}
+.nv-cab h2{font-size:22px;font-weight:700;line-height:1.3}
+.redondo.nv-x{background:var(--bg3)}
+.redondo.nv-x:hover{background:var(--bg4)}
+.nv-cuerpo{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 32px 34px;outline:none}
+/* El texto se desvanece en los dos bordes; la barra de desplazamiento queda libre */
+.nv-cab::after,.nv::after{content:"";position:absolute;left:0;right:12px;pointer-events:none}
+.nv-cab::after{top:100%;height:12px;background:linear-gradient(var(--bg2),transparent)}
+.nv::after{bottom:0;height:28px;background:linear-gradient(transparent,var(--bg2))}
+.nv-version+.nv-version{margin-top:32px;padding-top:28px;border-top:1px solid var(--border)}
+.nv-version h3{font-size:17px;font-weight:700;line-height:1.4}
+.nv-seccion{margin-top:16px}
+.nv-seccion h4{font-size:14px;font-weight:600;line-height:1.5}
+.nv-seccion p{font-size:14px;line-height:1.55;color:var(--text2)}
+.nv-seccion p+p{margin-top:6px}
 .modal-cuerpo{overflow-y:auto;padding:10px 20px 20px;display:flex;flex-direction:column;gap:12px}
 .fld-l{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px}
 .fila-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -456,7 +467,7 @@ input[type=number]{-moz-appearance:textfield}
 .toast.con-accion{pointer-events:auto;display:flex;align-items:center;gap:12px;text-align:left}
 .toast-accion{flex-shrink:0;background:none;border:1px solid currentColor;color:inherit;border-radius:8px;padding:3px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .toast-accion:hover{background:rgba(255,255,255,.08)}
-.btn-errores{display:inline-flex;align-items:center;gap:5px;background:var(--red-bg);border:1px solid var(--red-bd);color:var(--red);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.btn-errores{display:inline-flex;align-items:center;gap:5px;background:var(--red-bg);border:1px solid var(--red-bd);color:var(--red);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}
 .btn-errores:hover{border-color:var(--red)}
 .informe-errores{width:100%;resize:vertical;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word;overflow:auto;max-height:340px}
 .panel-error{max-width:640px;border-color:var(--red-bd)}
@@ -820,6 +831,10 @@ button.rz-fila:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 .rz-nada{color:var(--text3);font-size:13.5px;padding:14px 0}
 /* La cabecera de la app con el Resumen: el keko que miras, lo pendiente y la moneda */
 .cab-hueco{display:flex;align-items:center;min-width:0}
+/* Si falta sitio, lo unico que se encoge es el nombre del keko que filtra. En la ventana mas
+   angosta, con ese filtro, el boton de errores deja solo el numero. */
+#cab-acciones,.cab-titulo,.cab-tasa{flex:none}
+@media (max-width:1100px){.main-header:has(.cab-filtro) .btn-errores span{display:none}}
 .cab-titulo{font-weight:600;font-size:17px;white-space:nowrap}
 .cab-tasa{font-size:13px;color:var(--text3);white-space:nowrap}
 .cab-filtro{display:inline-flex;align-items:center;gap:8px;padding:3px 11px 3px 4px;border:none;border-radius:99px;background:var(--bg3);color:var(--text2);font:inherit;font-size:13px;cursor:pointer;min-width:0}
@@ -831,7 +846,10 @@ button.rz-fila:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 .segmento.cab-moneda button{padding:3px 11px;min-width:32px}
 .redondo{width:32px;height:32px;border:none;border-radius:50%;background:none;color:var(--text2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .redondo:hover{background:var(--bg3);color:var(--text)}
-.redondo:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.redondo:focus-visible,.cab-version:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+/* La version que corre: abre «Novedades» */
+.cab-version{flex:none;padding:4px 11px;border:none;border-radius:99px;background:var(--bg3);color:var(--text2);font:inherit;font-size:12.5px;line-height:1.4;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.cab-version:hover{background:var(--bg4);color:var(--text)}
 /* El globo pequeño (componentes/Globo.js): del color del tema, nunca un bloque blanco */
 .tip{position:fixed;left:0;top:0;z-index:210;pointer-events:none;max-width:300px;padding:6px 10px;border-radius:8px;background:var(--bg3);color:var(--text);font-size:12.5px;line-height:1.4;box-shadow:0 0 0 1px var(--border2),var(--shadow2);opacity:0;transition:opacity .1s}
 .tip.si{opacity:1}
