@@ -89,3 +89,23 @@ export function resumenPublicado(lotes) {
 // costo, la misma cuenta que el margen del Resumen (core/tablero.js, porCobrar). null si no
 // costo nada: no hay con que comparar.
 export function roiPublicado(r) { return r && r.costo > 0 ? r.ganancia / r.costo : null; }
+
+// El detalle de una fila del Mercadillo (30-12-2026, pedido del dueño): SOLO lo que no esta ya
+// en la fila. `r` es el resumenPublicado del furni en ese keko y `vendidos`, sus lotes ya
+// vendidos alli: sin ninguno, «Ya ganaste aquí» no sale. El minimo va en rojo si algun lote
+// esta publicado por debajo.
+export function detallePublicado(r, vendidos) {
+  var minimo = precioMinimoSinPerder(r.costoPromedio);
+  var datos = [
+    { clave: 'neto', titulo: 'Te entraría', valor: r.neto },
+    { clave: 'comision', titulo: 'Comisión', valor: r.comision },
+    { clave: 'invertido', titulo: 'Invertido', valor: r.costo },
+    { clave: 'minimo', titulo: 'Mínimo para no perder', valor: minimo, tono: minimo !== null && r.listaMin !== null && r.listaMin < minimo ? 'neg' : '' },
+  ];
+  if (vendidos && vendidos.length) {
+    var ganado = 0, pagada = 0;
+    vendidos.forEach(function (l) { ganado += l.ganancia_cr || 0; pagada += (l.comision_pagada_cr || 0) * l.cantidad; });
+    datos.push({ clave: 'ganado', titulo: 'Ya ganaste aquí', valor: ganado, signo: true, tono: ganado > 0 ? 'pos' : ganado < 0 ? 'neg' : '', pagada: pagada });
+  }
+  return datos;
+}

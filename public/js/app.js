@@ -465,7 +465,7 @@ function App() {
     auditoria: resAuditoria, fantasmas: fantasmas, onIr: irA, onVerFurni: verFurni, onCambio: cambio, onVerErrores: abrirErrores,
   });
   else if (vista === 'mercadillo') contenido = h(MercadilloView, {
-    furnis: datos.furnis, compras: datos.compras, enfocar: enfocar, kekos: kekos, onVerErrores: abrirErrores,
+    furnis: datos.furnis, compras: datos.compras, tasa: tasa, enfocar: enfocar, kekos: kekos, onVerErrores: abrirErrores,
     avisoFantasmas: avisoFantasmas, fantasmaIds: fantasmaIds,
     onVerLotes: function (f) { verLotes(f.nombre, 'publicado'); },
     // Desde el bloque de un keko: solo lo publicado en ese keko.

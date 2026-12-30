@@ -11,7 +11,8 @@
 // (core/comision.js, resumenPublicado). "Vendido" y "Retirar" (este solo si hay algo
 // publicado por ti) abren un modal que pregunta cuantas unidades y, si hay varios precios
 // de lista, de cual; se aplican FIFO y solo en ese keko (migracion 20261014000000). Clic
-// en la fila: detalle. Desde la v1.8.0, la cabecera de cada bloque es el encabezado C del
+// en la fila: el detalle, solo con lo que la fila no dice (core/comision.js, detallePublicado;
+// 30-12-2026). Desde la v1.8.0, la cabecera de cada bloque es el encabezado C del
 // Inventario: su dona y su barra reparten lo que te entraria entre los furnis del keko.
 //
 // Lo que vuelve del Mercadillo (v1.10.0): una oferta caduca a los 7 dias (core/caducidad.js).
@@ -42,7 +43,8 @@ import { caducidadDeFila, unidadesCaducadas, retirable, textoTiempo, pronto, ven
 import { BloqueKeko, IndiceKekos, KekosVacios, Columnas, anchoMinimo, useAlineado, nombreBloque } from '../componentes/BloquesKeko.js';
 import { Barrera, Dibujar } from '../componentes/Barrera.js';
 import { agruparPorKeko, ambitoDe, claveKeko, clavesSniper, enKekoManual } from '../core/kekos.js';
-import { resumenPublicado, precioMinimoSinPerder, roiPublicado } from '../core/comision.js';
+import { resumenPublicado, roiPublicado, detallePublicado } from '../core/comision.js';
+import { cifraDoble } from '../core/tablero.js';
 import { EtiquetaFantasma } from '../componentes/Fantasmas.js';
 import { unidadesFantasma } from '../core/fantasmas.js';
 import { composicionMercadillo } from '../core/grupos.js';
@@ -57,8 +59,13 @@ function rangoLista(r) {
   return r.listaMin === r.listaMax ? fmtLg(r.listaMin) + ' c' : fmtLg(r.listaMin) + ' – ' + fmtLg(r.listaMax) + ' c';
 }
 
-function Dato(props) {
-  return h('div', null, h('div', { className: 'dato-l' }, props.l), h('div', { className: 'dato-v ' + (props.c || '') }, props.v));
+// Un dato del detalle: el titulo encima y la cifra debajo, en creditos; en lingos, en el globo.
+function DatoDetalle(props) {
+  var d = props.d;
+  var enL = d.valor === null ? null : cifraDoble(d.valor, { tasa: props.tasa, signo: d.signo }).secundaria.texto + ' L';
+  return h('dl', { 'data-tip': d.valor === null ? 'Ningún precio cubre lo que costó' : enL + (d.pagada > 0 ? ' · ya sin los ' + fmtCr(d.pagada) + ' c de comisión' : '') },
+    h('dt', null, d.titulo),
+    h('dd', { className: d.tono || '' }, d.valor === null ? '—' : [(d.signo && d.valor > 0 ? '+' : '') + fmtLg(d.valor), h('i', { key: 'c' }, 'c')]));
 }
 
 // Quien publico lo de este furni: el Sniper, tu (a mano) o ambos; cuantas caducaron y cuantas
@@ -114,7 +121,7 @@ function resumenBloque(filas) {
     dinero: { tipo: 'ganancia', valor: filas.reduce(function (s, x) { return s + x.r.ganancia; }, 0), texto: 'ganancia esperada', sufijo: 'esperada' } };
 }
 var TEXTOS_COMPOSICION = { titulo: 'Lo que te entraría, por furni',
-  pie: 'Lo que te entraría tras la comisión si se vende todo lo publicado en este keko (el «neto» de cada fila).' };
+  pie: 'Lo que te entraría tras la comisión si se vende todo lo publicado en este keko (el «Te entraría» de cada furni).' };
 
 export function MercadilloView(props) {
   var sQ = useState(''); var q = sQ[0]; var setQ = sQ[1];
@@ -163,9 +170,6 @@ export function MercadilloView(props) {
     var f = x.f; var r = x.r;
     var abiertoEste = abierto === x.clave || abierto === f.id;
     var roi = roiPublicado(r);
-    var minimo = precioMinimoSinPerder(r.costoPromedio);
-    var realizada = x.vendidos.reduce(function (s, l) { return s + (l.ganancia_cr || 0); }, 0);
-    var comisionPagada = x.vendidos.reduce(function (s, l) { return s + (l.comision_pagada_cr || 0) * l.cantidad; }, 0);
     var caducadas = unidadesCaducadas(x.publicados, ahora, sniper);
     var fantasmas = unidadesFantasma(x.publicados, props.fantasmaIds);
     var trs = [h('tr', { key: x.clave, className: 'fila' + (abiertoEste ? ' abierta' : ''), onClick: function () { setAbierto(abiertoEste ? null : x.clave); } },
@@ -185,21 +189,12 @@ export function MercadilloView(props) {
             : 'Su oferta caducó: ya no está a la venta. Vuelve a Comprado', onClick: function (e) { e.stopPropagation(); props.onRetirar(f, ambitoDe(k)); } }, h(Ico, { name: 'undo', size: 12 }), 'Retirar') : null)))];
     if (abiertoEste) {
       trs.push(h('tr', { key: x.clave + '-d' }, h('td', { colSpan: manual ? 8 : 9, className: 'detalle' },
-        h('div', { className: 'detalle-grid' },
-          h(Dato, { l: 'Unidades publicadas', v: r.unidades, c: 'morado' }),
-          h(Dato, { l: 'Precio de lista', v: rangoLista(r), c: 'morado' }),
-          h(Dato, { l: 'Costo promedio de lo publicado', v: fmtLg(r.costoPromedio) + ' c' }),
-          h(Dato, { l: 'Invertido en lo publicado', v: fmtCr(r.costo) + ' c' }),
-          h(Dato, { l: 'Te entraría al venderse (neto)', v: fmtCr(r.neto) + ' c' }),
-          h(Dato, { l: 'Comisión del mercadillo', v: fmtCr(r.comision) + ' c' }),
-          h(Dato, { l: 'Precio mínimo para no perder', v: minimo === null ? '-' : fmtCr(minimo) + ' c', c: r.listaMin !== null && minimo !== null && r.listaMin < minimo ? 'neg' : '' }),
-          h(Dato, { l: 'Publicado por', v: (r.sniper ? 'Sniper: ' + r.sniper + ' und' : '') + (r.sniper && r.manual ? ' · ' : '') + (r.manual ? 'Tú: ' + r.manual + ' und' : '') }),
-          comisionPagada > 0 ? h(Dato, { l: 'Comisión ya pagada en este keko', v: fmtCr(comisionPagada) + ' c' }) : null,
-          x.vendidos.length ? h(Dato, { l: 'Ganancia ya realizada en este keko', v: (realizada > 0 ? '+' : '') + fmtCr(realizada) + ' c', c: realizada > 0 ? 'pos' : realizada < 0 ? 'neg' : '' }) : null),
-        f.notas ? h('div', { className: 'suave', style: { fontSize: 12, marginBottom: 10 } }, 'Notas: ' + f.notas) : null,
-        h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-          h('button', { className: 'btn', onClick: function (e) { e.stopPropagation(); props.onVerLotes(f); } }, h(Ico, { name: 'box', size: 14 }), 'Ver lotes publicados'),
-          manual ? h('button', { className: 'btn btn-morado', onClick: function (e) { e.stopPropagation(); props.onCambiarPrecio(f, k.nombre); } }, h(Ico, { name: 'edit', size: 14 }), 'Cambiar precio') : null))));
+        h('div', { className: 'md' },
+          detallePublicado(r, x.vendidos).map(function (d) { return h(DatoDetalle, { key: d.clave, d: d, tasa: props.tasa }); }),
+          h('div', { className: 'md-enl' },
+            h('button', { type: 'button', onClick: function (e) { e.stopPropagation(); props.onVerLotes(f); } }, 'Ver lotes'),
+            manual ? h('button', { type: 'button', onClick: function (e) { e.stopPropagation(); props.onCambiarPrecio(f, k.nombre); } }, 'Cambiar precio') : null),
+          f.notas ? h('p', { className: 'md-notas' }, 'Notas: ' + f.notas) : null))));
     }
     return trs;
   }

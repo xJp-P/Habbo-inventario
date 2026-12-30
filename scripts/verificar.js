@@ -928,12 +928,26 @@ async function main() {
   }
   assert.deepEqual([0.4873, -0.0316, 0, null, undefined, 9.994, 12.345, -0.975].map(fmtM.fmtRoi), ['+48,7%', '-3,2%', '0,0%', '—', '—', '+999,4%', '+1.235%', '-97,5%'], 'con signo; desde 1.000 %, sin decimales; sin dato, raya');
   assert.match(filaM, /roi > 0 \? 'pos' : roi < 0 \? 'neg' : ''/, 'verde si deja ganancia, rojo si deja perdida');
+
+  // El detalle al hacer clic (30-12-2026): solo lo que la fila no dice, con las mismas cuentas de siempre.
+  const detDe = (lotes, vendidos) => comG.detallePublicado(comG.resumenPublicado(lotes), vendidos).map((d) => [d.titulo, d.valor, d.tono || '']);
+  const dosP = lotesRoi(100, 150, 2).concat(lotesRoi(120, 105, 1));   // comision: 4 c/u y 3
+  assert.deepEqual(detDe(dosP, []), [['Te entraría', 394, ''], ['Comisión', 11, ''], ['Invertido', 320, ''], ['Mínimo para no perder', comG.precioMinimoSinPerder(320 / 3), 'neg']],
+    'sin ventas en ese keko, cuatro datos; el minimo en rojo si algun lote esta por debajo');
+  assert.deepEqual(detDe(lotesRoi(100, 150, 2), [{ ganancia_cr: 30, comision_pagada_cr: 4, cantidad: 2 }, { ganancia_cr: -5, comision_pagada_cr: null, cantidad: 1 }]).slice(3),
+    [['Mínimo para no perder', comG.precioMinimoSinPerder(100), ''], ['Ya ganaste aquí', 25, 'pos']], 'con ventas, el quinto: lo ganado alli');
+  const quintoD = comG.detallePublicado(comG.resumenPublicado(lotesRoi(100, 150, 2)), [{ ganancia_cr: -5, comision_pagada_cr: 4, cantidad: 2 }])[4];
+  assert.deepEqual([quintoD.clave, quintoD.signo, quintoD.tono, quintoD.pagada], ['ganado', true, 'neg', 8], 'la comision ya pagada va en su globo');
+  assert.equal(detDe(lotesRoi(500000, 150, 1), [])[3][1], null, 'si ningun precio cubre el costo, raya');
+  const detM = mercJs.slice(mercJs.indexOf('if (abiertoEste) {'), mercJs.indexOf('return trs;'));
+  assert.ok(detM.includes('detallePublicado(r, x.vendidos)') && !/Unidades publicadas|Precio de lista|Costo promedio|Publicado por/.test(detM), 'nada de la fila se repite en el detalle');
+  assert.ok(/'Ver lotes'\)/.test(detM) && /manual \? h\('button'.*'Cambiar precio'\)/.test(detM), 'los enlaces: los lotes y, en un keko manual, el precio');
   assert.match(theadM, /manual \? null : h\('th'.*'Caducidad'\)/, 'en un keko manual no hay Caducidad');
   const appJsM = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
   assert.ok(appJsM.includes("modal.tipo === 'cambiar-precio' ? h(CambiarPrecioModal") && /onCambiarPrecio: function \(f, keko\)/.test(appJsM) && /onCambiarPrecioFurni:/.test(appJsM),
     'el lapiz abre la ventana desde el Mercadillo y desde Inventario › Publicado');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Resumen.js'), 'utf8'), /sniper: sniper/, 'el Resumen pasa los kekos de Sniper al tablero');
-  ok('Mercadillo (interfaz): las columnas en orden contable con el % ROI (la misma cuenta que el margen del Resumen, con signo; sin costo, raya); en un keko manual sin Caducidad, con los cinco numeros alineados; la ventana del precio conectada al Mercadillo, a Publicado y al Resumen');
+  ok('Mercadillo (interfaz): las columnas en orden contable con el % ROI (la misma cuenta que el margen del Resumen, con signo; sin costo, raya); el detalle, solo con lo que la fila no dice; en un keko manual sin Caducidad, con los cinco numeros alineados; la ventana del precio conectada al Mercadillo, a Publicado y al Resumen');
 
   // ── El ancho en pantallas grandes (v2.2.0, opcion A de la maqueta) ──
   // Lo que calcularia el navegador con el estilo de cada <col>, para una lista de `ancho` px.
