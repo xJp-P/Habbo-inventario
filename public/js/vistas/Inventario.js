@@ -11,13 +11,21 @@
 // publicado no aparece en Comprado.
 //
 // Lo que esta en mano (Comprado) no tiene precio ni ganancia: solo cuantos y lo que
-// costaron. El precio aparece al publicar (precio de lista) o al vender (precio real),
-// asi que "Venta c/u", "Ganancia" y "Margen" solo existen en Publicado y Vendido.
+// costaron. El precio aparece al publicar (precio de lista) o al vender (lo que entro), asi
+// que el precio, la ganancia y el % ROI solo existen en Publicado y Vendido.
 //
-// Arriba, destacadas en ambar, las compras que llegaron de los SniperMercadillo "por
-// revisar", agrupadas por furni (con mas de un furni, en un acordeon: cerrado muestra el
-// resumen y se despliega con una transicion suave; se recuerda si lo dejaste abierto).
-// "Confirmar" las pasa a en mano.
+// Rehecha el 30-12-2026 con los cinco pulidos de la maqueta que aprobo el dueño (sin cambiar la
+// estructura). Las columnas, el detalle y los textos de los avisos salen de core/inventario.js.
+//   1 Barra: buscar, las pestañas (con cuantos lotes; sus totales, en el globo) y «Abrir todo» en
+//     una linea que no se va al bajar (--alto-barra: las cabeceras de los kekos y los titulos se
+//     fijan debajo). «Venta» y «+ Compra» van en la cabecera de la app (portal a #cab-acciones).
+//   2 Avisos: en una linea, las compras del Sniper «por revisar» («Revisar» abre la lista y
+//     «Confirmar» las pasa a en mano; se recuerda si la dejaste abierta) y las ofertas caducadas.
+//   3 Tabla: sin «Estado» (repetia la pestaña); en su lugar, los dias en mano, la caducidad o
+//     cuando se vendio y quien la registro. Una linea por lote: solo lo raro lleva nota. Los
+//     lingos, en globos. Con poco ancho salen columnas (ANGOSTAS) en vez de deslizar de lado.
+//   4 Detalle: solo lo que la fila no dice, en una linea (.md, como en Mercadillo e Historial).
+//   5 Botones: el texto siempre a la vista; el fondo sale al pasar por la fila.
 //
 // Debajo, los lotes en un bloque por keko (v1.6.0, componentes/BloquesKeko.js): primero
 // los kekos manuales, luego los de los Snipers (cada grupo del mas antiguo al mas nuevo) y
@@ -40,8 +48,8 @@
 // del Sniper); en cada lote, «Publicar» publica SOLO ese lote (o una parte: se divide).
 //
 // Ventas del Sniper (v1.7.0, migracion 20261015000000; diseño elegido en la maqueta):
-//   - en Vendido, lo que registro el Sniper lleva «Vendido · Sniper» y, bajo el nombre, la
-//     hora exacta de la venta (tambien en el detalle, con el Sniper que la registro);
+//   - en Vendido, cada venta dice cuando fue (con la hora, si se guardo) y si la registro el
+//     Sniper o tu; el detalle dice que Sniper;
 //   - la pestaña «Por asignar» (azul, solo con la migracion) lista las ventas que el Sniper
 //     envio y la base no pudo casar con un lote, con el motivo: «Asignar a un lote…» o
 //     «Descartar». Son excepcionales: por eso viven en su pestaña y no arriba.
@@ -51,7 +59,7 @@
 //
 // Lo que vuelve del Mercadillo (v1.10.0; maqueta del 08-10-2026, decisiones 1, 2 y 7): una
 // oferta caduca a los 7 dias (core/caducidad.js). En Publicado, cada lote dice cuanto le
-// queda («caduca en 23 h») o desde cuando caduco, con la etiqueta ambar «Caducada»; lo
+// queda («en 23 h») o, en ambar, «Caducada» (desde cuando, en el globo); lo
 // caducado del Sniper ya se puede «Retirar» (lo tuyo, siempre). Desde el aviso de lo que
 // volvio solo («Ver»), se abre Comprado de ese keko con esos lotes iluminados.
 //
@@ -59,23 +67,26 @@
 // arma app.js) y la etiqueta gris punteada «Fantasma» en esos lotes («N fantasma» en su furni).
 //
 // Kekos manuales (v2.1.0, maqueta del 19-10-2026): en Publicado, lo de un keko que no es de
-// ningun Sniper no lleva caducidad (ni «Caducada», ni «caduca en»: solo cuando se publico) y su
+// ningun Sniper no lleva caducidad (su columna es «Publicado»: hace cuanto) y su
 // precio se cambia con el lapiz, en la fila del furni (props.onCambiarPrecioFurni) o en cada
 // lote (props.onCambiarPrecio). En un keko con Sniper y sin keko, todo como antes.
 
-import { h, useState, useMemo, useEffect } from '../core/react.js';
+import { h, useState, useMemo, useEffect, createPortal } from '../core/react.js';
 import { API } from '../core/api.js';
-import { fmtCr, fmtLg, fmtPct, fmtD, fmtHace } from '../core/format.js';
+import { fmtCr, fmtLg, fmtRoi, fmtD, fmtHace } from '../core/format.js';
 import { normalizar, _submitGuard } from '../core/ui.js';
 import { Ico } from '../componentes/iconos.js';
-import { NombreFurni, IconoFurni, EtiquetaPublicado, EtiquetaCaducada, EtiquetaLtd, Confirmar, AYUDA_PUBLICADO, AYUDA_PUBLICADO_MANUAL, AYUDA_CADUCADA } from '../componentes/base.js';
-import { restante, caducada, caducadaVisible, retirable, unidadesCaducadas, textoTiempo, DIAS_CADUCIDAD } from '../core/caducidad.js';
+import { NombreFurni, IconoFurni, EtiquetaLtd, Confirmar, AYUDA_PUBLICADO, AYUDA_PUBLICADO_MANUAL, AYUDA_CADUCADA } from '../componentes/base.js';
+import { restante, caducada, caducadaVisible, retirable, unidadesCaducadas, textoTiempo, pronto, vence, DIAS_CADUCIDAD } from '../core/caducidad.js';
 import { BloqueKeko, IndiceKekos, KekosVacios, Columnas, anchoMinimo, useAlineado, nombreBloque, AvatarKeko } from '../componentes/BloquesKeko.js';
 import { Barrera, Dibujar } from '../componentes/Barrera.js';
 import { agruparPorKeko, claveKeko, clavesSniper, enKekoManual } from '../core/kekos.js';
-import { ingresoNeto, calcularComision } from '../core/comision.js';
+import { calcularComision } from '../core/comision.js';
 import { ventaDelSniper, cuandoVenta, horaDe, diaDe, nombreVentaPendiente } from '../core/ventas.js';
 import { composicionLotes, agruparPorFurni, franjaPrecios, claveGrupo, leerAbiertos, guardarAbiertos, alternarAbierto } from '../core/grupos.js';
+import { COLUMNAS, ORIGEN_LOTE, columnasDe, detalleLote, avisoCaducadas, diasDeGrupo, textoDias, totalPestana } from '../core/inventario.js';
+import { diasEnMano, cifraDoble } from '../core/tablero.js';
+import { diaCorto, hoyDe } from '../core/historial.js';
 import { EtiquetaFantasma } from '../componentes/Fantasmas.js';
 import { unidadesFantasma } from '../core/fantasmas.js';
 
@@ -104,73 +115,200 @@ function FilaHuerfana(props) {
 }
 
 var FILTROS = [['comprado', 'Comprado'], ['publicado', 'Publicado'], ['vendido', 'Vendido']];
+var VACIOS = { comprado: 'Sin nada en mano: ', publicado: 'Sin nada publicado: ', vendido: 'Sin ventas: ' };
 
-// Si el acordeon de "Llegaron del Sniper" quedo abierto (preferencia de este equipo).
+function plu(n, uno, varios) { return fmtCr(n) + ' ' + (n === 1 ? uno : varios); }
+function signo(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + fmtCr(Math.abs(n)); }
+function tonoDe(n) { return n > 0 ? 'pos' : n < 0 ? 'neg' : ''; }
+// Un dinero en lingos, para su globo: «19,54 L», «+10,22 L».
+function enL(cr, tasa, conSigno) { return cifraDoble(cr, { tasa: tasa, signo: conSigno }).secundaria.texto + ' L'; }
+function redondo1(x) { return Math.round(x * 10) / 10; }
+function sumar(lotes, campo) { return lotes.reduce(function (s, l) { return s + (l[campo] || 0); }, 0); }
+function diaYHora(ms) { return new Date(ms).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+
+// ── Los avisos: una linea; lo que falta por confirmar se abre debajo ──
+// Si la lista quedo abierta (preferencia de este equipo).
 var CLAVE_ACORDEON = 'hbi.sniper-abierto';
 function leerAcordeon() { try { return window.localStorage.getItem(CLAVE_ACORDEON) === '1'; } catch (_) { return false; } }
 function guardarAcordeon(v) { try { window.localStorage.setItem(CLAVE_ACORDEON, v ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } }
 
-// Panel de las compras del Sniper por revisar. Con un solo furni se ve directo; con mas,
-// es un acordeon para no llenar la pantalla.
-function LlegaronDelSniper(props) {
-  var grupos = props.pendientes;
+function Avisos(props) {
+  var grupos = props.pendientes, cad = props.caducadas;
   var sA = useState(leerAcordeon); var abierto = sA[0]; var setAbierto = sA[1];
-  var acordeon = grupos.length > 1;
-  var unidades = grupos.reduce(function (s, g) { return s + g.unidades; }, 0);
-  var costo = grupos.reduce(function (s, g) { return s + g.costo_cr; }, 0);
-  var filas = grupos.map(function (g) { return h(FilaHuerfana, { key: g.furni.id, grupo: g, tasa: props.tasa, onActivado: props.onActivado }); });
+  if (!grupos.length && !cad) return null;
   function alternar() { setAbierto(!abierto); guardarAcordeon(!abierto); }
-
-  var titulo = h('div', { style: { flex: 1, minWidth: 0 } },
-    h('div', { style: { fontWeight: 700, color: 'var(--yellow)' } }, 'Llegaron del Sniper · ' + grupos.length + (grupos.length === 1 ? ' furni' : ' furnis') + ' por revisar'),
-    h('div', { className: 'card-sub' }, (acordeon ? unidades + ' und · ' + fmtCr(costo) + ' c invertidos. ' : '')
-      + 'Confírmalas para pasarlas a tu stock en mano; si el Sniper las publica, pasan solas a Publicado.'));
-
-  if (!acordeon) {
-    return h('div', { className: 'huerfanas' },
-      h('div', { className: 'huerfanas-cab' }, h(Ico, { name: 'radar', size: 20, color: 'var(--yellow)' }), titulo),
-      filas);
-  }
-  return h('div', { className: 'huerfanas' },
-    h('button', { className: 'huerfanas-cab huerfanas-boton', 'aria-expanded': abierto, onClick: alternar },
-      h(Ico, { name: 'radar', size: 20, color: 'var(--yellow)' }),
-      titulo,
-      h('span', { className: 'huerfanas-iconos' + (abierto ? ' oculto' : '') },
-        grupos.slice(0, 5).map(function (g) { return h(IconoFurni, { key: g.furni.id, classname: g.furni.classname, revision: g.furni.revision, size: 26 }); }),
-        grupos.length > 5 ? h('span', { className: 'mono suave', style: { fontSize: 12 } }, '+' + (grupos.length - 5)) : null),
-      h('span', { className: 'huerfanas-accion' }, abierto ? 'Ocultar' : 'Revisar',
-        h('span', { className: 'chevron' + (abierto ? ' abierto' : '') }, h(Ico, { name: 'chevdown', size: 16 })))),
-    h('div', { className: 'acordeon' + (abierto ? ' abierto' : ''), 'aria-hidden': !abierto, inert: abierto ? undefined : '' },
-      h('div', { className: 'acordeon-in' }, filas)));
+  return h('div', { className: 'iv-avisos' },
+    h('div', { className: 'iv-av-linea' },
+      grupos.length ? h('button', { type: 'button', className: 'iv-av', 'aria-expanded': abierto, onClick: alternar,
+          'data-tip': 'Confírmalas para pasarlas a tu stock en mano. Si el Sniper las publica, pasan solas a Publicado' },
+        h('i', { className: 'rz-punto ambar' }), h('b', null, plu(grupos.length, 'furni', 'furnis') + ' del Sniper por revisar'),
+        h('span', { className: 'iv-tenue' }, fmtCr(sumar(grupos, 'unidades')) + ' und · ' + fmtCr(sumar(grupos, 'costo_cr')) + ' c'),
+        h('span', { className: 'iv-av-ver' }, abierto ? 'Ocultar' : 'Revisar', h('span', { className: 'chevron' + (abierto ? ' abierto' : '') }, h(Ico, { name: 'chevdown', size: 13 })))) : null,
+      cad ? h('span', { className: 'iv-av quieto', tabIndex: 0, 'data-tip': 'Las ofertas duran ' + DIAS_CADUCIDAD + ' días. Cuando una caduca, el furni vuelve a tu inventario de Habbo; la pestaña «Expirado» de Habbo es solo un aviso y no hace falta tocarla. Lo que está sin keko, retíralo aquí' },
+        h('i', { className: 'rz-punto ambar' }), h('b', null, cad.texto), h('span', { className: 'iv-tenue' }, cad.nota)) : null),
+    grupos.length ? h('div', { className: 'acordeon' + (abierto ? ' abierto' : ''), 'aria-hidden': !abierto, inert: abierto ? undefined : '' },
+      h('div', { className: 'acordeon-in' }, grupos.map(function (g) { return h(FilaHuerfana, { key: g.furni.id, grupo: g, onActivado: props.onActivado }); }))) : null);
 }
-// Columna "Venta c/u" (solo Publicado y Vendido): el precio de lista o lo que entro.
-function PrecioVenta(props) {
+
+// ── Las celdas ──
+// Van con su clave: `cols` (core/inventario.js) dice cuales se ven y en que orden, tambien con
+// poco ancho. Las de un lote y las de un furni con varios lotes, en las mismas columnas.
+var DERECHA = { cant: true, compra: true, costo: true, precio: true, gan: true, roi: true, bot: true };
+function celda(clave, contenido, tip, clase) {
+  return h('td', { key: clave, className: (DERECHA[clave] ? 'r ' : '') + (DERECHA[clave] && clave !== 'bot' ? 'mono ' : '') + (clase || ''), 'data-tip': tip || null }, contenido);
+}
+function enOrden(cols, celdas) { return cols.map(function (c) { return celdas[c[0]]; }); }
+
+// El precio de lista de lo publicado: en un keko manual se cambia con un clic (v2.1.0); si no,
+// con su candado.
+function PrecioLista(props) {
+  var largo = props.texto.length > 11 ? ' largo' : '';   // «12.990–13.450»
+  if (props.onCambiar) {
+    return h('button', { type: 'button', className: 'precio-ed mono' + largo, title: props.titulo, onClick: function (e) { e.stopPropagation(); props.onCambiar(); } },
+      h('span', { className: 'lapiz' }, h(Ico, { name: 'edit', size: 12, sw: 2.2 })), props.texto);
+  }
+  return h('span', { className: 'precio-fijo' + largo }, h(Ico, { name: 'lock', size: 11, sw: 2.2 }), props.texto);
+}
+function textoListas(listas) { return fmtLg(listas[0]) + (listas.length > 1 ? '–' + fmtLg(listas[listas.length - 1]) : ''); }
+
+function Dias(props) { return props.dias === null ? h('span', { className: 'tenue' }, 'sin fecha') : textoDias(props.dias); }
+
+// Cuanto le queda a la oferta de un lote (o, en un keko manual, hace cuanto lo publicaste).
+// `varios`: es la de un furni con varios lotes; `caducadas`: cuantas de sus unidades caducaron.
+function CeldaOferta(props) {
+  var l = props.lote, ahora = props.ahora;
+  if (props.manual) {
+    return h('span', { className: 'caducidad', 'data-tip': l.publicado_en ? (props.varios ? 'El más antiguo lo publicaste el ' : 'Lo publicaste el ') + diaYHora(Date.parse(l.publicado_en)) + '. En tus kekos manuales la app no sigue la caducidad' : null },
+      l.publicado_en ? fmtHace(l.publicado_en) : 'sin fecha');
+  }
+  var queda = restante(l, ahora);
+  if (props.caducadas || caducada(l, ahora)) {
+    return h('span', { className: 'iv-caduca', 'data-tip': (queda !== null && queda <= 0 ? 'Caducó hace ' + textoTiempo(queda) + '. ' : '') + AYUDA_CADUCADA },
+      props.caducadas ? plu(props.caducadas, 'caducada', 'caducadas') : 'Caducada');
+  }
+  return h('span', { className: 'caducidad' + (pronto(queda) ? ' pronto' : ''), 'data-tip': 'Caduca el ' + diaYHora(vence(l)) + (props.varios ? ' (la más próxima)' : '') }, 'en ' + textoTiempo(queda));
+}
+
+// Quien registro la venta: el Sniper, tu, o los dos (un furni con ventas de cada uno).
+var ORIGEN_VENTA = { s: ['Sniper', 'La registró el Sniper'], m: ['Manual', 'La registraste tú'], a: ['Ambos', 'Unas las registró el Sniper y otras tú'] };
+function quienVendio(lotes) {
+  var n = lotes.filter(ventaDelSniper).length;
+  return n === lotes.length ? 's' : n ? 'a' : 'm';
+}
+function Origen(props) {
+  return h('span', { className: 'h-origen', 'data-tip': ORIGEN_VENTA[props.quien][1] }, h('i', { className: props.quien }), props.children || ORIGEN_VENTA[props.quien][0]);
+}
+function Vendida(props) {
+  var l = props.lote, ahora = props.ahora;
+  if (l.vendido_en) {
+    var d = diaDe(l.vendido_en);
+    return h('span', { className: 'iv-vendida' }, d === hoyDe(ahora) ? 'Hoy' : diaCorto(d, ahora), h('span', { className: 'h-hora' }, horaDe(l.vendido_en)));
+  }
+  return l.fecha_venta ? h('span', { className: 'iv-vendida' }, diaCorto(l.fecha_venta, ahora)) : h('span', { className: 'tenue' }, 'sin fecha');
+}
+
+// x: { dentro, primero, angosta, ahora, tasa, enManual, fantasma, precio, botones }.
+function celdasLote(l, x) {
+  var publicado = l.estado === 'publicado', angosta = x.angosta, g = l.ganancia_cr;
+  var enLingos = l.moneda_compra === 'lingos', cadaUna = l.cantidad > 1 ? ' por unidad' : '';
+  var ventaEnLingos = l.estado === 'vendido' && l.moneda_venta_real === 'lingos';
+  var pago = enLingos ? 'Lo pagaste con ' + fmtLg(l.precio_compra) + ' L' + cadaUna : null;
+  var cobro = ventaEnLingos ? 'Te lo pagaron con ' + fmtLg(l.precio_venta_real) + ' L' + cadaUna : null;
+  var quien = l.estado === 'vendido' ? quienVendio([l]) : null;
+  var nombre;
+  if (x.dentro) {
+    // Dentro de su furni, el nombre ya esta arriba: la fecha del lote.
+    nombre = h('div', { className: 'iv-lote' }, h('b', null, l.fecha_compra ? 'Lote del ' + diaCorto(l.fecha_compra, x.ahora) : 'Lote sin fecha'),
+      l.numero_ltd ? h(EtiquetaLtd, { numero: l.numero_ltd }) : null,
+      x.primero ? h('span', { className: 'primero', 'data-tip': '«Publicar todo» empieza por este lote: es el más antiguo que tienes en mano' }, angosta ? '1º' : '1º en salir') : null,
+      h('span', { className: 'iv-tenue' }, enLingos ? 'pagado con ' + fmtLg(l.precio_compra) + ' L' : ORIGEN_LOTE[l.fuente] || l.fuente));
+  } else {
+    // Solo lo raro lleva nota.
+    var nota = [pago, cobro, publicado && !x.enManual && l.publicado_por === 'manual' ? 'Lo publicaste tú' : null,
+      publicado && angosta ? 'costó ' + fmtCr(l.costo_total_cr) + ' c' : null].filter(Boolean);
+    nombre = h(NombreFurni, { furni: l, sub: nota.length ? nota.join(' · ') : null });
+  }
+  return {
+    num: h('td', { key: 'num', className: 'mono' + (x.dentro ? ' rama' : ''), style: { color: l.pendiente ? 'var(--yellow)' : 'var(--text3)' } }, l.id),
+    furni: h('td', { key: 'furni' }, x.fantasma ? h('div', { className: 'iv-con-tag' }, nombre, h(EtiquetaFantasma, {})) : nombre),
+    cant: celda('cant', l.cantidad, null, l.cantidad === 1 ? 'tenue' : 'h-varias'),
+    compra: celda('compra', fmtLg(l.precio_compra_cr), pago || enL(l.precio_compra_cr, x.tasa)),
+    costo: celda('costo', fmtCr(l.costo_total_cr), enL(l.costo_total_cr, x.tasa)),
+    mano: celda('mano', l.pendiente ? h('span', { className: 'tag tag-ambar' }, 'Por revisar') : h(Dias, { dias: diasEnMano(l, x.ahora) }),
+      l.pendiente ? 'Llegó del Sniper ' + fmtHace(l.creado_en) + ' y falta confirmarlo' : l.fecha_compra ? 'Comprado el ' + fmtD(l.fecha_compra) : null, 'iv-dias'),
+    precio: celda('precio', publicado ? x.precio : fmtLg(l.precio_venta_cr), publicado ? null : cobro || enL(l.precio_venta_cr, x.tasa)),
+    gan: celda('gan', g === null ? '—' : signo(g), g === null ? null : enL(g, x.tasa, true) + (!angosta ? '' : publicado ? ' · ' + fmtRoi(l.margen) + ' de ROI' : ' · costó ' + fmtCr(l.costo_total_cr) + ' c'), tonoDe(g)),
+    roi: celda('roi', fmtRoi(l.margen), null, tonoDe(g)),
+    cad: celda('cad', h(CeldaOferta, { lote: l, ahora: x.ahora, manual: x.enManual })),
+    vendida: celda('vendida', angosta && quien ? h(Origen, { quien: quien }, h(Vendida, { lote: l, ahora: x.ahora })) : h(Vendida, { lote: l, ahora: x.ahora }),
+      angosta || l.vendido_en ? null : 'De esta venta no se guardó la hora'),
+    origen: celda('origen', quien ? h(Origen, { quien: quien }) : null),
+    bot: celda('bot', x.botones),
+  };
+}
+
+// x: { filtro, angosta, ahora, tasa, manual, caducadas, fantasmas, precio, botones }. Sin `num`:
+// ahi va la flecha.
+function celdasGrupo(g, x) {
+  var f = x.filtro, n = g.lotes.length, iguales = g.compraMin === g.compraMax;
+  var compras = iguales ? 'todos a ' + fmtLg(g.compraMin) : 'de ' + fmtLg(g.compraMin) + ' a ' + fmtLg(g.compraMax);
+  var sub = f === 'vendido' ? plu(n, 'venta', 'ventas')
+    : n + ' lotes · ' + (f === 'comprado' ? compras + ' c' : g.listas.length > 1 ? g.listas.length + ' precios de lista' : 'todos a ' + fmtLg(g.listas[0]) + ' c');
+  // Con poco ancho no hay columna de costo: va aqui (cuantos lotes son ya lo dice la flecha).
+  if (f === 'publicado' && x.angosta) sub = 'costó ' + fmtCr(g.costo) + ' c';
+  function prom(v) { return [h('small', { key: 'p', className: 'iv-prom' }, 'prom.'), fmtLg(redondo1(v))]; }
+  var dias = f === 'comprado' ? diasDeGrupo(g.lotes, x.ahora) : null;
+  // La oferta que se dice: la que caduca antes de las vigentes; en un keko manual, la mas antigua.
+  var oferta = null;
+  if (f === 'publicado') {
+    oferta = x.manual ? g.lotes.filter(function (l) { return l.publicado_en; })[0]
+      : g.lotes.filter(function (l) { return !caducada(l, x.ahora); }).sort(function (a, b) { return restante(a, x.ahora) - restante(b, x.ahora); })[0];
+    oferta = oferta || g.lotes[0];
+  }
+  var ultima = g.lotes[0], quien = f === 'vendido' ? quienVendio(g.lotes) : null;
+  return {
+    furni: h('td', { key: 'furni' }, h('div', { className: 'furni' },
+      h(IconoFurni, { classname: g.classname, revision: g.revision, pila: true }),
+      h('div', { style: { minWidth: 0 } },
+        h('div', { className: 'furni-linea' },
+          h('div', { className: 'furni-nombre', title: g.nombre }, g.nombre),
+          g.ltds.slice(0, 3).map(function (y) { return h(EtiquetaLtd, { key: y, numero: y }); }),
+          g.ltds.length > 3 ? h('span', { className: 'tenue mono', style: { fontSize: 11 } }, '+' + (g.ltds.length - 3)) : null,
+          x.fantasmas ? h(EtiquetaFantasma, { n: x.fantasmas }) : null),
+        h('div', { className: 'furni-sub' }, sub)))),
+    cant: celda('cant', fmtCr(g.unidades), null, 'h-varias'),
+    compra: celda('compra', iguales ? fmtLg(g.compraMin) : prom(g.compraProm), enL(g.compraProm, x.tasa) + (iguales ? '' : ' · promedio de ' + n + ' lotes, ' + compras)),
+    costo: celda('costo', fmtCr(g.costo), enL(g.costo, x.tasa)),
+    mano: celda('mano', g.porRevisar ? h('span', { className: 'tag tag-ambar' }, g.porRevisar + ' por revisar') : h(Dias, { dias: dias ? dias.viejo : null }),
+      dias && dias.viejo !== dias.nuevo ? 'El lote más antiguo; el más nuevo, ' + (dias.nuevo === 0 ? 'de hoy' : textoDias(dias.nuevo)) : null, 'iv-dias'),
+    precio: celda('precio', f === 'vendido' ? prom(g.ventaProm) : x.precio, f === 'vendido' ? enL(g.ventaProm, x.tasa) + ' · promedio de ' + n + ' ventas' : null),
+    gan: celda('gan', g.ganancia === null ? '—' : signo(g.ganancia),
+      g.ganancia === null ? null : enL(g.ganancia, x.tasa, true) + (!x.angosta ? '' : f === 'publicado' ? ' · ' + fmtRoi(g.margen) + ' de ROI' : ' · costó ' + fmtCr(g.costo) + ' c'), tonoDe(g.ganancia)),
+    roi: celda('roi', fmtRoi(g.margen), null, tonoDe(g.ganancia)),
+    cad: celda('cad', oferta ? h(CeldaOferta, { lote: oferta, ahora: x.ahora, manual: x.manual, caducadas: x.caducadas, varios: true }) : null),
+    vendida: celda('vendida', x.angosta && quien ? h(Origen, { quien: quien }, h(Vendida, { lote: ultima, ahora: x.ahora })) : h(Vendida, { lote: ultima, ahora: x.ahora }), x.angosta ? null : 'La última venta'),
+    origen: celda('origen', quien ? h(Origen, { quien: quien }) : null),
+    bot: celda('bot', x.botones),
+  };
+}
+
+// ── El detalle: lo que la fila no dice, en una linea bajo el nombre ──
+function DetalleLote(props) {
   var l = props.lote;
-  if (l.estado === 'publicado' && props.onCambiar) {
-    // En un keko manual el precio se cambia con un clic (v2.1.0): lapiz en vez del candado.
-    return h('button', { type: 'button', className: 'precio-ed mono', title: 'Cambiar el precio de lista (en ' + l.keko + ' lo llevas tú)',
-        onClick: function (e) { e.stopPropagation(); props.onCambiar(); } },
-      h('span', { className: 'lapiz' }, h(Ico, { name: 'edit', size: 12, sw: 2.2 })), fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ''));
-  }
-  if (l.estado === 'publicado') {
-    return h('span', { className: 'morado', style: { display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' } },
-      h(Ico, { name: 'lock', size: 11, sw: 2.2 }), fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ''));
-  }
-  return h('span', { title: l.comision_venta !== null && l.comision_venta !== undefined ? 'Neto que entró (ya sin la comisión del mercadillo)' : 'Lo que recibiste' },
-    fmtLg(l.precio_venta_real) + (l.moneda_venta_real === 'lingos' ? ' L' : ''));
+  function enlace(texto, clase, accion) { return h('button', { type: 'button', className: clase, onClick: function (e) { e.stopPropagation(); accion(l); } }, texto); }
+  var ayudaPub = l.publicado_por === 'manual' ? AYUDA_PUBLICADO_MANUAL : AYUDA_PUBLICADO;
+  return h('div', { className: 'md h-md' },
+    detalleLote(l, props.sniper).map(function (d) {
+      var dinero = d.cr !== undefined && d.cr !== null;
+      return h('dl', { key: d.clave, 'data-tip': (dinero ? enL(d.cr, props.tasa) : d.clave === 'publicado' ? ayudaPub : d.ayuda) || null }, h('dt', null, d.titulo),
+        h('dd', null, dinero ? [fmtLg(d.cr), h('i', { key: 'c' }, 'c')] : d.texto, d.nota ? h('small', null, d.nota) : null));
+    }),
+    h('dl', null, h('dt', null, 'Número LTD'), h('dd', null, l.numero_ltd ? h('span', { className: 'iv-ltd' }, '#' + l.numero_ltd) : null,
+      enlace(l.numero_ltd ? 'Cambiar' : 'Agregar', 'iv-enlace', props.onLtd))),
+    // Lo publicado no se borra: se retira o se registra su venta.
+    l.estado === 'publicado' ? null : h('div', { className: 'md-enl' }, enlace('Eliminar lote', 'neg', props.onEliminar)),
+    l.notas ? h('p', { className: 'md-notas' }, 'Notas: ' + l.notas) : null);
 }
-var ORIGEN = { excel: 'Excel', manual: 'Manual', sniper: 'Sniper' };
-
-// Anchos de las columnas de cada pestana (null = Furni). Con sitio para todos, fijos: los
-// bloques quedan alineados entre si.
-var ANCHOS = {
-  comprado: [62, null, 56, 96, 100, 124, 210],
-  publicado: [62, null, 56, 96, 100, 96, 100, 68, 116, 206],
-  vendido: [62, null, 56, 96, 100, 96, 100, 68, 132, 64],
-};
-var VACIOS = { comprado: 'Sin nada en mano: ', publicado: 'Sin nada publicado: ', vendido: 'Sin ventas: ' };
-
-function sumar(lotes, campo) { return lotes.reduce(function (s, l) { return s + (l[campo] || 0); }, 0); }
 
 // El keko de una venta (su cabeza y su nombre), como en las cabeceras de los bloques.
 function ChipKeko(props) {
@@ -230,73 +368,6 @@ var TEXTOS_COMPOSICION = {
 };
 
 // ── Agrupado por furni (v1.8.0) ──
-function redondo1(x) { return Math.round(x * 10) / 10; }
-// «21 sept» (con el año si no es el actual).
-function fechaCorta(s) {
-  if (!s) return null;
-  var d = new Date(String(s).slice(0, 10) + 'T12:00:00');
-  if (isNaN(d.getTime())) return null;
-  var op = { day: 'numeric', month: 'short' };
-  if (d.getFullYear() !== new Date().getFullYear()) op.year = 'numeric';
-  return d.toLocaleDateString('es-CO', op);
-}
-function cuandoVendido(l) { return l.vendido_en ? cuandoVenta(l.vendido_en) : l.fecha_venta ? 'el ' + fmtD(l.fecha_venta) : 'sin fecha'; }
-// «29 sept» de un instante, en el dia de tu reloj (no el UTC).
-function diaLocal(iso) {
-  var d = iso ? new Date(iso) : null;
-  if (!d || isNaN(d.getTime())) return null;
-  var op = { day: 'numeric', month: 'short' };
-  if (d.getFullYear() !== new Date().getFullYear()) op.year = 'numeric';
-  return d.toLocaleDateString('es-CO', op);
-}
-// Bajo el nombre de un lote publicado: cuanto le queda a su oferta, o desde cuando caduco.
-function TextoCaducidad(props) {
-  var l = props.lote;
-  // En un keko manual la app no sigue la caducidad (v2.1.0): solo cuando lo publicaste.
-  if (props.manual) return h('span', null, l.publicado_en ? 'Publicado ' + fmtHace(l.publicado_en) : 'Publicado');
-  var r = restante(l, props.ahora);
-  if (caducada(l, props.ahora)) {
-    return h('span', { className: 'caduco', title: AYUDA_CADUCADA }, r === null ? 'Caducada (sin fecha de publicación)' : 'Caducó hace ' + textoTiempo(r));
-  }
-  return h('span', { title: 'Las ofertas del mercadillo duran ' + DIAS_CADUCIDAD + ' días' }, 'Caduca en ' + textoTiempo(r));
-}
-var ORIGEN_LOTE = { excel: 'del Excel', manual: 'a mano', sniper: 'del Sniper' };
-
-// Lo que dice un lote dentro de su furni (en vez del nombre, que ya esta en la fila del furni).
-function EncabezadoLote(props) {
-  var l = props.lote;
-  var titulo, sub;
-  var claseTitulo = 'lote-titulo';
-  if (l.estado === 'vendido') {
-    titulo = 'Vendida ' + cuandoVendido(l);
-    sub = ventaDelSniper(l) ? 'registrada por el Sniper' + (props.sniper ? ' · ' + props.sniper : '') : 'registrada por ti';
-  } else if (l.estado === 'publicado') {
-    // Cuanto le queda a la oferta, o desde cuando caduco (decisiones 1 y 2 de la maqueta).
-    var quien = l.publicado_por === 'manual' ? 'por ti' : 'por el Sniper';
-    var r = restante(l, props.ahora);
-    if (props.manual) {
-      // En un keko manual, sin caducidad (v2.1.0).
-      titulo = l.publicado_en ? 'Publicado ' + fmtHace(l.publicado_en) : 'Publicado';
-      sub = quien;
-    } else if (caducada(l, props.ahora)) {
-      titulo = r === null ? 'Caducada (sin fecha)' : 'Caducó hace ' + textoTiempo(r);
-      claseTitulo += ' caduco';
-      sub = (diaLocal(l.publicado_en) ? 'publicado el ' + diaLocal(l.publicado_en) + ' ' : '') + quien;
-    } else {
-      titulo = 'Publicado ' + fmtHace(l.publicado_en);
-      sub = quien + ' · caduca en ' + textoTiempo(r);
-    }
-  } else {
-    titulo = fechaCorta(l.fecha_compra) ? 'Lote del ' + fechaCorta(l.fecha_compra) : 'Lote sin fecha';
-    sub = (ORIGEN_LOTE[l.fuente] || l.fuente || '') + (l.instancia ? ' · ' + l.instancia : '');
-  }
-  return h('div', { style: { minWidth: 0 } },
-    h('div', { className: 'lote-nombre' }, h('span', { className: claseTitulo }, titulo),
-      l.numero_ltd ? h(EtiquetaLtd, { numero: l.numero_ltd }) : null,
-      props.primero ? h('span', { className: 'primero', title: '«Publicar todo» empieza por este lote: es el más antiguo que tienes en mano' }, '1º en salir') : null),
-    sub ? h('div', { className: 'lote-sub' }, sub) : null);
-}
-
 // La franja de precios de compra: cada punto es un lote (mas grande, mas unidades) y la
 // marca dorada es el promedio. Pasar el raton por un punto ilumina su fila, y al reves.
 function FranjaPrecios(props) {
@@ -322,30 +393,14 @@ function FranjaPrecios(props) {
 
 // Un furni con varios lotes: su fila con los totales y, debajo, el desplegable con sus
 // lotes (siempre en la pagina para que la animacion sea suave; cerrado, inerte y oculto).
-// `filasLote(l, op)` dibuja cada lote como hoy, con su detalle y sus botones.
+// `filasLote(l, op)` dibuja cada lote, con su detalle y sus botones.
 function GrupoFurni(props) {
   var g = props.grupo;
   var filtro = props.filtro;
   var abierto = props.abierto;
   var sR = useState(null); var resaltado = sR[0]; var setResaltado = sR[1];
-  var conPrecio = filtro !== 'comprado';
   var franja = filtro === 'comprado' ? franjaPrecios(g) : null;
   var n = g.lotes.length;
-  var gan = g.ganancia;
-  var claseGan = gan > 0 ? 'pos' : gan < 0 ? 'neg' : '';
-  var sub;
-  if (filtro === 'vendido') sub = n + ' ventas · última ' + cuandoVendido(g.lotes[0]);
-  else if (filtro === 'publicado') sub = n + ' lotes · ' + (g.listas.length > 1 ? g.listas.length + ' precios de lista' : 'todos a ' + fmtLg(g.listas[0]) + ' c');
-  else sub = n + ' lotes · ' + (g.compraMin === g.compraMax ? 'todos a ' + fmtLg(g.compraMin) + ' c/u' : 'de ' + fmtLg(g.compraMin) + ' a ' + fmtLg(g.compraMax) + ' c/u');
-  var nCaducadas = filtro === 'publicado' ? unidadesCaducadas(g.lotes, props.ahora, props.sniper) : 0;
-  var nFantasma = filtro === 'publicado' ? unidadesFantasma(g.lotes, props.fantasmaIds) : 0;
-  var estado = filtro === 'comprado'
-    ? (g.porRevisar ? h('span', { className: 'tag tag-ambar' }, h(Ico, { name: 'radar', size: 11 }), g.porRevisar + ' por revisar') : h('span', { className: 'tag tag-azul' }, 'Comprado'))
-    : filtro === 'publicado' ? h('span', { style: { display: 'inline-flex', gap: 4, flexWrap: 'wrap' } },
-        nCaducadas ? h(EtiquetaCaducada, { n: nCaducadas }) : h(EtiquetaPublicado, {}), nFantasma ? h(EtiquetaFantasma, { n: nFantasma }) : null)
-    : g.todasSniper ? h('span', { className: 'tag tag-sniper' }, h(Ico, { name: 'radar', size: 11 }), 'Vendido · Sniper')
-    : h('span', { className: 'tag tag-verde' }, 'Vendido');
-  var prom = h('div', { className: 'prom' }, 'prom.');
   function alternar(e) { if (e) e.stopPropagation(); props.onAlternar(); }
   // Los botones del furni (decision 4 de la maqueta). No pliegan la fila.
   var acc = props.acciones || {};
@@ -365,37 +420,22 @@ function GrupoFurni(props) {
        hayRetirable ? boton('', 'undo', 'Retirar', soloCaducadas ? 'Su oferta caducó: ya no está a la venta. Vuelve a Comprado'
          : 'Lo quitaste del mercadillo: lo que publicaste tú (y lo del Sniper ya caducado) vuelve a Comprado', acc.retirar) : null]
     : [];
+  var hayBotones = botones.some(Boolean);
+  var celdas = celdasGrupo(g, { filtro: filtro, angosta: props.angosta, ahora: props.ahora, tasa: props.tasa, manual: props.manual,
+    caducadas: filtro === 'publicado' ? unidadesCaducadas(g.lotes, props.ahora, props.sniper) : 0,
+    fantasmas: filtro === 'publicado' ? unidadesFantasma(g.lotes, props.fantasmaIds) : 0,
+    precio: filtro === 'publicado' ? h(PrecioLista, { texto: textoListas(g.listas), titulo: 'Cambiar el precio de lista de este furni (en este keko lo llevas tú)',
+      onCambiar: props.manual ? function () { acc.cambiarPrecio(g); } : null }) : null,
+    botones: hayBotones ? h('span', { className: 'iv-botones' }, botones.filter(Boolean)) : null });
   return [
     h('tr', { key: 'g', className: 'fila-grupo' + (abierto ? ' abierto' : '') + (g.porRevisar ? ' con-revisar' : ''), onClick: alternar },
       h('td', null, h('div', { className: 'g-cel' },
         h('button', { type: 'button', className: 'g-flecha', 'aria-expanded': abierto, onClick: alternar,
           'aria-label': (abierto ? 'Ocultar' : 'Ver') + ' los ' + n + ' lotes de ' + g.nombre }, h(Ico, { name: 'chevright', size: 13, sw: 2.6 })),
         h('span', { className: 'g-n mono' }, '×' + n))),
-      h('td', null, h('div', { className: 'furni' },
-        h(IconoFurni, { classname: g.classname, revision: g.revision, pila: true }),
-        h('div', { style: { minWidth: 0 } },
-          h('div', { className: 'furni-linea' },
-            h('div', { className: 'furni-nombre', title: g.nombre }, g.nombre),
-            g.ltds.slice(0, 4).map(function (x) { return h(EtiquetaLtd, { key: x, numero: x }); }),
-            g.ltds.length > 4 ? h('span', { className: 'tenue mono', style: { fontSize: 11 } }, '+' + (g.ltds.length - 4)) : null),
-          h('div', { className: 'furni-sub' }, sub)))),
-      h('td', { className: 'r mono' }, h('b', null, fmtCr(g.unidades))),
-      h('td', { className: 'r mono' }, fmtLg(redondo1(g.compraProm)), prom),
-      h('td', { className: 'r mono' }, h('b', null, fmtCr(g.costo))),
-      conPrecio ? h('td', { className: 'r mono' }, filtro === 'publicado' && props.manual
-        ? h('button', { type: 'button', className: 'precio-ed mono', title: 'Cambiar el precio de lista de este furni (en este keko lo llevas tú)',
-            onClick: function (e) { e.stopPropagation(); acc.cambiarPrecio(g); } },
-            h('span', { className: 'lapiz' }, h(Ico, { name: 'edit', size: 12, sw: 2.2 })), fmtLg(g.listas[0]) + (g.listas.length > 1 ? '–' + fmtLg(g.listas[g.listas.length - 1]) : ''))
-        : filtro === 'publicado'
-        ? h('span', { className: 'morado', style: { display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' } },
-            h(Ico, { name: 'lock', size: 11, sw: 2.2 }), fmtLg(g.listas[0]) + (g.listas.length > 1 ? '–' + fmtLg(g.listas[g.listas.length - 1]) : ''))
-        : h('span', null, fmtLg(redondo1(g.ventaProm)), prom)) : null,
-      conPrecio ? h('td', { className: 'r mono ' + claseGan }, gan === null ? '-' : h('b', null, (gan > 0 ? '+' : '') + fmtCr(gan))) : null,
-      conPrecio ? h('td', { className: 'r mono ' + claseGan }, g.margen === null ? '-' : fmtPct(g.margen)) : null,
-      h('td', null, estado),
-      h('td', { className: 'r' }, botones.some(Boolean) ? h('span', { style: { display: 'inline-flex', gap: 6 } }, botones.filter(Boolean)) : null)),
+      enOrden(props.cols.slice(1), celdas)),
     h('tr', { key: 'l', className: 'fila-lotes' + (abierto ? ' abierto' : '') + (props.animar ? ' animar' : '') },
-      h('td', { colSpan: props.columnas },
+      h('td', { colSpan: props.cols.length },
         h('div', { className: 'desp' },
           h('div', { className: 'desp-in', 'aria-hidden': !abierto, inert: abierto ? undefined : '' },
             h('div', { className: 'desp-marco' },
@@ -403,7 +443,7 @@ function GrupoFurni(props) {
               h('table', { className: 'tabla sub' },
                 h(Columnas, { anchos: props.anchos, fijarPrimera: true }),
                 h('tbody', null, g.lotes.map(function (l, i) {
-                  return h(Barrera, { key: l.id, tipo: 'fila', columnas: props.columnas, etiqueta: 'El lote Nº ' + l.id,
+                  return h(Barrera, { key: l.id, tipo: 'fila', columnas: props.cols.length, etiqueta: 'El lote Nº ' + l.id,
                       donde: 'Inventario › lote Nº ' + l.id, onVerErrores: props.onVerErrores },
                     h(Dibujar, { dibujar: function () {
                       return props.filasLote(l, { dentro: true, indice: i, ultimo: i === n - 1, primero: g.primero === l.id,
@@ -437,16 +477,41 @@ export function InventarioView(props) {
   // Ventas por asignar: null sin la migracion 20261015000000 (no hay pestaña).
   var porAsignar = props.porAsignar && props.porAsignar.disponible ? props.porAsignar.ventas || [] : null;
   var enBandeja = filtro === 'por_asignar' && !!porAsignar;
-  var alineado = useAlineado(anchoMinimo(ANCHOS[enBandeja ? 'vendido' : filtro] || ANCHOS.vendido));
+  // Si no caben todas las columnas, las de ANGOSTAS (los anchos siempre son fijos: la tabla de los
+  // lotes de cada furni repite estas columnas y debe coincidir con ellas).
+  var pestana = enBandeja ? 'vendido' : filtro;
+  var alineado = useAlineado(anchoMinimo(COLUMNAS[pestana].map(function (c) { return c[2]; })));
+  var angosta = !alineado.alineado;
+  var cols = columnasDe(pestana, angosta);
+  var anchos = cols.map(function (c) { return c[2]; });
+  // La cabecera de la app (donde van «Venta» y «+ Compra») ya existe al montar esta vista.
+  var sHu = useState(null); var hueco = sHu[0]; var setHueco = sHu[1];
+  useEffect(function () { setHueco(document.getElementById('cab-acciones')); }, []);
+  // Lo que mide la barra fija: las cabeceras de los kekos y los titulos se quedan debajo.
+  var sBa = useState(null); var nodoBarra = sBa[0]; var setNodoBarra = sBa[1];
+  var sMb = useState({ alto: 60, angosta: false }); var barra = sMb[0]; var setBarra = sMb[1];
+  useEffect(function () {
+    if (!nodoBarra) return undefined;
+    function medir() {
+      var alto = nodoBarra.offsetHeight, poca = nodoBarra.clientWidth < 820;
+      setBarra(function (b) { return b.alto === alto && b.angosta === poca ? b : { alto: alto, angosta: poca }; });
+    }
+    medir();
+    if (!window.ResizeObserver) return undefined;
+    var cuadro = 0;
+    var ro = new ResizeObserver(function () { cancelAnimationFrame(cuadro); cuadro = requestAnimationFrame(medir); });
+    ro.observe(nodoBarra);
+    return function () { ro.disconnect(); cancelAnimationFrame(cuadro); };
+  }, [nodoBarra]);
   useEffect(function () { if (props.filtroFurni) { setQ(props.filtroFurni); setFiltro(props.filtroEstado || 'comprado'); } }, [props.filtroFurni, props.filtroEstado]);
-  // La hora con la que se dice cuanto le queda a cada oferta: en Publicado, al minuto.
+  // La hora con la que se dice cuanto le queda a cada oferta y los dias en mano: al minuto.
   var sAhora = useState(Date.now); var ahora = sAhora[0]; var setAhora = sAhora[1];
   useEffect(function () {
-    if (filtro !== 'publicado') return undefined;
+    if (enBandeja) return undefined;
     setAhora(Date.now());
     var t = setInterval(function () { setAhora(Date.now()); }, 60000);
     return function () { clearInterval(t); };
-  }, [filtro]);
+  }, [filtro, enBandeja]);
   // Clic en el aviso de ventas del Sniper: Vendido (en el bloque de ese keko) o la bandeja.
   // Desde el Historial («Ver en el Inventario») llega tambien `lote`: se abre su detalle (y su
   // furni, si tiene varios lotes) y se baja hasta el, iluminado un momento. Desde el aviso de
@@ -488,8 +553,6 @@ export function InventarioView(props) {
     return c;
   }, [compras]);
 
-  // Solo lo publicado y lo vendido tienen precio (y con el, ganancia y margen).
-  var conPrecio = filtro !== 'comprado';
   var visibles = enBandeja ? [] : compras.filter(function (l) {
     return l.estado === filtro && (!q || normalizar(l.nombre).indexOf(normalizar(q)) !== -1);
   }).sort(function (a, b) { return (b.pendiente ? 1 : 0) - (a.pendiente ? 1 : 0) || b.id - a.id; });
@@ -497,7 +560,7 @@ export function InventarioView(props) {
     return !q || normalizar(nombreVentaPendiente(v, props.furnis).nombre).indexOf(normalizar(q)) !== -1;
   }) : [];
   var agrupado = agruparPorKeko(visibles, listaKekos, function (l) { return l.keko; });
-  // El Sniper de un keko (para «Registrada por»).
+  // El Sniper de un keko (para «La registró»).
   function sniperDe(keko) {
     var k = listaKekos.find(function (x) { return claveKeko(x.nombre) === claveKeko(keko); });
     return k && k.snipers && k.snipers.length ? k.snipers.join(', ') : null;
@@ -590,76 +653,35 @@ export function InventarioView(props) {
     op = op || {};
     var abiertoEste = abierto === l.id;
     var publicado = l.estado === 'publicado';
-    var manual = publicado && l.publicado_por === 'manual';
     var enManual = publicado && enKekoManual(l, sniper);
-    var clase = 'fila' + (abiertoEste ? ' abierta' : '') + (l.pendiente ? ' huerfana' : '') + (l.estado === 'vendido' ? ' vendida' : '') + (publicado ? ' publicada' : '')
-      + (op.dentro ? ' lote' + (op.ultimo ? ' ultimo' : '') + (op.resaltado ? ' resalta' : '') : '');
-    var g = l.ganancia_cr;
-    var delSniper = ventaDelSniper(l);
-    var filas = [h('tr', { key: l.id, id: 'lote-' + l.id, className: clase + (destacado && destacado.indexOf(l.id) !== -1 ? ' destacada' : ''), onClick: function () { setAbierto(abiertoEste ? null : l.id); },
+    var clase = 'fila' + (abiertoEste ? ' abierta' : '') + (l.pendiente ? ' huerfana' : '')
+      + (op.dentro ? ' lote' + (op.ultimo ? ' ultimo' : '') + (op.resaltado ? ' resalta' : '') : '') + (destacado && destacado.indexOf(l.id) !== -1 ? ' destacada' : '');
+    function boton(clase, icono, texto, titulo, accion, mas) {
+      return h('button', Object.assign({ key: titulo, className: 'btn btn-chico' + clase, title: titulo, onClick: function (e) { e.stopPropagation(); accion(l); } }, mas),
+        icono ? h(Ico, { name: icono, size: icono === 'lock' ? 11 : 12 }) : null, texto);
+    }
+    var botones = publicado
+      ? [boton('', 'lock', 'Vendido', 'Registrar la venta de lo publicado', props.onVender),
+         retirable(l, ahora) ? boton('', 'undo', 'Retirar', l.publicado_por === 'manual' ? 'Lo quitaste del mercadillo: vuelve a Comprado' : 'Su oferta caducó: ya no está a la venta. Vuelve a Comprado', retirar, { disabled: enviando }) : null]
+      : l.estado === 'comprado'
+      ? [l.pendiente ? null
+          // Dentro de su furni: solo este lote (o una parte, que se divide).
+          : op.dentro ? boton(' btn-morado', 'store', 'Publicar', 'Ya pusiste este lote en el mercadillo de Habbo: pasa a Publicado solo este lote (si publicas menos unidades, el lote se divide)', props.onPublicarLote)
+          : boton(' btn-morado', 'store', 'Publicar', 'Ya lo pusiste en el mercadillo de Habbo: pasa a Publicado (todas sus unidades en mano)', props.onPublicar),
+         boton('', null, 'Vender', 'Lo vendiste fuera del Sniper: tradeo o venta desde otro keko', props.onVender)]
+      : [boton('', 'undo', null, 'Deshacer la venta', revertir, { 'aria-label': 'Deshacer la venta' })];
+    var celdas = celdasLote(l, { dentro: op.dentro, primero: op.primero, angosta: angosta, ahora: ahora, tasa: props.tasa, enManual: enManual,
+      fantasma: publicado && props.fantasmaIds && props.fantasmaIds.has(Number(l.id)),
+      precio: publicado ? h(PrecioLista, { texto: fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ''), titulo: 'Cambiar el precio de lista (en ' + l.keko + ' lo llevas tú)',
+        onCambiar: enManual ? function () { props.onCambiarPrecio(l); } : null }) : null,
+      botones: h('span', { className: 'iv-botones' }, botones) });
+    var filas = [h('tr', { key: l.id, id: 'lote-' + l.id, className: clase, onClick: function () { setAbierto(abiertoEste ? null : l.id); },
         style: op.dentro ? { '--i': op.indice } : undefined,
         onMouseEnter: op.onResaltar ? function () { op.onResaltar(l.id); } : undefined,
-        onMouseLeave: op.onResaltar ? function () { op.onResaltar(null); } : undefined },
-      h('td', { className: 'mono' + (op.dentro ? ' rama' : ''), style: { color: l.pendiente ? 'var(--yellow)' : 'var(--text3)' } }, l.id),
-      h('td', null, op.dentro
-        ? h(EncabezadoLote, { lote: l, primero: op.primero, sniper: delSniper ? sniperDe(l.keko) : null, ahora: ahora, manual: enManual })
-        : h(NombreFurni, { furni: l, sub: l.estado === 'vendido' && l.vendido_en ? 'vendida ' + cuandoVenta(l.vendido_en)
-          : publicado ? h(TextoCaducidad, { lote: l, ahora: ahora, manual: enManual }) : null })),
-      h('td', { className: 'r mono' }, l.cantidad),
-      h('td', { className: 'r mono' }, l.moneda_compra === 'lingos' ? fmtLg(l.precio_compra) + ' L' : fmtLg(l.precio_compra)),
-      h('td', { className: 'r mono' }, fmtCr(l.costo_total_cr)),
-      conPrecio ? h('td', { className: 'r mono' }, h(PrecioVenta, { lote: l, onCambiar: enManual ? function () { props.onCambiarPrecio(l); } : null })) : null,
-      conPrecio ? h('td', { className: 'r mono ' + (g > 0 ? 'pos' : g < 0 ? 'neg' : '') }, g === null ? '-' : (g > 0 ? '+' : '') + fmtCr(g)) : null,
-      conPrecio ? h('td', { className: 'r mono ' + (g > 0 ? 'pos' : g < 0 ? 'neg' : '') }, l.margen === null ? '-' : fmtPct(l.margen)) : null,
-      h('td', null, l.pendiente ? h('span', { className: 'tag tag-ambar' }, h(Ico, { name: 'radar', size: 11 }), 'Por revisar')
-        : publicado ? h('span', { style: { display: 'inline-flex', gap: 4, flexWrap: 'wrap' } },
-            caducadaVisible(l, ahora, sniper) ? h(EtiquetaCaducada, {}) : h(EtiquetaPublicado, { manual: manual }),
-            props.fantasmaIds && props.fantasmaIds.has(Number(l.id)) ? h(EtiquetaFantasma, {}) : null)
-        : delSniper ? h('span', { className: 'tag tag-sniper', title: 'Venta registrada por el Sniper' + (sniperDe(l.keko) ? ' (' + sniperDe(l.keko) + ')' : '') },
-            h(Ico, { name: 'radar', size: 11 }), 'Vendido · Sniper')
-        : l.estado === 'vendido' ? h('span', { className: 'tag tag-verde' }, 'Vendido') : h('span', { className: 'tag tag-azul' }, 'Comprado')),
-      h('td', { className: 'r' }, publicado
-        ? h('span', { style: { display: 'inline-flex', gap: 6 } },
-            h('button', { className: 'btn btn-chico', title: 'Registrar la venta de lo publicado', onClick: function (e) { e.stopPropagation(); props.onVender(l); } }, h(Ico, { name: 'lock', size: 11 }), 'Vendido'),
-            retirable(l, ahora) ? h('button', { className: 'btn btn-chico', title: manual ? 'Lo quitaste del mercadillo: vuelve a Comprado' : 'Su oferta caducó: ya no está a la venta. Vuelve a Comprado',
-              onClick: function (e) { e.stopPropagation(); retirar(l); }, disabled: enviando }, h(Ico, { name: 'undo', size: 12 }), 'Retirar') : null)
-        : l.estado === 'comprado'
-        ? h('span', { style: { display: 'inline-flex', gap: 6 } },
-            l.pendiente ? null : op.dentro
-              // Dentro de su furni: solo este lote (o una parte, que se divide).
-              ? h('button', { className: 'btn btn-chico btn-morado', title: 'Ya pusiste este lote en el mercadillo de Habbo: pasa a Publicado solo este lote (si publicas menos unidades, el lote se divide)', onClick: function (e) { e.stopPropagation(); props.onPublicarLote(l); } }, h(Ico, { name: 'store', size: 12 }), 'Publicar')
-              : h('button', { className: 'btn btn-chico btn-morado', title: 'Ya lo pusiste en el mercadillo de Habbo: pasa a Publicado (todas sus unidades en mano)', onClick: function (e) { e.stopPropagation(); props.onPublicar(l); } }, h(Ico, { name: 'store', size: 12 }), 'Publicar'),
-            h('button', { className: 'btn btn-chico', title: 'Lo vendiste fuera del Sniper: tradeo o venta desde otro keko', onClick: function (e) { e.stopPropagation(); props.onVender(l); } }, 'Vender'))
-        : h('button', { className: 'btn btn-chico', title: 'Deshacer la venta', onClick: function (e) { e.stopPropagation(); revertir(l); } }, h(Ico, { name: 'undo', size: 12 }))))];
+        onMouseLeave: op.onResaltar ? function () { op.onResaltar(null); } : undefined }, enOrden(cols, celdas))];
     if (abiertoEste) {
-      filas.push(h('tr', { key: l.id + '-d' }, h('td', { colSpan: conPrecio ? 10 : 7, className: 'detalle' },
-        h('div', { className: 'detalle-grid' },
-          h('div', null, h('div', { className: 'dato-l' }, 'Origen'), h('div', { className: 'dato-v' }, (ORIGEN[l.fuente] || l.fuente) + (l.instancia ? ' · ' + l.instancia : ''))),
-          h('div', null, h('div', { className: 'dato-l' }, 'Número LTD'),
-            h('div', { className: 'dato-v', style: { display: 'flex', alignItems: 'center', gap: 8 } },
-              l.numero_ltd ? h(EtiquetaLtd, { numero: l.numero_ltd }) : h('span', { className: 'tenue' }, '—'),
-              h('button', { className: 'btn btn-chico', onClick: function (e) { e.stopPropagation(); props.onLtd(l); } }, l.numero_ltd ? 'Cambiar' : 'Agregar'))),
-          h('div', null, h('div', { className: 'dato-l' }, 'Fecha de compra'), h('div', { className: 'dato-v' }, fmtD(l.fecha_compra))),
-          h('div', null, h('div', { className: 'dato-l' }, 'Precio de compra en créditos'), h('div', { className: 'dato-v' }, fmtLg(l.precio_compra_cr) + ' c')),
-          conPrecio ? h('div', null, h('div', { className: 'dato-l' }, l.estado === 'vendido' ? (l.comision_venta !== null && l.comision_venta !== undefined ? 'Entró a tu monedero (neto, congelado)' : 'Vendido a (congelado)') : 'Precio de lista'), h('div', { className: 'dato-v' }, fmtLg(l.precio_venta_cr) + ' c')) : null,
-          l.estado === 'vendido' && l.comision_pagada_cr !== null && l.comision_pagada_cr !== undefined ? h('div', null, h('div', { className: 'dato-l' }, 'Comisión del mercadillo pagada'),
-            h('div', { className: 'dato-v' }, fmtCr(l.comision_pagada_cr * l.cantidad) + ' c', h('span', { className: 'tenue', style: { fontSize: 11 } }, ' · el comprador pagó ' + fmtLg(l.precio_venta_cr + l.comision_pagada_cr) + ' c/u'))) : null,
-          l.precio_lista !== null && l.estado === 'vendido' ? h('div', null, h('div', { className: 'dato-l' }, 'Estaba publicado a'), h('div', { className: 'dato-v' }, fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ' c'))) : null,
-          publicado && l.publicado_en ? h('div', null, h('div', { className: 'dato-l' }, 'Publicado'), h('div', { className: 'dato-v' }, fmtHace(l.publicado_en) + (manual ? ' · por ti' : ' · por el Sniper'))) : null,
-          l.estado !== 'vendido' && l.comision_cr ? h('div', null, h('div', { className: 'dato-l' }, 'Recibes por unidad (tras comisión)'),
-            h('div', { className: 'dato-v' }, fmtLg(ingresoNeto(l.precio_venta_cr, l.moneda_precio)) + ' c', h('span', { className: 'tenue', style: { fontSize: 11 } }, ' · comisión ' + fmtCr(l.comision_cr)))) : null,
-          l.estado === 'vendido' ? h('div', null, h('div', { className: 'dato-l' }, 'Fecha de venta'), h('div', { className: 'dato-v' },
-            l.vendido_en ? fmtD(diaDe(l.vendido_en)) + ' · ' + horaDe(l.vendido_en) : fmtD(l.fecha_venta))) : null,
-          l.estado === 'vendido' ? h('div', null, h('div', { className: 'dato-l' }, 'Registrada por'), h('div', { className: 'dato-v' },
-            delSniper ? h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, h(Ico, { name: 'radar', size: 13, color: 'var(--green)' }),
-              'El Sniper' + (sniperDe(l.keko) ? ' · ' + sniperDe(l.keko) : '')) : 'Tú')) : null,
-          l.origen_id ? h('div', null, h('div', { className: 'dato-l' }, 'Dividido del lote'), h('div', { className: 'dato-v' }, 'Nº ' + l.origen_id)) : null),
-        l.notas ? h('div', { className: 'suave', style: { fontSize: 12, marginBottom: 10 } }, l.notas) : null,
-        publicado
-          ? h('div', { className: 'aviso', style: { display: 'flex', gap: 8, alignItems: 'center', background: 'var(--purple-bg)', color: 'var(--purple)' } },
-              h(Ico, { name: 'lock', size: 15 }), h('span', { style: { flex: 1 } }, manual ? AYUDA_PUBLICADO_MANUAL : AYUDA_PUBLICADO))
-          : h('div', { style: { display: 'flex', gap: 8 } },
-              h('button', { className: 'btn btn-peligro', onClick: function (e) { e.stopPropagation(); eliminar(l); }, disabled: enviando }, h(Ico, { name: 'trash', size: 14 }), 'Eliminar lote')))));
+      filas.push(h('tr', { key: l.id + '-d', className: 'iv-det' + (op.dentro ? ' dentro' : '') }, h('td', null), h('td', { colSpan: cols.length - 1 },
+        h(DetalleLote, { lote: l, sniper: sniperDe(l.keko), tasa: props.tasa, onLtd: props.onLtd, onEliminar: eliminar }))));
     }
     return filas;
   }
@@ -672,74 +694,66 @@ export function InventarioView(props) {
         textos: TEXTOS_COMPOSICION[filtro],
         aviso: pendientesAqui ? h('span', { className: 'tag tag-ambar' }, h(Ico, { name: 'radar', size: 11 }), pendientesAqui + ' por revisar') : null,
         accion: filtro === 'comprado' && usaKekos && k.origen !== 'sin' && !k.desconocido
-          ? h('button', { className: 'btn btn-verde btn-pil', title: 'Registrar una compra ya asignada a ' + k.nombre, onClick: function () { props.onNueva(k.nombre); } },
+          ? h('button', { className: 'btn btn-pil', title: 'Registrar una compra ya asignada a ' + k.nombre, onClick: function () { props.onNueva(k.nombre); } },
               h(Ico, { name: 'plus', size: 13, sw: 2.6 }), 'Compra') : null },
-      // Anchos fijos tambien con la ventana angosta (la tarjeta se desplaza de lado): la
-      // tabla de los lotes de cada furni repite estas columnas y debe coincidir con ellas.
-      h('table', { className: 'tabla', style: alineado.alineado ? undefined : { tableLayout: 'fixed', minWidth: anchoMinimo(ANCHOS[filtro]) } },
-        h(Columnas, { anchos: ANCHOS[filtro], fijarPrimera: true }),
-        h('thead', null, h('tr', null,
-          h('th', null, 'Nº'), h('th', null, 'Furni'), h('th', { className: 'r' }, 'Cant.'), h('th', { className: 'r' }, 'Compra c/u'),
-          h('th', { className: 'r' }, 'Costo'),
-          conPrecio ? h('th', { className: 'r', title: filtro === 'publicado' ? 'Precio de lista' : 'Lo que entró (neto si fue en el mercadillo)' }, 'Venta c/u') : null,
-          conPrecio ? h('th', { className: 'r' }, 'Ganancia') : null, conPrecio ? h('th', { className: 'r' }, 'Margen') : null,
-          h('th', null, 'Estado'), h('th', null))),
-        // Una fila por furni (core/grupos.js); un furni con un solo lote, como antes. Cada
+      h('table', { className: 'tabla iv-tabla' + (angosta ? ' iv-ang' : ''), style: angosta ? { minWidth: anchoMinimo(anchos) - 60 } : undefined },
+        h(Columnas, { anchos: anchos, fijarPrimera: true }),
+        h('thead', null, h('tr', null, cols.map(function (c) {
+          return h('th', { key: c[0], className: DERECHA[c[0]] ? 'r' : null, 'data-tip': c[3] || null }, c[0] === 'cad' && enKekoManual({ keko: k.nombre }, sniper) ? 'Publicado' : c[1]);
+        }))),
+        // Una fila por furni (core/grupos.js); un furni con un solo lote, la del lote. Cada
         // furni y cada lote tienen su barrera: si uno trae un dato raro, solo el lo dice.
         h('tbody', null, agruparPorFurni(b.items, filtro).map(function (gr) {
-          var columnas = conPrecio ? 10 : 7;
           if (gr.lotes.length === 1) {
             var l = gr.lotes[0];
-            return h(Barrera, { key: 'l' + l.id, tipo: 'fila', columnas: columnas, etiqueta: 'El lote Nº ' + l.id,
+            return h(Barrera, { key: 'l' + l.id, tipo: 'fila', columnas: cols.length, etiqueta: 'El lote Nº ' + l.id,
                 donde: 'Inventario › lote Nº ' + l.id, onVerErrores: props.onVerErrores },
               h(Dibujar, { dibujar: function () { return filasLote(l); } }));
           }
           var clave = claveDe(k, gr);
           var nombre = typeof gr.nombre === 'string' ? gr.nombre : 'este furni';
-          return h(Barrera, { key: 'g' + gr.clave, tipo: 'fila', columnas: columnas, etiqueta: 'El furni «' + nombre + '»',
+          return h(Barrera, { key: 'g' + gr.clave, tipo: 'fila', columnas: cols.length, etiqueta: 'El furni «' + nombre + '»',
               donde: 'Inventario › ' + nombreBloque(k) + ' › ' + nombre, onVerErrores: props.onVerErrores },
             h(Dibujar, { dibujar: function () {
               return h(GrupoFurni, { grupo: gr, filtro: filtro, abierto: grupoAbierto(clave), animar: seAnima(clave), ahora: ahora,
-                onAlternar: function () { alternarGrupo(clave); }, filasLote: filasLote, columnas: columnas, anchos: ANCHOS[filtro],
+                onAlternar: function () { alternarGrupo(clave); }, filasLote: filasLote, cols: cols, anchos: anchos, angosta: angosta, tasa: props.tasa,
                 acciones: accionesFurni, onVerErrores: props.onVerErrores, fantasmaIds: props.fantasmaIds,
                 sniper: sniper, manual: filtro === 'publicado' && enKekoManual({ keko: k.nombre }, sniper) });
             } }));
         }))));
   }
 
-  return h('div', { className: 'contenedor fade-in' },
-    pendientes.length ? h(LlegaronDelSniper, { pendientes: pendientes, tasa: props.tasa, onActivado: props.onCambio }) : null,
+  // La barra: buscar, las pestañas con cuantos lotes hay (sus totales, en el globo) y abrir todo.
+  function ayudaPestana(e) {
+    var t = totalPestana(compras, e);
+    return plu(t.unidades, 'unidad', 'unidades') + ' · ' + t.verbo + ' ' + fmtCr(t.dinero) + ' c (' + enL(t.dinero, props.tasa) + ')';
+  }
+  function pestanaBoton(clave, texto, n, ayuda, clase) {
+    return h('button', { key: clave, type: 'button', 'data-tab': clave, 'aria-pressed': filtro === clave, className: clase || null, 'data-tip': ayuda,
+      onClick: function () { setFiltro(clave); if (clave === 'por_asignar') setAbierto(null); } }, texto, h('small', null, fmtCr(n)));
+  }
+  var caducadas = filtro === 'publicado' ? avisoCaducadas(visibles.filter(function (l) { return caducadaVisible(l, ahora, sniper); })) : null;
 
-    h('div', { className: 'barra' },
-      h('div', { style: { position: 'relative', flex: 1, minWidth: 200 } },
-        h('span', { style: { position: 'absolute', left: 11, top: 10, color: 'var(--text3)' } }, h(Ico, { name: 'search', size: 15 })),
-        h('input', { className: 'inp', style: { paddingLeft: 34 }, placeholder: 'Buscar lote por furni…', value: q, onChange: function (e) { setQ(e.target.value); } })),
-      FILTROS.map(function (x) {
-        return h('button', { key: x[0], className: 'chip' + (filtro === x[0] ? ' activo' : '') + (x[0] === 'publicado' ? ' morado' : ''), onClick: function () { setFiltro(x[0]); },
-            title: x[0] === 'publicado' ? AYUDA_PUBLICADO : null },
-          x[0] === 'publicado' ? h(Ico, { name: 'lock', size: 12, sw: 2.2 }) : null, x[1], h('span', { className: 'mono' }, cuenta[x[0]]));
-      }),
-      porAsignar ? h('button', { className: 'chip azul' + (filtro === 'por_asignar' ? ' activo' : ''), onClick: function () { setFiltro('por_asignar'); setAbierto(null); },
-          title: 'Ventas que registró el Sniper y la app no supo de qué lote salieron' },
-        h(Ico, { name: 'radar', size: 12 }), 'Por asignar',
-        porAsignar.length ? h('span', { className: 'chip-num' }, porAsignar.length) : h('span', { className: 'mono' }, 0)) : null,
-      clavesGrupos.length ? h('button', { className: 'btn', onClick: abrirOCerrarTodo,
-          title: todosAbiertos ? 'Cerrar todos los furnis con varios lotes' : 'Abrir todos los furnis con varios lotes para ver sus lotes' },
-        h(Ico, { name: todosAbiertos ? 'contraer' : 'expandir', size: 14 }), todosAbiertos ? 'Cerrar todo' : 'Abrir todo') : null,
-      h('button', { className: 'btn', onClick: props.onVentaManual, title: 'Registrar una venta hecha fuera del Sniper: un tradeo o una venta desde otro keko' }, h(Ico, { name: 'tag', size: 14 }), 'Venta'),
-      h('button', { className: 'btn btn-verde', onClick: function () { props.onNueva(); } }, h(Ico, { name: 'plus', size: 14, sw: 2.4 }), 'Compra')),
+  return h('div', { className: 'contenedor fade-in iv', style: { '--alto-barra': barra.alto + 'px' } },
+    hueco ? createPortal(h('div', { className: 'iv-cab' },
+      h('button', { className: 'btn', onClick: props.onVentaManual, 'data-tip': 'Registrar una venta hecha fuera del Sniper: un tradeo o una venta desde otro keko' }, h(Ico, { name: 'tag', size: 14 }), 'Venta'),
+      h('button', { className: 'btn btn-verde', onClick: function () { props.onNueva(); } }, h(Ico, { name: 'plus', size: 14, sw: 2.4 }), 'Compra')), hueco) : null,
+
+    h('div', { className: 'iv-barra' + (barra.angosta ? ' iv-ang' : ''), ref: setNodoBarra },
+      h('label', { className: 'h-buscar' }, h(Ico, { name: 'search', size: 15 }),
+        h('input', { className: 'inp', placeholder: 'Buscar furni', 'aria-label': 'Buscar furni', value: q, onChange: function (e) { setQ(e.target.value); } })),
+      h('div', { className: 'rz-tabs', role: 'group', 'aria-label': 'Pestaña' },
+        FILTROS.map(function (x) { return pestanaBoton(x[0], x[1], cuenta[x[0]], ayudaPestana(x[0])); }),
+        porAsignar ? pestanaBoton('por_asignar', 'Por asignar', porAsignar.length,
+          'Ventas que registró el Sniper y la app no supo de qué lote salieron. Si después llega la publicación que faltaba, se asignan solas', porAsignar.length ? 'azul' : null) : null),
+      clavesGrupos.length ? h('button', { type: 'button', className: 'iv-todo', onClick: abrirOCerrarTodo,
+          'data-tip': todosAbiertos ? 'Cerrar todos los furnis con varios lotes' : 'Abrir todos los furnis con varios lotes' },
+        h(Ico, { name: todosAbiertos ? 'contraer' : 'expandir', size: 13 }), todosAbiertos ? 'Cerrar todo' : 'Abrir todo') : null),
+
+    h(Avisos, { pendientes: pendientes, caducadas: caducadas, onActivado: props.onCambio }),
 
     // Furnis fantasma de antes de la 1.10.0 (v1.10.1).
     filtro === 'publicado' ? props.avisoFantasmas || null : null,
-
-    // Hay ofertas caducadas a la vista: como se resuelven (maqueta del 08-10-2026; desde la
-    // v1.10.1 aclara que «Expirado» de Habbo es solo un aviso: lo midio el Sniper).
-    filtro === 'publicado' && visibles.some(function (l) { return caducadaVisible(l, ahora, sniper); })
-      ? h('div', { className: 'aviso', style: { display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 12, fontSize: 12.5 } },
-          h(Ico, { name: 'reloj', size: 15, color: 'var(--yellow)' }),
-          h('div', null, h('b', null, 'Las ofertas caducan a los ' + DIAS_CADUCIDAD + ' días. '),
-            'Cuando una caduca, el furni vuelve a tu inventario de Habbo; la pestaña «Expirado» del Mercadillo de Habbo es solo un aviso y no hace falta tocarla. En un keko con Sniper vuelve solo a Comprado en cuanto el Sniper lo ve; lo que está sin keko, retíralo aquí. En tus kekos manuales la app no sigue la caducidad.'))
-      : null,
 
     enBandeja
       ? h(TablaPorAsignar, { ventas: ventasVisibles, q: q, furnis: props.furnis, kekos: listaKekos, onVerErrores: props.onVerErrores,
@@ -750,17 +764,12 @@ export function InventarioView(props) {
           : filtro === 'publicado' ? 'No hay nada publicado en el mercadillo.' : filtro === 'vendido' ? 'Aún no hay ventas.' : 'No tienes nada en mano.'))
       : h('div', null,
           h(IndiceKekos, { bloques: agrupado.bloques, cuenta: function (b) { return fmtCr(sumar(b.items, 'cantidad')); } }),
-          h('div', { className: 'bk-lista' + (alineado.alineado ? ' alineado' : ''), ref: alineado.ref }, agrupado.bloques.map(function (b) {
+          h('div', { className: 'bk-lista alineado', ref: alineado.ref }, agrupado.bloques.map(function (b) {
             return h(Barrera, { key: b.keko.clave, tipo: 'bloque', etiqueta: 'El bloque de ' + nombreBloque(b.keko),
                 donde: 'Inventario › ' + nombreBloque(b.keko), onVerErrores: props.onVerErrores },
               h(Dibujar, { dibujar: function () { return bloqueDe(b); } }));
           })),
           q ? null : h(KekosVacios, { nombres: agrupado.vacios, texto: VACIOS[filtro] })),
     confirmacion ? h(Confirmar, Object.assign({}, confirmacion, { enviando: enviando,
-      onClose: function () { setConfirmacion(null); }, onConfirmar: function () { ejecutar(confirmacion.accion); } })) : null,
-    h('div', { className: 'tenue', style: { fontSize: 12, marginTop: 8 } }, filtro === 'comprado'
-      ? 'Lo que tienes en mano no tiene precio ni ganancia: solo lo que costó. El precio se pone al publicar o al vender.'
-      : filtro === 'publicado' ? 'La ganancia de lo publicado usa su precio de lista y ya descuenta la comisión del mercadillo de Habbo.es.'
-      : enBandeja ? 'Ventas que envió el Sniper sin un lote publicado con el que casar. No se pierden: quedan aquí hasta que las asignes o descartes, y se asignan solas si después llega la publicación que faltaba.'
-      : 'La ganancia de lo vendido usa el precio real congelado al vender (si fue en el mercadillo, el neto que entró a tu monedero).'));
+      onClose: function () { setConfirmacion(null); }, onConfirmar: function () { ejecutar(confirmacion.accion); } })) : null);
 }

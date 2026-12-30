@@ -22,7 +22,7 @@ export function sobraDe(ancho) { return Math.max(0, Math.round(ancho) - ANCHO_BA
 export function estiloColumnas(anchos, fijarPrimera) {
   function crece(x, i) { return !!x && i < anchos.length - 1 && !(fijarPrimera && i === 0); }
   var total = anchos.reduce(function (s, x, i) { return s + (crece(x, i) ? x : 0); }, 0);
-  var tope = Math.round(TOPE * total / REPARTO);
+  var tope = Math.floor(TOPE * total / REPARTO);
   return anchos.map(function (x, i) {
     if (!x) return null;
     if (!crece(x, i)) return { width: x };

@@ -135,11 +135,8 @@ input[type=number]{-moz-appearance:textfield}
 .tabla tbody tr.fila:hover{background:var(--bg3)}
 .tabla tbody tr.abierta{background:var(--bg3)}
 .tabla tbody tr.huerfana{background:var(--yellow-bg)}
-.tabla tbody tr.vendida td{color:var(--text2)}
 .detalle{background:var(--bg3);padding:14px 16px 16px!important}
-.detalle-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px;margin-bottom:12px}
 .dato-l{font-size:11px;color:var(--text3)}
-.dato-v{font-family:'Cascadia Code','Consolas',monospace;font-size:13px}
 .vacio{padding:40px 20px;text-align:center;color:var(--text2)}
 
 /* ── Icono de furni ── */
@@ -214,18 +211,10 @@ input[type=number]{-moz-appearance:textfield}
 .barra-avance>div{height:100%;background:var(--green);border-radius:99px;transition:width .25s ease}
 
 /* ── Lotes huérfanos del Sniper ── */
-.huerfanas{background:var(--yellow-bg);border:1px solid var(--yellow-bd);border-radius:12px;padding:14px 16px;margin-bottom:18px}
-.huerfanas-cab{display:flex;gap:10px;align-items:center}
-.huerfana-fila{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--yellow-bd)}
-.huerfana-fila:first-of-type{margin-top:10px}
-/* "Llegaron del Sniper" como acordeon: la fila de la grilla pasa de 0fr a 1fr (altura
+.huerfana-fila{display:flex;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--border)}
+.huerfana-fila .btn{padding:4px 12px}
+/* La lista de lo que falta por revisar, como acordeon: la fila de la grilla pasa de 0fr a 1fr (altura
    real del contenido, sin numeros magicos) y el contenido se desvanece a la vez. */
-.huerfanas-boton{width:100%;background:none;border:none;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.huerfanas-iconos{display:flex;align-items:center;gap:4px;transition:opacity .2s ease}
-.huerfanas-iconos.oculto{opacity:0}
-.huerfanas-iconos .furni-ico{background:var(--bg2)}
-.huerfanas-accion{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--yellow);border:1px solid var(--yellow-bd);border-radius:99px;padding:4px 8px 4px 12px;white-space:nowrap}
-.huerfanas-boton:hover .huerfanas-accion{background:var(--bg2)}
 .chevron{display:inline-flex;transition:transform .32s cubic-bezier(.32,.72,0,1)}
 .chevron.abierto{transform:rotate(180deg)}
 .acordeon{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .34s cubic-bezier(.32,.72,0,1),opacity .24s ease}
@@ -297,7 +286,6 @@ input[type=number]{-moz-appearance:textfield}
 .token-nuevo{background:var(--green-bg);border:1px solid var(--green-bd);border-radius:10px;padding:12px}
 .fade-in{animation:fadeIn .2s ease}
 .chip.morado.activo{background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple)}
-.tabla tbody tr.publicada td:first-child{box-shadow:inset 3px 0 0 var(--purple)}
 .morado{color:var(--purple)}
 .logo-app{width:30px;height:30px;flex-shrink:0}
 
@@ -387,7 +375,6 @@ input[type=number]{-moz-appearance:textfield}
 .fila-grupo:hover .furni-ico.pila,.fila-grupo.abierto .furni-ico.pila{box-shadow:3px -3px 0 -1px var(--bg3),3px -3px 0 0 var(--border2),6px -6px 0 -1px var(--bg3),6px -6px 0 0 var(--border)}
 .furni-ico.pila img{position:relative}
 .furni-sub{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prom{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;line-height:1}
 .tabla tbody tr.fila-lotes>td{padding:0;border-bottom:1px solid var(--border)}
 .tabla tbody tr.fila-lotes:not(.abierto)>td,.tabla tbody tr.fila-lotes:last-child>td{border-bottom-color:transparent}
 .tabla tbody tr.fila-grupo:nth-last-child(2) td{border-bottom-color:transparent}
@@ -406,9 +393,6 @@ input[type=number]{-moz-appearance:textfield}
 .tabla.sub tr.ultimo td.rama::before{bottom:50%}
 .tabla.sub td.rama::after{content:'';position:absolute;left:22px;top:50%;width:11px;border-top:1.5px solid var(--border2)}
 .tabla.sub tr.lote.resalta td.rama::before,.tabla.sub tr.lote.resalta td.rama::after{border-color:var(--green)}
-.lote-nombre{display:flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden}
-.lote-titulo{overflow:hidden;text-overflow:ellipsis}
-.lote-sub{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .primero{font-size:10px;font-weight:700;color:var(--green);border:1px solid var(--green-bd);background:var(--green-bg);border-radius:99px;padding:0 7px;line-height:16px;white-space:nowrap}
 .franja{display:flex;align-items:center;gap:12px;padding:12px 14px 8px 40px;font-size:11.5px;color:var(--text3);white-space:nowrap}
 .franja b{color:var(--text)}
@@ -484,9 +468,6 @@ input[type=number]{-moz-appearance:textfield}
 .bloque-error{max-width:none}
 
 /* ── Ventas del Sniper (v1.7.0): marca en Vendido, pestaña «Por asignar» y asignar a un lote ── */
-.tag-sniper{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
-.chip.azul.activo{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue)}
-.chip-num{background:var(--blue);color:var(--bg);border-radius:99px;padding:0 6px;font-size:11px;font-weight:700;line-height:16px}
 .chip-keko{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .motivo-venta{font-size:12px;color:var(--blue);line-height:1.4;max-width:340px}
 .lista-lotes{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
@@ -630,7 +611,6 @@ input[type=number]{-moz-appearance:textfield}
 /* «Caducada»: ámbar, como lo «por revisar»: algo que pide tu atención */
 .tag-caducada{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-bd)}
 .caduco{color:var(--yellow)}
-.lote-titulo.caduco{color:var(--yellow)}
 /* Mercadillo: la columna «Caducidad» (solo lo que publicó el Sniper) */
 .caducidad{white-space:nowrap;font-size:12.5px}
 .caducidad.pronto{color:var(--yellow);font-weight:700}
@@ -889,3 +869,83 @@ tr:hover>td>.precio-ed{border-color:var(--purple-bd)}
 .cp-delta{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;margin-top:3px}
 .cp-delta.sube{background:var(--green-bg);color:var(--green)}
 .cp-delta.baja{background:var(--red-bg);color:var(--red)}
+
+/* ── Inventario (30-12-2026) ──
+   Los cinco pulidos de la maqueta aprobada. --alto-barra: lo que mide la barra fija. El detalle es
+   el del Mercadillo y el Historial (.md, .h-md); los puntos de color, los del Historial. */
+/* 1 · La barra: una linea fija, como en Historial. Las cabeceras de los kekos se quedan debajo */
+.iv{margin-top:-24px}
+.iv-barra{position:sticky;top:-24px;z-index:8;background:var(--bg);padding:14px 0 12px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.iv-barra .rz-tabs{gap:20px;font-size:14px}
+.iv-barra .rz-tabs button{color:var(--text2)}
+.iv-barra .rz-tabs button:hover,.iv-barra .rz-tabs button[aria-pressed=true]{color:var(--text)}
+.iv-barra .rz-tabs small{margin-left:6px;font-size:12.5px;font-weight:400;color:var(--text3);font-variant-numeric:tabular-nums}
+.iv-barra .rz-tabs .azul,.iv-barra .rz-tabs .azul small{color:var(--blue)}
+.iv-barra .rz-tabs .azul small{font-weight:600}
+.iv-barra .rz-tabs .azul[aria-pressed=true]{border-color:var(--blue)}
+.iv-barra.iv-ang{gap:10px 16px}
+.iv-barra.iv-ang .h-buscar{flex-basis:165px;min-width:150px}
+.iv-barra.iv-ang .rz-tabs{gap:16px;font-size:13.5px}
+.iv-todo{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:0;font:inherit;font-size:13px;color:var(--text2);cursor:pointer;white-space:nowrap}
+.iv-todo:hover{color:var(--text)}
+.iv-cab{display:flex;gap:8px;margin-right:8px}
+.iv .bk-cab{top:calc(var(--alto-barra) - 24px)}
+.iv .bk{scroll-margin-top:var(--alto-barra)}
+.iv .bk-lista.alineado .bk-cuerpo .tabla:not(.sub) thead th{top:calc(var(--alto-barra) + 38px)}
+.iv .ind-kekos{margin-top:2px}
+/* 2 · Los avisos: una linea con su punto, como en el Resumen */
+.iv-tenue{color:var(--text3);font-weight:400}
+.iv-avisos{border:1px solid var(--yellow-bd);border-radius:12px;padding:0 14px;margin:2px 0 14px}
+.iv-av-linea{display:flex;flex-wrap:wrap;gap:0 34px;min-height:40px;align-items:center}
+.iv-av{display:inline-flex;align-items:center;gap:9px;min-height:38px;background:none;border:none;padding:0;font:inherit;font-size:13.5px;color:var(--text);cursor:pointer;text-align:left}
+.iv-av.quieto{cursor:default}
+.iv-av b{font-weight:600}
+.iv-av-ver{display:inline-flex;align-items:center;gap:3px;color:var(--yellow);font-weight:600;font-size:13px;margin-left:4px}
+.iv-av:hover .iv-av-ver{text-decoration:underline;text-underline-offset:4px}
+/* 3 · La tabla: una linea por lote; solo lo raro lleva nota */
+.iv-tabla td{padding-top:6px;padding-bottom:6px}
+.iv-tabla tbody tr.fila>td,.iv-tabla tbody tr.fila-grupo>td{height:46px}
+.iv-tabla .furni-ico{width:32px!important;height:32px!important}
+.iv-tabla .furni-ico img{max-width:30px!important;max-height:30px!important}
+.iv-tabla .furni-nombre{font-weight:500}
+.iv-tabla td.h-varias{font-weight:700}
+.iv-tabla td.iv-dias,.iv-tabla .caducidad{font-size:13px;color:var(--text2);white-space:nowrap}
+.iv-tabla .caducidad.pronto{color:var(--yellow);font-weight:600}
+.iv-caduca{color:var(--yellow);font-weight:600;white-space:nowrap}
+.iv-prom{font-size:10.5px;color:var(--text3);margin-right:5px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+.iv-tabla .largo{font-size:12px;gap:3px}
+.iv-tabla .precio-ed.largo{padding:3px 2px;margin-right:-3px}
+.iv-tabla.iv-ang .largo svg{display:none}
+.iv-lote{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;font-size:13px}
+.iv-lote b{font-weight:500}
+.iv-con-tag{display:flex;align-items:center;gap:8px}
+.iv-botones{display:inline-flex;gap:6px}
+.iv-vendida{white-space:nowrap}
+.iv-vendida .h-hora{margin-left:7px}
+.h-origen i.a{background:linear-gradient(90deg,var(--green) 50%,var(--blue) 50%)}
+.iv-tabla .desp-marco .tabla.sub tbody tr.fila>td{height:40px}
+.iv-tabla.iv-ang th,.iv-tabla.iv-ang td{padding-left:8px;padding-right:8px}
+.iv-tabla.iv-ang th:first-child,.iv-tabla.iv-ang td:first-child:not(.rama){padding-left:12px}
+.iv-tabla.iv-ang tr.fila-lotes>td{padding:0!important}
+.iv-ang .iv-lote .iv-tenue{display:none}
+.iv-tabla.iv-ang td.rama{padding-left:38px}
+.iv-tabla.iv-ang .btn-chico{padding:3px 8px}
+.iv-tabla.iv-ang .btn-chico svg{display:none}
+.iv-tabla.iv-ang td:last-child .btn-chico[aria-label] svg{display:inline}
+/* 4 · El detalle: una linea que empieza bajo el nombre */
+.tabla tr.abierta:has(+.iv-det) td{border-bottom-color:transparent}
+.tabla tr.iv-det td{padding:4px 12px 16px;background:var(--bg3);cursor:default}
+.tabla tr.iv-det:not(.dentro) td+td{padding-left:54px}
+.tabla.iv-ang tr.iv-det:not(.dentro) td+td{padding-left:50px}
+.tabla.sub tr.iv-det td{background:color-mix(in srgb,var(--bg4) 55%,transparent)}
+.iv-enlace{background:none;border:none;padding:0;font:inherit;font-size:13px;color:var(--text2);cursor:pointer;text-decoration:underline;text-decoration-color:var(--text3);text-underline-offset:4px}
+.iv-ltd{color:var(--gold);margin-right:8px}
+.iv-enlace:hover{color:var(--text)}
+/* 5 · Los botones: el texto siempre a la vista; el fondo, al pasar por la fila */
+.iv .bk-cuerpo .btn-chico{background:none;border-color:transparent;color:var(--text2);font-weight:500}
+.iv .bk-cuerpo .btn-chico.btn-morado{color:var(--purple)}
+.iv .bk-cuerpo tr:hover>td>.iv-botones>.btn-chico{background:var(--bg4);color:var(--text)}
+.iv .bk-cuerpo tr:hover>td>.iv-botones>.btn-chico.btn-morado{background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple)}
+.iv .bk-cuerpo .btn-chico:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.iv .bk-cab .btn-pil{background:none;border-color:var(--border2);color:var(--text)}
+.iv .bk-cab .btn-pil:hover{background:var(--bg3)}
