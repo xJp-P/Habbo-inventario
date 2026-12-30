@@ -25,7 +25,7 @@ import { caducada, delSniper, restante, sigueCaducidad } from './caducidad.js';
 
 export var PERIODOS = ['7', '30', 'mes', 'todo'];
 export var MONEDAS = ['cr', 'L'];
-export var DESTACADOS = ['cobrar', 'vendidos', 'dormido'];
+export var DESTACADOS = ['cobrar', 'vendidos', 'mejores', 'dormido'];
 export var TODOS = 'todos';
 export var DORMIDO_DIAS = 14;          // decision 5A: «capital dormido» desde 14 dias en mano
 export var DORMIDO_VIEJO = 30;         // en ambar desde 30
@@ -214,10 +214,11 @@ function porFurni(lotes, valor) {
     var g = m[k];
     if (!g) {
       g = m[k] = { furni_id: l.furni_id === undefined ? null : l.furni_id, nombre: typeof l.nombre === 'string' ? l.nombre : '', classname: typeof l.classname === 'string' ? l.classname : null,
-        revision: l.revision, unidades: 0, valor: 0, kekos: [], ltds: [] };
+        revision: l.revision, unidades: 0, ventas: 0, valor: 0, kekos: [], ltds: [] };
       orden.push(g);
     }
     g.unidades += num(l.cantidad);
+    g.ventas++;
     g.valor += valor(l);
     var n = l.keko ? String(l.keko).trim() : null;
     if (g.kekos.map(claveKeko).indexOf(claveKeko(n)) === -1) g.kekos.push(n);
@@ -342,12 +343,22 @@ export function masPorCobrar(compras) {
   return porFurni(deEstado(compras, 'publicado'), function (l) { return num(l.ganancia_cr); })
     .sort(function (a, b) { return b.valor - a.valor || a.nombre.localeCompare(b.nombre); });
 }
-// filas: las del periodo (realizado(...).filas). Lo mas vendido por unidades; empate, la ganancia.
-export function masVendidos(filasPeriodo) {
+// Lo vendido en el periodo, por furni. filas: las de realizado(...).filas (sin las por asignar).
+function vendidosPorFurni(filasPeriodo) {
   var lotes = (filasPeriodo || []).filter(function (x) { return x.tipo === 'lote'; })
     .map(function (x) { return { furni_id: x.furni_id, nombre: x.nombre, classname: x.classname, revision: x.revision, cantidad: x.cantidad, keko: x.keko, numero_ltd: null, ganancia: x.ganancia }; });
-  return porFurni(lotes, function (l) { return num(l.ganancia); })
+  return porFurni(lotes, function (l) { return num(l.ganancia); });
+}
+// Los que mas salen: por unidades; empate, la ganancia.
+export function masVendidos(filasPeriodo) {
+  return vendidosPorFurni(filasPeriodo)
     .sort(function (a, b) { return b.unidades - a.unidades || b.valor - a.valor || a.nombre.localeCompare(b.nombre); });
+}
+// Los que mas ganancia dejaron (30-12-2026): el mismo criterio que «Mejor furni» del Historial
+// (metricas), pero solo los que ganaron algo: uno que perdio no es de los mejores.
+export function mejoresFurnis(filasPeriodo) {
+  return vendidosPorFurni(filasPeriodo).filter(function (g) { return g.valor > 0; })
+    .sort(function (a, b) { return b.valor - a.valor || b.ventas - a.ventas || a.nombre.localeCompare(b.nombre); });
 }
 
 // ── Todo junto: lo que dibuja el Resumen ──
@@ -366,7 +377,7 @@ export function tablero(datos, pref, ahora) {
     curva: acumulada(serieRendimiento(d.filas, p.periodo, p.keko, ahora), real.ganancia, ahora),
     atencion: atencion({ compras: d.compras, porAsignar: d.porAsignar, auditoria: d.auditoria, fantasmas: d.fantasmas, sniper: d.sniper || null }, p.keko, ahora),
     porKeko: porKeko(d.compras, d.filas, d.kekos, d.auditoria, p.periodo, ahora),
-    destacados: { cobrar: masPorCobrar(compras), vendidos: masVendidos(real.filas), dormido: dormido(compras, ahora) },
+    destacados: { cobrar: masPorCobrar(compras), vendidos: masVendidos(real.filas), mejores: mejoresFurnis(real.filas), dormido: dormido(compras, ahora) },
   };
 }
 

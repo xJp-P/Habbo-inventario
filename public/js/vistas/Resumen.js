@@ -208,13 +208,21 @@ export function ResumenView(props) {
   }
 
   // ── Destacados ──
+  // El numero de la derecha es siempre el que ordena la lista: en «Más vendidos», las unidades
+  // (la ganancia va en el subtitulo); en «Mejores furnis», la ganancia (alli, las ventas).
   function destacados() {
     var d = t.destacados, cual = pref.destacados, lista, vacio;
     var kekosTexto = function (ks) { return ks.map(function (k) { return k || 'sin keko'; }).join(', '); };
     if (cual === 'vendidos') {
       vacio = 'Sin ventas en este período.';
       lista = d.vendidos.map(function (g) {
-        return { clave: 'v' + g.furni_id, furni: g, ltds: [], sub: kekosTexto(g.kekos) + ' · ' + entero(g.unidades) + pl(g.unidades, ' vendida', ' vendidas'), valor: g.valor, signo: true,
+        return { clave: 'v' + g.furni_id, furni: g, ltds: [], sub: kekosTexto(g.kekos) + ' · ' + textoMonto(g.valor, mon, true), und: g.unidades, tip: 'Ganancia: ' + cifraDoble(g.valor, { tasa: tasa, signo: true }).titulo,
+          abrir: function () { ir({ vista: 'historial', q: g.nombre }); } };
+      });
+    } else if (cual === 'mejores') {
+      vacio = 'Ningún furni dejó ganancia en este período.';
+      lista = d.mejores.map(function (g) {
+        return { clave: 'm' + g.furni_id, furni: g, ltds: [], sub: kekosTexto(g.kekos) + ' · ' + entero(g.ventas) + pl(g.ventas, ' venta', ' ventas') + (g.unidades !== g.ventas ? ' · ' + entero(g.unidades) + ' und' : ''), valor: g.valor, signo: true,
           abrir: function () { ir({ vista: 'historial', q: g.nombre }); } };
       });
     } else if (cual === 'dormido') {
@@ -234,9 +242,10 @@ export function ResumenView(props) {
     return h('section', null,
       h('div', { className: 'rz-tit' }, h('h2', null, 'Destacados'),
         h(Pestanas, { nombre: 'Lista', valor: cual, onElegir: function (x) { cambiar({ destacados: x }); }, opciones: [['cobrar', 'Más por vender', 'Lo publicado que más ganancia te dejaría'],
-          ['vendidos', 'Más vendidos', tp.titulo], ['dormido', 'Capital dormido', 'Lo que lleva ' + DORMIDO_DIAS + ' días o más en mano']] })),
+          ['vendidos', 'Más vendidos', 'Por unidades vendidas · ' + tp.titulo], ['mejores', 'Mejores furnis', 'Por la ganancia que te dejaron · ' + tp.titulo], ['dormido', 'Capital dormido', 'Lo que lleva ' + DORMIDO_DIAS + ' días o más en mano']] })),
       lista.length ? lista.slice(0, TOPE_DESTACADOS).map(function (x) {
-        return h('button', { key: x.clave, className: 'rz-fila ff', onClick: x.abrir }, h(NombreFurni, { furni: x.furni, ltds: x.ltds, size: 38, sub: x.sub }), h('span', null, h(Monto, { valor: x.valor, mon: mon, signo: x.signo })));
+        return h('button', { key: x.clave, className: 'rz-fila ff', onClick: x.abrir }, h(NombreFurni, { furni: x.furni, ltds: x.ltds, size: 38, sub: x.sub }), h('span', null,
+          x.und ? h('span', { className: 'rz-n', 'data-tip': x.tip }, entero(x.und), h('i', null, 'und')) : h(Monto, { valor: x.valor, mon: mon, signo: x.signo })));
       }) : h('p', { className: 'rz-nada' }, vacio));
   }
 

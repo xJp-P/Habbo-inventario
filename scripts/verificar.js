@@ -769,6 +769,18 @@ async function main() {
   // Destacados.
   assert.deepEqual(tab.masPorCobrar(comprasT).map((g) => [g.furni_id, g.valor, g.ltds]), [[20, 957, [45]], [22, 120, []], [23, 70, []], [21, -10, []]]);
   assert.deepEqual(tab.masVendidos(realT('30').filas).map((g) => [g.furni_id, g.unidades, g.valor]), [[11, 3, 57], [30, 2, 110], [14, 1, 15]], 'por unidades vendidas en el periodo');
+  assert.deepEqual(tab.mejoresFurnis(realT('30').filas).map((g) => [g.furni_id, g.valor, g.ventas, g.unidades]), [[30, 110, 1, 2], [11, 57, 3, 3], [14, 15, 1, 1]], 'por la ganancia realizada: no es la misma lista que «Más vendidos»');
+  const ventaM = (furni_id, nombre, ganancia, cantidad = 1, keko = 'zBodega') => ({ tipo: 'lote', furni_id, nombre, classname: null, revision: null, cantidad, keko, ganancia });
+  const filasM = [ventaM(1, 'Trono', 40), ventaM(1, 'Trono', 20, 2, 'Sol_Demo'), ventaM(2, 'Alas', 60), ventaM(3, 'Pato', 60), ventaM(4, 'Rana', -5, 9), ventaM(5, 'Sofá', 0), { ...ventaM(6, 'Reloj', null), tipo: 'por_asignar' }];
+  assert.deepEqual(tab.mejoresFurnis(filasM).map((g) => [g.nombre, g.valor, g.ventas, g.unidades, g.kekos]), [['Trono', 60, 2, 3, ['zBodega', 'Sol_Demo']], ['Alas', 60, 1, 1, ['zBodega']], ['Pato', 60, 1, 1, ['zBodega']]],
+    'empate: el de mas ventas y luego el nombre; sin los que perdieron o quedaron en cero, ni las por asignar');
+  assert.equal(tab.masVendidos(filasM)[0].nombre, 'Rana', 'lo mas vendido puede haber perdido: ahi manda cuantas salen');
+  for (const p of tab.PERIODOS) for (const k of ['todos', 'sol_demo', 'zbodega', '']) {
+    const r = tab.realizado(filasT, p, k, ahoraT), mejor = hist.metricas(r.filas).mejor, primero = tab.mejoresFurnis(r.filas)[0];
+    if (mejor && mejor.ganancia > 0) assert.deepEqual([primero.furni_id, primero.valor, primero.ventas, primero.unidades], [mejor.furni_id, mejor.ganancia, mejor.ventas, mejor.unidades], 'el primero es el «Mejor furni» del Historial: ' + p + ' ' + k);
+    else assert.equal(primero, undefined);
+  }
+  assert.deepEqual(tab.mejoresFurnis(null), []);
 
   // Los chips de keko y el keko guardado.
   const chipsT = tab.kekosDelResumen(comprasT, kekosT);
@@ -784,6 +796,7 @@ async function main() {
   const memT = { datos: {}, getItem(k) { return this.datos[k] || null; }, setItem(k, v) { this.datos[k] = v; } };
   tab.guardarPreferencias(memT, { keko: 'sol_demo', periodo: '7', moneda: 'L', destacados: 'dormido' });
   assert.deepEqual(tab.leerPreferencias(memT), { keko: 'sol_demo', periodo: '7', moneda: 'L', destacados: 'dormido' });
+  for (const x of tab.DESTACADOS) { tab.guardarPreferencias(memT, { ...tab.PREFERENCIAS_INICIALES, destacados: x }); assert.equal(tab.leerPreferencias(memT).destacados, x, 'la pestaña de Destacados se recuerda'); }
   assert.deepEqual(tab.leerPreferencias({ getItem: () => '{"keko":" Sol_Demo ","periodo":"90","moneda":"lg","destacados":"x"}' }), { ...tab.PREFERENCIAS_INICIALES, keko: 'sol_demo' });
   const rotoT = { getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); } };
   assert.deepEqual([tab.leerPreferencias(rotoT), tab.leerPreferencias(null), tab.leerPreferencias({ getItem: () => '{roto' })], [tab.PREFERENCIAS_INICIALES, tab.PREFERENCIAS_INICIALES, tab.PREFERENCIAS_INICIALES]);
