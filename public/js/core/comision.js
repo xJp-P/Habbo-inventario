@@ -84,3 +84,8 @@ export function resumenPublicado(lotes) {
   if (r.unidades) r.costoPromedio = r.costo / r.unidades;
   return r;
 }
+
+// El % ROI de lo publicado (columna del Mercadillo): la ganancia esperada neta sobre lo que
+// costo, la misma cuenta que el margen del Resumen (core/tablero.js, porCobrar). null si no
+// costo nada: no hay con que comparar.
+export function roiPublicado(r) { return r && r.costo > 0 ? r.ganancia / r.costo : null; }

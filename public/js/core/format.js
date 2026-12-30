@@ -16,6 +16,13 @@ export function fmtLg(n) { return n===null||n===undefined ? '-' : new Intl.Numbe
 // Porcentaje con 1 decimal ("34,8 %").
 export function fmtPct(n) { return n===null||n===undefined ? '-' : new Intl.NumberFormat('es-CO',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1}).format(n); }
 
+// % ROI con su signo ("+48,7%", "-3,2%"); desde 1.000 %, sin decimales. Sin dato, raya.
+export function fmtRoi(n) {
+  if (n === null || n === undefined) return '—';
+  var d = Math.abs(n) < 10 ? 1 : 0;
+  return (n > 0 ? '+' : '') + new Intl.NumberFormat('es-CO', { style: 'percent', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+}
+
 export function fmtMoneda(n, moneda) { return moneda==='lingos' ? fmtLg(n) : fmtCr(n); }
 
 export var MONEDA_LABEL = { creditos: 'Créditos', lingos: 'Lingos' };

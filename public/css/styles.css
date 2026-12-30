@@ -436,6 +436,12 @@ input[type=number]{-moz-appearance:textfield}
 .bk-lista.alineado .tabla{table-layout:fixed}
 .bk-lista.alineado .bk-cuerpo .tabla thead th{position:sticky;top:38px;z-index:2;box-shadow:0 1px 0 var(--border)}
 .bk-lista.alineado .furni-nombre{max-width:100%}
+/* El Mercadillo tiene nueve columnas (30-12-2026, el % ROI): un poco menos de aire entre ellas y
+   los titulos y los numeros caben sin quitarle sitio al nombre del furni. */
+.tabla-merc th,.tabla-merc td{padding-left:8px;padding-right:8px}
+.tabla-merc th:first-child,.tabla-merc td:first-child{padding-left:12px}
+.tabla-merc th:last-child,.tabla-merc td:last-child{padding-right:12px}
+.tabla-merc .caducidad-sub{white-space:nowrap}
 .bk-vacios{font-size:12px;color:var(--text3);margin:4px 2px 0}
 /* Indice «Ir a»: salta a un keko sin plegar nada y marca el que estas viendo. */
 .ind-kekos{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-2px 0 14px}

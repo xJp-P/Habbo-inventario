@@ -898,23 +898,42 @@ async function main() {
   ok('kekos manuales (logica): manual es el keko que no es de un Sniper (sin la lista de kekos, ninguno); su caducidad no se muestra ni avisa en el Resumen (retirar sigue igual); el plan de cambiar el precio: por precio y moneda, FIFO, divide el mas antiguo, antes → ahora con la comision, perdida con el minimo, el mismo precio no se guarda');
 
   // La interfaz de los kekos manuales (v2.1.0): el orden contable de las columnas del Mercadillo
-  // (pedido del dueño) y los anchos que dejan alineados los cuatro numeros con los de un keko con
-  // Sniper (decision 5A revisada: el espacio de Caducidad lo toma «Publicado por»).
+  // (pedido del dueño; con el % ROI desde el 30-12-2026) y los anchos que dejan alineados los numeros
+  // con los de un keko con Sniper (decision 5A revisada: el espacio de Caducidad lo toma «Publicado por»).
   const mercJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Mercadillo.js'), 'utf8');
   const anchosM = (nombre) => JSON.parse(mercJs.match(new RegExp('var ' + nombre + ' = (\\[[^\\]]*\\]);'))[1]);
   const anS = anchosM('ANCHOS'), anM = anchosM('ANCHOS_MANUAL');
-  assert.deepEqual([anS.length, anM.length], [8, 7]);
-  assert.deepEqual(anM.slice(0, 5), anS.slice(0, 5), 'Furni y los cuatro numeros con los mismos anchos: quedan alineados');
-  assert.deepEqual([anM[5], anM[6]], [anS[5] + anS[6], anS[7]], 'el espacio de Caducidad lo toma «Publicado por»; las acciones, igual');
+  assert.deepEqual([anS.length, anM.length], [9, 8]);
+  assert.deepEqual(anM.slice(0, 6), anS.slice(0, 6), 'Furni y los cinco numeros con los mismos anchos: quedan alineados');
+  assert.ok([anS, anM].every((a) => a.reduce((s, x) => s + (x || 220), 0) <= 1167), 'caben alineadas en una ventana de 1470 px, aun con barra de desplazamiento');
+  assert.deepEqual([anM[6], anM[7]], [anS[6] + anS[7], anS[8]], 'el espacio de Caducidad lo toma «Publicado por»; las acciones, igual');
   const theadM = mercJs.slice(mercJs.indexOf("h('thead'"), mercJs.indexOf("h('tbody'"));
-  const posM = ["'Furni'", "'Publicadas'", "'Costo prom.'", "'Precio de lista'", "'Ganancia esp.'", "'Caducidad'", "'Publicado por'"].map((t) => theadM.indexOf(t));
-  assert.ok(posM.every((x, i) => x > 0 && (i === 0 || x > posM[i - 1])), 'el orden: Publicadas, Costo prom., Precio de lista, Ganancia esp., Caducidad, Publicado por');
+  const posM = ["'Furni'", "'Publicados'", "'Costo prom.'", "'Precio de lista'", "'Ganancia esp.'", "'% ROI'", "'Publicado por'", "'Caducidad'"].map((t) => theadM.indexOf(t));
+  assert.ok(posM.every((x, i) => x > 0 && (i === 0 || x > posM[i - 1])), 'el orden: Publicados, Costo prom., Precio de lista, Ganancia esp., % ROI, Publicado por, Caducidad');
+  // Las celdas, en el mismo orden que los titulos; el detalle y el error de una fila ocupan todas.
+  const filaM = mercJs.slice(mercJs.indexOf('var trs = [h('), mercJs.indexOf('if (abiertoEste) {'));
+  const celdasM = ['h(NombreFurni', 'r.unidades)', 'r.costoPromedio === null', 'h(PrecioLista', 'fmtCr(r.ganancia))', 'fmtRoi(roi)', 'h(PublicadoPor', 'h(CeldaCaducidad', "'Vendido'"].map((t) => filaM.indexOf(t));
+  assert.ok(celdasM.every((x, i) => x > 0 && (i === 0 || x > celdasM[i - 1])), 'cada dato bajo su titulo');
+  assert.deepEqual([(mercJs.match(/manual \? 8 : 9/g) || []).length, /manual \? 7 : 8/.test(mercJs)], [2, false], 'el detalle y la fila con error ocupan todas las columnas');
+
+  // El % ROI: la ganancia esperada neta sobre lo que costo, la misma cuenta que el margen del Resumen.
+  const fmtM = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'format.js')).href);
+  const lotesRoi = (compra, lista, cantidad, moneda) => [{ estado: 'publicado', cantidad, precio_compra_cr: compra, precio_lista_cr: lista, moneda_lista: moneda || 'creditos' }];
+  const roiDe = (...a) => comG.roiPublicado(comG.resumenPublicado(lotesRoi(...a)));
+  assert.deepEqual([roiDe(100, 150, 2), roiDe(200, 150, 1), roiDe(0, 150, 1), roiDe(100, 150, 1, 'lingos'), comG.roiPublicado(comG.resumenPublicado([])), comG.roiPublicado(null)], [0.46, -0.27, null, 0.5, null, null],
+    'despues de la comision (en lingos no hay); lo que no costo nada no tiene ROI');
+  for (const id of [...new Set(comprasT.filter((l) => l.estado === 'publicado').map((l) => l.furni_id))]) {
+    const suyos = comprasT.filter((l) => l.estado === 'publicado' && l.furni_id === id), g = tab.porCobrar(suyos);
+    casiT(comG.roiPublicado({ costo: g.costo, ganancia: g.ganancia }), g.margen, 'el ROI del furni ' + id + ' = su margen en el Resumen');
+  }
+  assert.deepEqual([0.4873, -0.0316, 0, null, undefined, 9.994, 12.345, -0.975].map(fmtM.fmtRoi), ['+48,7%', '-3,2%', '0,0%', '—', '—', '+999,4%', '+1.235%', '-97,5%'], 'con signo; desde 1.000 %, sin decimales; sin dato, raya');
+  assert.match(filaM, /roi > 0 \? 'pos' : roi < 0 \? 'neg' : ''/, 'verde si deja ganancia, rojo si deja perdida');
   assert.match(theadM, /manual \? null : h\('th'.*'Caducidad'\)/, 'en un keko manual no hay Caducidad');
   const appJsM = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
   assert.ok(appJsM.includes("modal.tipo === 'cambiar-precio' ? h(CambiarPrecioModal") && /onCambiarPrecio: function \(f, keko\)/.test(appJsM) && /onCambiarPrecioFurni:/.test(appJsM),
     'el lapiz abre la ventana desde el Mercadillo y desde Inventario › Publicado');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Resumen.js'), 'utf8'), /sniper: sniper/, 'el Resumen pasa los kekos de Sniper al tablero');
-  ok('kekos manuales (interfaz): el Mercadillo en orden contable; en un keko manual sin Caducidad, con los cuatro numeros alineados; la ventana del precio conectada al Mercadillo, a Publicado y al Resumen');
+  ok('Mercadillo (interfaz): las columnas en orden contable con el % ROI (la misma cuenta que el margen del Resumen, con signo; sin costo, raya); en un keko manual sin Caducidad, con los cinco numeros alineados; la ventana del precio conectada al Mercadillo, a Publicado y al Resumen');
 
   // ── El ancho en pantallas grandes (v2.2.0, opcion A de la maqueta) ──
   // Lo que calcularia el navegador con el estilo de cada <col>, para una lista de `ancho` px.
