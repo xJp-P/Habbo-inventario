@@ -615,14 +615,31 @@ async function main() {
   assert.deepEqual([hist.diaCorto('2026-09-28', ahoraH), hist.diaCorto('2025-09-28', ahoraH)], ['28 sept', '28 sept 2025']);
   assert.deepEqual([30000, 25 * 60000, 5 * 3600000, 47 * 3600000, 3 * 86400000, 30 * 3600000].map(hist.duracion), ['1 min', '25 min', '5 h', '47 h', '3 días', '30 h']);
   assert.deepEqual([hist.duracion(null), hist.duracion(-5)], ['', '']);
-  const filtrosChips = { ...hist.FILTROS_INICIALES, periodo: { desde: '2026-10-02', hasta: '2026-10-02' }, q: ' pato ', kekos: ['bodega uno', ''], origen: 'sniper', perdida: true };
-  assert.deepEqual(hist.activos(filtrosChips, (c) => ({ 'bodega uno': 'Bodega Uno' })[c], ahoraH).map((c) => [c.clave, c.texto]),
-    [['periodo', 'Día: Ayer · viernes 2 de oct'], ['q', 'Furni: «pato»'], ['keko:bodega uno', 'Keko: Bodega Uno'], ['keko:', 'Keko: Sin keko'], ['origen', 'Solo del Sniper'], ['perdida', 'Con pérdida']]);
-  assert.equal(hist.activos({ ...hist.FILTROS_INICIALES, periodo: { desde: '2026-09-28', hasta: '2026-10-04' } }, null, ahoraH)[0].texto, 'Del 28 sept al 4 oct', 'una semana del grafico');
-  assert.deepEqual(hist.activos(hist.FILTROS_INICIALES, null, ahoraH), [], 'el rango no es un chip: ya se ve en su boton');
-  assert.deepEqual(hist.quitarFiltro(filtrosChips, 'keko:').kekos, ['bodega uno']);
-  assert.deepEqual([hist.quitarFiltro(filtrosChips, 'periodo').periodo, hist.quitarFiltro(filtrosChips, 'origen').origen, hist.quitarFiltro(filtrosChips, 'q').q], [null, 'todas', '']);
-  assert.deepEqual(hist.quitarFiltro({ ...filtrosChips, rango: '7', orden: 'ganancia' }, 'todo'), { ...hist.FILTROS_INICIALES, rango: '7', orden: 'ganancia' }, '«Limpiar» deja el rango y el orden');
+  // «Limpiar»: solo sale si hay algo que limpiar, y deja el rango y el orden.
+  const conTodoH = { ...hist.FILTROS_INICIALES, periodo: { desde: '2026-10-02', hasta: '2026-10-02' }, q: ' pato ', kekos: ['bodega uno', ''], origen: 'sniper', perdida: true };
+  assert.deepEqual([{ q: ' pato ' }, { q: '  ' }, { kekos: [''] }, { origen: 'manual' }, { perdida: true }, { rango: 'hoy', orden: 'entro' }, { periodo: conTodoH.periodo }].map((f) => hist.hayFiltros({ ...hist.FILTROS_INICIALES, ...f })),
+    [true, false, true, true, true, false, false], 'el rango y el dia del grafico no cuentan: se ven y se quitan en su sitio');
+  assert.equal(hist.hayFiltros(null), false);
+  assert.deepEqual(hist.limpiarFiltros({ ...conTodoH, rango: '7', orden: 'ganancia' }), { ...hist.FILTROS_INICIALES, rango: '7', orden: 'ganancia' }, '«Limpiar» deja el rango y el orden');
+
+  // El pulido del 30-12-2026. Al pasar por una barra, la franja habla solo de sus ventas: lo mismo que mide la barra.
+  for (const serieH of [s7, sTodo]) {
+    for (const p of serieH.puntos) {
+      const mp = hist.metricas(hist.filasDePunto(todoH, p));
+      assert.deepEqual([mp.ventas, mp.ganancia, mp.entro, mp.porAsignar, mp.sniper.ganancia, mp.manual.ganancia], [p.ventas, p.ganancia, p.entro, p.porAsignar, p.sniper, p.manual], 'la franja y la barra del ' + p.clave);
+    }
+  }
+  assert.deepEqual(claves(hist.filasDePunto(todoH, { desde: '2026-08-24', hasta: '2026-10-02' })), ['l4', 'l7'], 'una semana o un mes; lo sin dia (Excel), nunca');
+  assert.deepEqual([1, 2, 7, 14, 22, 30, 31].map(hist.marcasEje), [[0], [0, 1], [0, 2, 4, 6], [0, 3, 6, 9, 12], [0, 4, 8, 12, 16, 21], [0, 5, 10, 15, 20, 25, 29], [0, 6, 12, 18, 24, 30]], 'las fechas bajo las barras: la primera siempre y, si dos quedarian pegadas al final, la ultima');
+  for (let n = 1; n <= 70; n++) { const ms = hist.marcasEje(n); assert.ok(ms.length <= 7 && ms.every((x, i) => x < n && (i === 0 ? x === 0 : x > ms[i - 1])), 'marcas de ' + n); }
+  // La nota de la fila, solo si es rara; el detalle, lo que la fila no dice.
+  assert.deepEqual(['l1', 'l2', 'l3', 'l5', 'p9'].map((c) => hist.notaVenta(fH(c))), [null, 'Tradeo o venta directa', 'Tradeo · 4 L por unidad', 'Tradeo o venta directa', 'Sin lote todavía']);
+  const detH = (x, sn) => hist.detalleVenta(x, sn).map((d) => [d.titulo, d.cr === undefined ? d.texto : d.cr, d.nota || null]);
+  assert.deepEqual(detH(f1, 'Sniper-demo3'), [['Costo', 23, null], ['Comisión', 3, null], ['Tardó en venderse', '4 h', null], ['Lote', 'Nº 1', null], ['La registró', 'El Sniper', 'Sniper-demo3']], 'los cinco datos');
+  assert.deepEqual(detH(fH('l2')), [['Costo', 190, '95 por unidad'], ['Comisión', 'Sin comisión', null], ['Lote', 'Nº 2', null], ['La registró', 'Tú', null]], 'un tradeo: sin comision y sin «Tardó en venderse» (nunca estuvo publicado)');
+  assert.deepEqual(detH({ ...f1, cantidad: 3, costo: 70, comision: 9, publicadoMs: null, origen_id: 8 }).slice(0, 4),
+    [['Costo', 70, '23,33 por unidad'], ['Comisión', 9, '3 por unidad'], ['Tardó en venderse', 'No se sabe', null], ['Lote', 'Nº 1', 'del Nº 8']], 'varias unidades; publicada pero sin la hora de la venta; dividida de otro lote');
+  assert.deepEqual([detH(fH('l3')).at(-1), detH(fH('l5')).at(-1)], [['La registró', 'Tú', 'antes de la 1.9.0'], ['La registró', 'El Excel', null]]);
   // Los filtros se recuerdan en este equipo (no la busqueda ni el dia del grafico).
   const memH = { datos: {}, getItem(k) { return this.datos[k] ?? null; }, setItem(k, v) { this.datos[k] = v; } };
   assert.deepEqual(hist.leerFiltros(memH), hist.FILTROS_INICIALES, 'la primera vez: 30 dias, todos los kekos, todas');
@@ -634,7 +651,7 @@ async function main() {
   assert.deepEqual(hist.leerFiltros(rotoG), hist.FILTROS_INICIALES, 'sin almacenamiento: los de siempre');
   hist.guardarFiltros(hist.FILTROS_INICIALES, rotoG);
   assert.deepEqual(hist.leerFiltros({ getItem: () => '[1,2]' }), hist.FILTROS_INICIALES);
-  ok('historial de ventas: una fila por venta (lo que pago el comprador, lo que entro y la ganancia de la base; el dia del reloj del usuario; quien la registro); filtros por fechas, dia del grafico, texto sin tildes, keko, origen y perdida, con sus chips; orden y subtotales por dia; metricas sin las por asignar; grafico por dia, semana o mes; CSV para Excel; filtros recordados');
+  ok('historial de ventas: una fila por venta (lo que pago el comprador, lo que entro y la ganancia de la base; el dia del reloj del usuario; quien la registro); filtros por fechas, dia del grafico, texto sin tildes, keko, origen y perdida, con «Limpiar»; la franja y cada barra dicen lo mismo; la nota de lo raro y los cinco datos del detalle; orden y subtotales por dia; metricas sin las por asignar; grafico por dia, semana o mes; CSV para Excel; filtros recordados');
 
   // ── El Resumen nuevo (public/js/core/tablero.js, v2.0.0): la logica pura ──
   const tab = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'tablero.js')).href);
@@ -968,6 +985,16 @@ async function main() {
   const invJs = leerFuente('js', 'vistas', 'Inventario.js'), histJs = leerFuente('js', 'vistas', 'Historial.js');
   const anchosInv = new Function('return ' + invJs.match(/var ANCHOS = (\{[\s\S]*?\n\});/)[1])();
   const anchosHist = new Function('return ' + histJs.match(/var COLUMNAS = (\[\[[\s\S]*?\]\]);/)[1])().map((c) => c[2]);
+  // El Historial pulido: el total del dia cae bajo «Entró» y «Ganancia» tambien sin Keko ni Precio c/u,
+  // y al furni le queda sitio (190 px completo; 220 con la ventana de 1000 px, 712 de lista).
+  const colsH = new Function('return ' + histJs.match(/var COLUMNAS = (\[\[[\s\S]*?\]\]);/)[1])(), angH = new Function('return ' + histJs.match(/var ANGOSTAS = (\{.*?\});/)[1])();
+  assert.deepEqual(colsH.map((c) => c[1]), ['Hora', 'Furni', 'Keko', 'Cant.', 'Precio c/u', 'Entró', 'Ganancia', '% ROI', 'Origen']);
+  assert.deepEqual(colsH.slice(-4).map((c) => c[0]), ['entro', 'ganancia', 'roi', 'origen']);
+  assert.match(histJs, /h\('td', \{ colSpan: nCol - 4 \}[\s\S]*?fmtCr\(d\.entro\)\),[\s\S]*?signo\(d\.ganancia\)\),\s*h\('td', \{ colSpan: 2 \}\)/, 'el encabezado del dia: titulo, entro, ganancia y el resto');
+  assert.ok(Number(histJs.match(/var MINIMO_COMPLETO = (\d+);/)[1]) - anchosHist.reduce((t, x) => t + (x || 0), 0) >= 190);
+  assert.deepEqual(Object.keys(angH).sort(), colsH.map((c) => c[0]).filter((c) => !['furni', 'keko', 'precio'].includes(c)).sort());
+  assert.ok(712 - Object.values(angH).reduce((t, x) => t + x, 0) >= 220);
+  assert.match(leerFuente('js', 'app.js'), /h\(HistorialView, \{[^}]*?tasa: tasa/, 'los globos en lingos usan la tasa de la cuenta');
   const tablasA = [['Mercadillo', anS, false], ['Mercadillo manual', anM, false], ['Historial', anchosHist, false]]
     .concat(Object.keys(anchosInv).map((k) => ['Inventario ' + k, anchosInv[k], true]));
   assert.equal(tablasA.length, 6);

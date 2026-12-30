@@ -491,44 +491,38 @@ input[type=number]{-moz-appearance:textfield}
 .motivo-venta{font-size:12px;color:var(--blue);line-height:1.4;max-width:340px}
 .lista-lotes{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
 
-/* ── Historial de ventas (v1.9.0, maqueta del 03-10-2026): tarjetas, filtros fijos, libro por dia ── */
-.tag-manual{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
-/* Las 4 tarjetas: con poco ancho, de 2 en 2 (lo mide su caja, no la ventana: el menu se pliega). */
-.h-kpis-caja{container-type:inline-size;margin-bottom:14px}
-.h-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@container (max-width:780px){.h-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.h-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:13px 16px;position:relative;overflow:hidden;min-height:96px}
-.h-kpi-l{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:6px}
-.h-kpi-v{font-size:23px;font-weight:700;font-family:'Cascadia Code','Consolas',monospace;line-height:1.25;margin-top:4px;white-space:nowrap}
-.h-kpi-v small{font-size:13px;color:var(--text3);font-weight:600;margin-left:4px}
-.h-kpi-s{font-size:12px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h-kpi.ganancia{background:linear-gradient(135deg,var(--green-bg),var(--bg2) 70%);border-color:var(--green-bd)}
-.h-kpi.ganancia.neg{background:linear-gradient(135deg,var(--red-bg),var(--bg2) 70%);border-color:var(--red-bd)}
-.h-kpi-fondo{position:absolute;right:-6px;bottom:-10px;opacity:.07;color:var(--text);pointer-events:none}
-.h-kpi-mejor{display:flex;align-items:center;gap:10px;margin-top:6px}
-.h-kpi-mejor .nom{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h-reparto{display:flex;height:5px;border-radius:99px;overflow:hidden;margin-top:9px;gap:2px;background:var(--bg4)}
-.h-reparto i{display:block;flex-basis:0}
-.h-reparto-ley{display:flex;gap:10px;font-size:11px;color:var(--text3);margin-top:4px}
-.h-reparto-ley span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:currentColor}
-.h-reparto-ley .s{color:var(--green)}
-.h-reparto-ley .m{color:var(--blue)}
-.h-reparto-ley b{color:var(--text2);font-weight:600}
-/* La barra de filtros se queda fija arriba (top:-24px = el relleno de .main-content, como la
-   cabecera de los kekos). Los encabezados de los dias se quedan justo debajo: la vista mide
-   su alto en --alto-filtros. */
-.h-filtros{position:sticky;top:-24px;z-index:6;background:var(--bg);padding:12px 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.h-buscar{position:relative;flex:1 1 200px;min-width:180px}
-.h-buscar svg{position:absolute;left:11px;top:10px;color:var(--text3)}
-.h-buscar .inp{padding-left:34px}
-.h-grupo{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-.historial .chip{white-space:nowrap}
-.historial .chip:hover{border-color:var(--border2);color:var(--text)}
-.historial .chip.activo:hover{color:var(--green)}
-.chip.rojo.activo,.historial .chip.rojo.activo:hover{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+/* ── Historial de ventas (v1.9.0; pulido el 30-12-2026 con la maqueta aprobada): filtros en una
+   linea, el resumen en una franja y el libro por dia ── */
+/* Los filtros, arriba y fijos (top:-24px = el relleno de .main-content, como la cabecera de los
+   kekos). Los titulos del libro y los dias se quedan justo debajo: la vista mide su alto en
+   --alto-filtros. */
+.main-content>.historial:first-child{margin-top:-24px}
+.h-filtros{position:sticky;top:-24px;z-index:6;background:var(--bg);padding:14px 0 12px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.h-buscar{position:relative;flex:0 1 210px;min-width:170px}
+.h-buscar svg{position:absolute;left:11px;top:9.5px;color:var(--text3)}
+.h-buscar .inp{height:34px;padding:0 10px 0 33px;background:var(--bg2);border-color:transparent;font-size:13px}
+.h-buscar .inp:focus{border-color:var(--green)}
+.h-filtros .rz-tabs{gap:15px}
+.h-filtros .rz-tabs button{color:var(--text2)}
+.h-filtros .rz-tabs button:hover:not(:disabled),.h-filtros .rz-tabs button[aria-pressed=true]{color:var(--text)}
+.h-filtros .rz-tabs button:disabled{color:var(--text3);opacity:.7;cursor:default}
+.h-perdida small{margin-left:5px;font-size:12px;font-weight:400;color:var(--text3)}
+.h-filtros .h-perdida button[aria-pressed=true]{border-color:var(--red)}
 .h-propio{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)}
 .h-fecha{width:auto;padding:4px 8px;font-size:12px;border-radius:8px;color-scheme:dark}
 [data-theme="light"] .h-fecha{color-scheme:light}
+/* Cuando la linea se parte en dos, sin rayas entre los grupos (.h-ang) */
+.h-raya{width:1px;height:16px;background:var(--border2)}
+.h-filtros.h-ang .h-raya{display:none}
+.h-menu{display:inline-flex;align-items:center;gap:5px;background:none;border:none;border-bottom:1.5px solid transparent;padding:2px 0;font:inherit;font-size:13px;color:var(--text2);cursor:pointer;white-space:nowrap}
+.h-menu:hover{color:var(--text)}
+.h-menu.on{color:var(--text);font-weight:600;border-color:var(--green)}
+.h-limpiar,.h-csv{background:none;border:none;padding:0;font:inherit;font-size:13px;color:var(--text2);cursor:pointer;white-space:nowrap}
+.h-limpiar{margin-left:auto;text-decoration:underline;text-decoration-color:var(--text3);text-underline-offset:4px}
+.h-csv{display:inline-flex;align-items:center;gap:7px;margin-right:8px}
+.h-limpiar:hover,.h-csv:hover:not(:disabled){color:var(--text)}
+.h-csv:disabled{color:var(--text3);opacity:.7;cursor:default}
+.h-menu:focus-visible,.h-limpiar:focus-visible,.h-csv:focus-visible,.h-rotulo button:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:5px}
 .h-drop{position:relative}
 .h-drop-menu{position:absolute;left:0;top:calc(100% + 6px);width:260px;max-height:340px;overflow-y:auto;background:var(--bg2);border:1px solid var(--border2);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:6px;z-index:30;animation:fadeIn .12s ease}
 [data-theme="light"] .h-drop-menu{box-shadow:0 10px 30px rgba(31,35,40,.18)}
@@ -539,59 +533,21 @@ input[type=number]{-moz-appearance:textfield}
 .h-drop-n{margin-left:auto;font-size:11px;color:var(--text3)}
 .h-drop-pie{display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:4px;padding:6px 4px 2px;position:sticky;bottom:-6px;background:var(--bg2)}
 .h-drop-pie button{background:none;border:0;color:var(--blue);font-size:12px;cursor:pointer;font-weight:600;font-family:inherit}
-.h-seg{display:inline-flex;background:var(--bg3);border:1px solid var(--border);border-radius:99px;padding:2px}
-.h-seg button{background:none;border:0;color:var(--text2);font-size:12px;font-weight:600;padding:3px 11px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:inherit}
-.h-seg button:hover{color:var(--text)}
-.h-seg button.on{background:var(--text);color:var(--bg)}
-.h-activos{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:12px;color:var(--text3)}
-.h-activo{display:inline-flex;align-items:center;gap:5px;padding:2px 6px 2px 10px;border-radius:99px;background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-size:12px}
-.h-activo button{background:none;border:0;color:var(--text3);cursor:pointer;display:inline-flex;padding:1px}
-.h-activo button:hover{color:var(--red)}
-/* El libro: sin overflow:hidden (romperia los encabezados fijos de los dias). */
-.h-libro{background:var(--bg2);border:1px solid var(--border);border-radius:12px}
-.h-libro-cab{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text3)}
-.h-libro-cab b{color:var(--text)}
-.h-tabla{table-layout:fixed}
-.h-tabla th{background:var(--bg2)}
-.h-tabla th.h-orden{cursor:pointer;user-select:none}
-.h-tabla th.h-orden:hover{color:var(--text)}
-.h-tabla th.h-orden.on{color:var(--green)}
-.h-tabla tr.h-dia td{position:sticky;top:calc(var(--alto-filtros,56px) - 24px);z-index:2;background:color-mix(in srgb,var(--bg3) 88%,var(--bg2));border-bottom:1px solid var(--border);padding:6px 12px;font-size:12px}
-.h-dia-in{display:flex;align-items:center;gap:10px;min-width:0}
-.h-dia-in b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h-dia-tot{margin-left:auto;display:flex;gap:14px;color:var(--text3);white-space:nowrap}
-.h-dia-tot .mono{color:var(--text)}
-.h-dia-tot .mono.pos{color:var(--green)}
-.h-dia-tot .mono.neg{color:var(--red)}
-.h-hora{font-family:'Cascadia Code','Consolas',monospace;font-size:12.5px;color:var(--text2)}
-.h-hora.sin{color:var(--text3);font-style:italic;font-family:inherit;font-size:11.5px}
-.h-tabla .furni-nombre{font-weight:600}
-.h-keko{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%}
-.h-keko>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.h-margen{font-size:10.5px;opacity:.85}
-.h-tabla td.detalle{cursor:default}
-.h-mas{display:flex;justify-content:center;align-items:center;gap:12px;padding:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text3)}
-.h-libro .vacio{color:var(--text3)}
-/* El lote al que llegas desde el Historial («Ver en el Inventario») se ilumina un momento. */
-.tabla tbody tr.destacada{animation:destaca 2.4s ease}
-@keyframes destaca{0%,35%{background:var(--green-bg);box-shadow:inset 3px 0 0 var(--green)}100%{background:transparent;box-shadow:none}}
-@media (prefers-reduced-motion:reduce){.tabla tbody tr.destacada{animation-duration:1.4s}.h-drop-menu{animation-duration:.08s}}
-/* Fase 4: el grafico de ganancia por dia (clic = solo ese dia), «Exportar CSV», las ventas por
-   asignar en el libro (azul, sin ganancia) y las ventas que llegan en vivo (se iluminan). */
-.txt-azul{color:var(--blue)}
-.tag-asignar{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
-.h-grafico{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 16px 10px;margin-bottom:2px}
-.h-grafico-cab{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text3);margin-bottom:6px;flex-wrap:wrap}
-.h-grafico-cab b{color:var(--text);font-size:13px}
-.h-ley{margin-left:auto;display:flex;gap:12px}
-.h-ley span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:currentColor}
-.h-ley .s{color:var(--green)}
-.h-ley .m{color:var(--blue)}
-.h-ley .n{color:var(--red)}
-.h-barras{position:relative;display:flex;align-items:flex-end;gap:3px;height:92px;padding-top:4px}
+/* El resumen: la ganancia, sus barras y las cuentas. Al pasar por una barra, toda la franja habla
+   de ese dia: cada cosa tiene su hueco y nada se mueve. Con poco ancho (lo mide su caja, no la
+   ventana: el menu se pliega) las cuentas van en dos filas. */
+.h-res{container-type:inline-size;margin:10px 0 20px}
+.h-res-in{display:grid;grid-template-columns:minmax(270px,27%) minmax(0,1fr);gap:0 40px;align-items:end}
+.h-rotulo{display:flex;align-items:center;gap:7px;height:22px;font-size:14px;font-weight:600;color:var(--text2);white-space:nowrap}
+.h-rotulo button{display:inline-flex;padding:4px;border:none;border-radius:99px;background:var(--bg3);color:var(--text2);cursor:pointer}
+.h-rotulo button:hover{color:var(--text)}
+.h-cifra{margin-left:-.04em;font-size:clamp(40px,4.7cqw,64px);line-height:1.12;font-weight:600;letter-spacing:-.032em;font-variant-numeric:tabular-nums}
+.h-cifra .rz-n i{font-size:.38em}
+.h-frase{font-size:14px;color:var(--text2);white-space:nowrap}
+.h-frase b{color:var(--text);font-weight:600}
+.h-barras{position:relative;display:flex;align-items:flex-end;gap:3px;height:98px;padding-top:4px}
 .h-base{position:absolute;left:0;right:0;border-top:1px dashed var(--border2);pointer-events:none}
-.h-barra{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;border-radius:3px;background:none;border:0;padding:0;cursor:pointer;transition:opacity .15s,background .12s}
-.h-barra:hover:not(:disabled){background:color-mix(in srgb,var(--bg4) 40%,transparent)}
+.h-barra{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;border-radius:3px;background:none;border:0;padding:0;cursor:pointer;transition:opacity .12s}
 .h-barra:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 .h-barra:disabled{cursor:default}
 .h-barra>div{width:100%;flex:none}
@@ -600,22 +556,73 @@ input[type=number]{-moz-appearance:textfield}
 .h-barra .tope{border-radius:3px 3px 0 0}
 .h-barra .n{background:var(--red);border-radius:0 0 3px 3px;position:absolute;left:0;right:0}
 .h-barra.vacia::after{content:'';position:absolute;left:30%;right:30%;bottom:var(--base,0px);height:2px;border-radius:2px;background:var(--bg4)}
-.h-barra.sel{outline:2px solid var(--gold);outline-offset:1px}
-.h-barras.con-sel .h-barra:not(.sel){opacity:.45}
-.h-ejes{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text3);margin-top:5px}
-.h-tip{position:fixed;pointer-events:none;background:var(--bg2);border:1px solid var(--border2);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:8px 10px;font-size:12px;z-index:40;min-width:170px;transform:translateY(-50%);animation:fadeIn .1s ease}
-.h-tip.izq{transform:translate(-100%,-50%)}
-[data-theme="light"] .h-tip{box-shadow:0 10px 30px rgba(31,35,40,.18)}
-.h-tip b{display:block;margin-bottom:3px}
-.h-tip .fila{display:flex;justify-content:space-between;gap:12px}
-.h-libro-cab .h-csv{margin-left:auto}
+.h-res-in.vivo .h-barra:not(.foco){opacity:.32}
+.h-ejes{position:relative;height:18px;margin-top:5px;font-size:11.5px;color:var(--text3)}
+.h-ejes span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.h-ejes .pri{transform:none;left:0!important}
+.h-ejes .ult{transform:none;left:auto!important;right:0}
+.h-cuentas{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.75fr);gap:14px 20px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.h-cuentas dl{min-width:0}
+.h-cuentas dt{font-size:12.5px;color:var(--text2)}
+.h-cuentas dd{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-cuentas small{display:block;font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-cuentas small .rz-n{font-weight:600;color:var(--text2)}
+/* Sniper y Manual: el mismo color de sus barras (es su leyenda) */
+.h-cuentas .s dt::before,.h-cuentas .m dt::before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--green)}
+.h-cuentas .m dt::before{background:var(--blue)}
+.h-cuentas .mejor{display:flex;align-items:center;gap:12px;min-width:0}
+.h-cuentas .mejor dl{flex:1}
+.h-cuentas .mejor .furni-ico{background:none}
+@container (max-width:900px){.h-frase{white-space:normal;min-height:42px}.h-res-in{grid-template-columns:minmax(225px,33%) minmax(0,1fr);column-gap:30px}.h-cuentas{grid-template-columns:repeat(4,minmax(0,1fr))}.h-cuentas .mejor{grid-column:span 2}}
+/* El libro: sin overflow:hidden (romperia los titulos y los dias fijos). Una linea por venta. */
+.h-libro{background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.h-tabla{table-layout:fixed}
+.h-tabla td{padding-top:6px;padding-bottom:6px}
+.h-tabla thead th{background:var(--bg2);position:sticky;top:calc(var(--alto-filtros,60px) - 24px);z-index:3;border-bottom:none;box-shadow:0 1px 0 var(--border)}
+.h-tabla th.h-orden{cursor:pointer;user-select:none}
+.h-tabla th.h-orden:hover{color:var(--text)}
+.h-tabla th.h-orden.on{color:var(--green)}
+.h-tabla tr.h-dia td{position:sticky;top:calc(var(--alto-filtros,60px) + 14px);z-index:2;background:color-mix(in srgb,var(--bg3) 55%,var(--bg2));border-bottom:1px solid var(--border);padding-top:8px;padding-bottom:8px;font-size:13px}
+.h-tabla tr.h-dia .mono{font-weight:700}
+.h-dia-in{display:flex;align-items:center;gap:10px;min-width:0}
+.h-dia-in b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-tabla tr.venta td{height:46px}
+.h-tabla .furni-nombre{font-weight:500}
+.h-tabla td.h-varias{font-weight:700}
+.h-hora{font-family:'Cascadia Code','Consolas',monospace;font-size:12.5px;color:var(--text2)}
+.h-hora.sin{color:var(--text3);font-style:italic;font-family:inherit;font-size:11.5px}
+.h-dia-corto{margin-right:8px;font-size:13px}
+.h-keko{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;vertical-align:middle}
+.h-keko>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-origen{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text2)}
+.h-origen i{width:8px;height:8px;border-radius:3px;background:var(--blue)}
+.h-origen i.s{background:var(--green)}
+.h-tabla.h-ang th,.h-tabla.h-ang td{padding-left:8px;padding-right:8px}
+.h-tabla.h-ang th:first-child,.h-tabla.h-ang td:first-child{padding-left:12px}
+/* El detalle: una linea que empieza bajo el nombre del furni, como en Mercadillo (.md) */
+.h-tabla tr.abierta:has(+.h-det) td{border-bottom-color:transparent}
+.h-tabla tr.h-det td{padding:4px 12px 16px;background:var(--bg3);cursor:default}
+.h-tabla tr.h-det td+td{padding-left:54px}
+.h-tabla.h-ang tr.h-det td+td{padding-left:50px}
+.h-tabla tr.h-det.asignar td{background:var(--blue-bg)}
+.h-md{gap:12px 34px}
+.h-md dd small{margin-left:7px;font-size:12.5px;font-weight:400;color:var(--text2)}
+.h-md .md-enl button.neg{color:var(--red)}
+.h-md .h-motivo{flex:1 1 260px}
+.h-md .h-motivo dd{white-space:normal}
+.h-md>.btn{margin-left:auto}
+.h-mas{display:flex;justify-content:center;align-items:center;gap:12px;padding:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text3)}
+.h-libro .vacio{color:var(--text3)}
+/* Las ventas por asignar, en azul; las que llegan en vivo se iluminan un momento, y tambien el
+   lote al que llegas en el Inventario («Ver en el Inventario»). */
+.txt-azul{color:var(--blue)}
+.tag-asignar{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
 .h-tabla tbody tr.venta.asignar{background:color-mix(in srgb,var(--blue-bg) 55%,transparent)}
 .h-tabla tbody tr.venta.asignar:hover,.h-tabla tbody tr.venta.asignar.abierta{background:var(--blue-bg)}
-.h-tabla td.detalle.asignar{background:color-mix(in srgb,var(--blue-bg) 70%,var(--bg3))}
-.h-motivo{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px;background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd);line-height:1.45}
-.h-motivo svg{margin-top:1px}
+.tabla tbody tr.destacada{animation:destaca 2.4s ease}
 .h-tabla tbody tr.venta.nueva{animation:destaca 2.6s ease}
-@media (prefers-reduced-motion:reduce){.h-tabla tbody tr.venta.nueva{animation-duration:1.4s}.h-tip{animation-duration:.06s}.h-barra{transition-duration:.08s}}
+@keyframes destaca{0%,35%{background:var(--green-bg);box-shadow:inset 3px 0 0 var(--green)}100%{background:transparent;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.tabla tbody tr.destacada,.h-tabla tbody tr.venta.nueva{animation-duration:1.4s}.h-drop-menu{animation-duration:.08s}.h-barra{transition-duration:.05s}}
 
 /* ── Lo que vuelve del Mercadillo (v1.10.0; maqueta del 08-10-2026) ── */
 /* «Caducada»: ámbar, como lo «por revisar»: algo que pide tu atención */

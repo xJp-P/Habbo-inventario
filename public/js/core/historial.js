@@ -6,9 +6,11 @@
 //     El dinero sale de v_compras tal cual (ganancia_cr, precio_venta_cr, costo_total_cr,
 //     comision_pagada_cr): asi el historial da lo mismo que el Inventario y el Resumen.
 //   - filtrar / ordenar / porDia: lo que muestra el libro (agrupado por dia).
-//   - metricas: las 4 tarjetas de arriba. Las ventas por asignar se cuentan aparte y no
-//     suman dinero (no se sabe de que lote salieron ni lo que costaron).
-//   - serieDiaria: la ganancia por dia del grafico (por semana o por mes en rangos largos).
+//   - metricas: las cuentas de la franja de arriba. Las ventas por asignar se cuentan aparte y
+//     no suman dinero (no se sabe de que lote salieron ni lo que costaron).
+//   - serieDiaria: la ganancia por dia del grafico (por semana o por mes en rangos largos);
+//     filasDePunto, las ventas de una de sus barras; marcasEje, que fechas van debajo.
+//   - notaVenta / detalleVenta: la nota de una fila (solo si es rara) y los datos de su detalle.
 //   - csv: lo filtrado, para Excel («;», BOM, coma decimal).
 //   - leerFiltros / guardarFiltros: los filtros se recuerdan en este equipo (decision 8).
 //
@@ -18,6 +20,7 @@
 // El dia de una venta con hora es el de TU reloj (como «vendida hoy a las…» del Inventario).
 
 import { calcularComision } from './comision.js';
+import { fmtLg, fmtCr } from './format.js';
 import { claveKeko } from './kekos.js';
 import { diaDe, horaDe, nombreVentaPendiente } from './ventas.js';
 
@@ -203,7 +206,7 @@ export function porDia(filasOrdenadas) {
   return grupos;
 }
 
-// Las 4 tarjetas. «ventas» = registros de venta (una venta manual de 3 unidades es una).
+// Las cuentas de la franja. «ventas» = registros de venta (una venta manual de 3 unidades es una).
 export function metricas(filas) {
   var m = { ventas: 0, unidades: 0, furnis: 0, entro: 0, comision: 0, costo: 0, ganancia: 0, margen: null,
     sniper: { ventas: 0, ganancia: 0 }, manual: { ventas: 0, ganancia: 0 }, mejor: null, porAsignar: 0 };
@@ -302,7 +305,43 @@ function siguienteDe(clave, por) {
   return sumarDias(clave, por === 'semana' ? 7 : 1);
 }
 
+// Las ventas de un punto de la serie (al pasar por su barra, la franja habla solo de ellas).
+export function filasDePunto(filas, p) {
+  return (filas || []).filter(function (x) { return x.dia && x.dia >= p.desde && x.dia <= p.hasta; });
+}
+// Que puntos llevan su fecha debajo: hasta 7, a pasos iguales, y el ultimo si le queda sitio.
+export function marcasEje(n) {
+  var cada = Math.max(1, Math.ceil(n / 6)), marcas = [];
+  for (var i = 0; i < n; i += cada) if (i === 0 || n - i > cada * 0.6) marcas.push(i);
+  if (n > 1 && n - 1 - marcas[marcas.length - 1] >= cada * 0.6) marcas.push(n - 1);
+  return marcas;
+}
+
 // ── Textos del libro ──
+// La nota bajo el nombre: solo lo que se sale de lo normal (una venta del mercadillo, nada).
+export function notaVenta(x) {
+  if (x.tipo === 'por_asignar') return 'Sin lote todavía';
+  if (x.moneda === 'lingos') return 'Tradeo · ' + fmtLg(x.precio) + ' L por unidad';
+  return x.mercadillo ? null : 'Tradeo o venta directa';
+}
+// El detalle de una venta (30-12-2026): los cinco datos que la fila no dice. Un dato con `cr` es
+// dinero; si no, `texto`. «Tardó en venderse» no sale si nunca estuvo publicada. sniper: el
+// nombre del Sniper de ese keko, si se sabe.
+export function detalleVenta(x, sniper) {
+  var l = x.lote || {};
+  var varias = x.cantidad > 1;
+  var datos = [
+    { clave: 'costo', titulo: 'Costo', cr: x.costo, nota: varias && x.costo !== null ? fmtLg(x.costo / x.cantidad) + ' por unidad' : null },
+    x.mercadillo ? { clave: 'comision', titulo: 'Comisión', cr: x.comision, nota: varias ? fmtCr(x.comision / x.cantidad) + ' por unidad' : null }
+      : { clave: 'comision', titulo: 'Comisión', texto: 'Sin comisión', ayuda: 'Un tradeo no paga comisión' },
+  ];
+  if (x.publicadoMs !== null) datos.push({ clave: 'tardo', titulo: 'Tardó en venderse', texto: duracion(x.publicadoMs), ayuda: 'Desde que se publicó en el mercadillo' });
+  else if (l.publicado_en) datos.push({ clave: 'tardo', titulo: 'Tardó en venderse', texto: 'No se sabe', ayuda: 'Se publicó, pero la venta no guardó la hora' });
+  datos.push({ clave: 'lote', titulo: 'Lote', texto: 'Nº ' + x.id, nota: x.origen_id ? 'del Nº ' + x.origen_id : null, ayuda: x.origen_id ? 'Se separó del lote Nº ' + x.origen_id : null });
+  datos.push({ clave: 'registro', titulo: 'La registró', texto: x.registro === 'sniper' ? 'El Sniper' : x.registro === 'excel' ? 'El Excel' : 'Tú',
+    nota: x.registro === 'sniper' ? sniper || null : x.registro === 'antigua' ? 'antes de la 1.9.0' : null });
+  return datos;
+}
 var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
 var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 // «3 oct» (con el año si no es el actual).
@@ -332,36 +371,15 @@ export function duracion(ms) {
   return dias + (dias === 1 ? ' día' : ' días');
 }
 
-// Los filtros activos como chips («Keko: zBodega ✕»). El rango no: ya se ve en su botón.
-// nombreKeko(clave): como se muestra un keko (sus claves van en minusculas).
-export function activos(filtros, nombreKeko, ahora) {
+// ¿Hay algo que «Limpiar»? El rango y el dia elegido en el grafico no cuentan: ya se ven (y se
+// quitan) en su sitio.
+export function hayFiltros(filtros) {
   var f = filtros || {};
-  var a = [];
-  if (f.periodo && esDia(f.periodo.desde) && esDia(f.periodo.hasta)) {
-    a.push({ clave: 'periodo', texto: f.periodo.desde === f.periodo.hasta ? 'Día: ' + tituloDia(f.periodo.desde, ahora)
-      : 'Del ' + diaCorto(f.periodo.desde, ahora) + ' al ' + diaCorto(f.periodo.hasta, ahora) });
-  }
-  if (f.q && String(f.q).trim()) a.push({ clave: 'q', texto: 'Furni: «' + String(f.q).trim() + '»' });
-  (f.kekos || []).forEach(function (k) {
-    a.push({ clave: 'keko:' + k, texto: 'Keko: ' + (k ? (nombreKeko ? nombreKeko(k) : k) : 'Sin keko') });
-  });
-  if (f.origen === 'sniper' || f.origen === 'manual') a.push({ clave: 'origen', texto: f.origen === 'sniper' ? 'Solo del Sniper' : 'Solo manuales' });
-  if (f.perdida) a.push({ clave: 'perdida', texto: 'Con pérdida' });
-  return a;
+  return !!((f.q && String(f.q).trim()) || (f.kekos || []).length || f.origen === 'sniper' || f.origen === 'manual' || f.perdida);
 }
-// Quita un chip ('todo' = todos; el rango y el orden se quedan).
-export function quitarFiltro(filtros, clave) {
-  var f = Object.assign({}, filtros);
-  if (clave === 'todo') return Object.assign(f, { periodo: null, q: '', kekos: [], origen: 'todas', perdida: false });
-  if (clave === 'periodo') f.periodo = null;
-  else if (clave === 'q') f.q = '';
-  else if (clave === 'origen') f.origen = 'todas';
-  else if (clave === 'perdida') f.perdida = false;
-  else if (String(clave).indexOf('keko:') === 0) {
-    var k = String(clave).slice(5);
-    f.kekos = (f.kekos || []).filter(function (x) { return x !== k; });
-  }
-  return f;
+// «Limpiar»: todo menos el rango y el orden.
+export function limpiarFiltros(filtros) {
+  return Object.assign({}, filtros, { periodo: null, q: '', kekos: [], origen: 'todas', perdida: false });
 }
 
 // ── CSV para Excel ──
