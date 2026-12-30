@@ -242,11 +242,12 @@ Además de los eventos, el Sniper envía dos fotos de su keko para la Auditoría
 
 <img src="public/img/widget-ejemplo.webp" align="right" width="230" alt="El widget del iPhone, con datos inventados">
 
-Tu ganancia, lo que tienes a la venta y tus kekos, en la pantalla de inicio del iPhone. Usa la app gratuita [Scriptable](https://apps.apple.com/es/app/scriptable/id1405459188) y solo lee: desde el widget nadie puede cambiar nada.
+Tu ganancia, lo que tienes a la venta y tus kekos, en la pantalla de inicio del iPhone. Con botones para ver Hoy, 7 días, 30 días y Todo. Usa la app gratuita [Scriptable](https://apps.apple.com/es/app/scriptable/id1405459188) y solo lee: desde el widget nadie puede cambiar nada.
 
 1. En la app, abre **Ajustes → Widget del iPhone** y pulsa **Configurar el widget**.
-2. El asistente te lleva por cuatro pasos: preparar tu Supabase (la migración 26), poner el script en Scriptable, conectar el iPhone con un código QR y agregar el widget.
+2. El asistente te lleva por cuatro pasos: preparar tu Supabase (las migraciones 26 y 27), poner el script en Scriptable, conectar el iPhone con un código QR y agregar el widget.
 3. El script debe llamarse exactamente `HabboInventario`: con otro nombre, el código QR no lo encuentra.
+4. ¿Ya lo tenías? La misma tarjeta avisa cuando hay una versión nueva, y tu conexión se conserva.
 
 **Guía completa, con imágenes:** [docs/WIDGET-IPHONE.md](docs/WIDGET-IPHONE.md).
 

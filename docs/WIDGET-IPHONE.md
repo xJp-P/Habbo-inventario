@@ -15,7 +15,8 @@ Tu ganancia, lo que tienes a la venta y tus kekos, en la pantalla de inicio de t
 - [Paso 2: el script](#paso-2-el-script)
 - [Paso 3: conectar el iPhone](#paso-3-conectar-el-iphone)
 - [Paso 4: el widget en la pantalla de inicio](#paso-4-el-widget-en-la-pantalla-de-inicio)
-- [Qué significa cada dato](#qué-significa-cada-dato)
+- [Los botones y qué significa cada dato](#los-botones-y-qué-significa-cada-dato)
+- [Actualizar el widget](#actualizar-el-widget)
 - [Más de un iPhone, cambiar de teléfono o quitarlo](#más-de-un-iphone-cambiar-de-teléfono-o-quitarlo)
 - [Privacidad y seguridad](#privacidad-y-seguridad)
 - [Problemas comunes](#problemas-comunes)
@@ -26,7 +27,7 @@ Tu ganancia, lo que tienes a la venta y tus kekos, en la pantalla de inicio de t
 |---|---|
 | Un iPhone | Con iOS 17 o posterior |
 | **Scriptable** <img src="img/widget/scriptable.jpg" width="22" alt="Ícono de Scriptable"> | Una app gratuita que muestra widgets hechos con un script: [App Store](https://apps.apple.com/es/app/scriptable/id1405459188) |
-| Habbo Inventario **2.3.1 o posterior** | En tu PC o tu Mac, ya conectada a tu Supabase |
+| **Habbo Inventario** al día | En tu PC o tu Mac, ya conectada a tu Supabase |
 
 Todo se hace desde la app, en **Ajustes › Widget del iPhone**. Pulsa **Configurar el widget** y sigue los cuatro pasos.
 
@@ -36,7 +37,7 @@ Todo se hace desde la app, en **Ajustes › Widget del iPhone**. Pulsa **Configu
 
 ## Paso 1: tu Supabase
 
-El widget necesita que tu base tenga una función que le dé el resumen. Se instala una sola vez.
+El widget necesita que tu base tenga una función que le dé el resumen. Se instala una sola vez: la app copia todo junto.
 
 <p align="center">
   <img src="img/widget/app-paso-1.webp" width="520" alt="El primer paso del asistente: copiar el SQL y abrir el SQL Editor">
@@ -52,7 +53,7 @@ El widget necesita que tu base tenga una función que le dé el resumen. Se inst
 
 **Cómo saber que quedó bien:** Supabase responde *Success. No rows returned* y, en unos segundos, la app lo detecta sola y activa **Siguiente**.
 
-> Es la migración 26 ([`20261022000000_resumen_widget.sql`](../supabase/migrations/20261022000000_resumen_widget.sql)). Es opcional: no cambia tus lotes ni tus ventas, y si no usas el widget no la necesitas.
+> Son las migraciones 26 ([`20261022000000_resumen_widget.sql`](../supabase/migrations/20261022000000_resumen_widget.sql)) y 27 ([`20261023000000_periodos_widget.sql`](../supabase/migrations/20261023000000_periodos_widget.sql)). Son opcionales: no cambian tus lotes ni tus ventas, y si no usas el widget no las necesitas.
 
 ## Paso 2: el script
 
@@ -77,7 +78,7 @@ El script es el programa que dibuja el widget dentro de Scriptable. No trae dato
 
 **Desde un Mac** con la misma cuenta de Apple que tu iPhone es más corto: en el asistente pulsa **Copiar el script** y pégalo directo en Scriptable.
 
-**Para actualizarlo** cuando salga otra versión, abre `HabboInventario` en Scriptable, borra todo y pega el nuevo. Tus datos no se pierden: están en el llavero del iPhone, no en el script.
+¿Ya lo tenías y quieres la versión nueva? Mira [Actualizar el widget](#actualizar-el-widget).
 
 ## Paso 3: conectar el iPhone
 
@@ -124,32 +125,58 @@ No los mandes por un chat ni por correo.
 
 En algunos iPhone dice *Añadir* en vez de *Agregar*: es lo mismo.
 
-El tamaño **mediano** muestra solo el resumen, sin los kekos. El pequeño no alcanza.
+El tamaño **mediano** muestra solo la ganancia y sus botones, sin los kekos. El pequeño no alcanza.
 
 <p align="center">
   <img src="img/widget/widget-mediano.webp" width="338" alt="El widget en tamaño mediano">
 </p>
 
-## Qué significa cada dato
+## Los botones y qué significa cada dato
 
 <p align="center">
-  <img src="../public/img/widget-ejemplo.webp" width="338" alt="El widget en tamaño grande, con tres kekos de ejemplo">
+  <img src="../public/img/widget-ejemplo.webp" width="338" alt="El widget en tamaño grande, en 30 días, con tres kekos de ejemplo">
+</p>
+
+Arriba hay cuatro botones. Toca uno y el widget cambia ahí mismo, sin abrir Scriptable. Tu iPhone recuerda el último que elegiste.
+
+| Botón | Qué muestra |
+|---|---|
+| **Hoy** | Lo que ganaste hoy y, debajo, lo de ayer. La gráfica son los últimos 7 días |
+| **7 días** y **30 días** | Lo que ganaste en esos días y cuánto más o menos que en los anteriores. Cada barra es un día |
+| **Todo** | Todo lo que has ganado desde el principio, repartido en 60 barras como mucho. Incluye las ventas que importaste de Excel sin fecha |
+
+<p align="center">
+  <img src="img/widget/widget-periodos.webp" width="700" alt="El mismo widget con el botón «Hoy» y con el botón «Todo»">
 </p>
 
 | Dato | Qué es |
 |---|---|
-| **Ganancia, 30 días** | Lo que ganaste vendiendo en los últimos 30 días. El porcentaje compara con los 30 anteriores y cada barra es un día: la más clara es hoy |
-| **Hoy** | La ganancia y las ventas de hoy |
-| **En juego** | Lo que te costó todo lo que tienes: por revisar, en mano y a la venta |
+| La cifra grande | La ganancia de tus ventas en el período elegido. Debajo, cuántas fueron y con qué margen |
+| Al lado de la cifra | Lo que pide atención: ofertas caducadas, las que caducan hoy o ventas por asignar. Si no hay nada, *Todo en orden* |
+| La gráfica | La última barra, la más viva, es la de hoy. Las pérdidas salen en rojo, hacia abajo |
+| **En juego** | Lo que te costó todo lo que tienes. La banda lo reparte entre lo que está por revisar, en mano y publicado |
 | **Por vender** | La ganancia que te queda si se vende todo lo publicado, ya sin la comisión |
-| **Kekos** | Primero los conectados. Con más de cuatro se juntan, y salen seis |
+| **Kekos** | Lo que ganó cada uno en el período elegido. Primero los conectados; salen cinco como mucho (cuatro en los iPhone pequeños) |
 | **Conectado**, **Salió…** | Lo que dice el perfil público de Habbo.es. Si está oculto, *Activo* es la última señal de su Sniper |
-| Abajo a la izquierda | Lo que pide atención: ventas por asignar, ofertas que caducan hoy o ya caducadas. Si no hay nada, *Todo al día* |
-| Abajo a la derecha | La última señal de tus Snipers |
 
-Las cifras son las mismas del **Resumen** de la app, en créditos (**cr**) y en lingos (**L**).
+Las cifras son las mismas del **Resumen** de la app, en créditos (**c**) y en lingos (**L**).
+
+**Siempre es oscuro**, también si tu iPhone está en modo claro.
 
 **Cada cuánto se actualiza:** lo decide el iPhone. Suele ser cada 15 minutos o más, y de noche casi no lo hace. Para verlo al momento, abre `HabboInventario` en Scriptable y toca **Ver el widget**.
+
+## Actualizar el widget
+
+Si ya lo tenías y salió una versión nueva, la app te avisa en **Ajustes › Widget del iPhone**. Pulsa **Actualizar el widget** y sigue los dos pasos. Tu conexión se conserva: no hay que escanear nada.
+
+<p align="center">
+  <img src="img/widget/app-actualizar.webp" width="640" alt="La tarjeta avisa que hay una versión nueva del widget, con el botón «Actualizar el widget»">
+</p>
+
+1. **El script.** En el iPhone, abre [**HabboInventario.js**](https://github.com/xJp-P/Habbo-inventario/blob/main/scripts/widget/HabboInventario.js) y toca el botón de copiar (dos cuadrados, *Copy raw file*). En Scriptable, toca los tres puntos de `HabboInventario`, selecciona todo, bórralo y pega el nuevo. Deja el mismo nombre y toca **Done**. Si tienes varios iPhone, hazlo en cada uno.
+2. **Tu Supabase.** En la app, pulsa **Copiar el SQL** y **Abrir el SQL Editor**, pega el texto y pulsa **Run**. Cuando la app lo detecte, el aviso desaparece.
+
+Los botones salen la próxima vez que el widget se actualice. Si solo cambias el script, funciona igual, pero sin el botón **Todo**, y en **7 días** los kekos muestran lo de hoy.
 
 ## Más de un iPhone, cambiar de teléfono o quitarlo
 
@@ -190,11 +217,13 @@ El script es público y se puede leer entero: [`scripts/widget/HabboInventario.j
 | *«El token no es válido o se revocó»* | Agrega el iPhone de nuevo en Ajustes y escanea el código |
 | *«La clave pública no es válida»* | Vuelve a escanear el código, o copia de nuevo la clave pública (nunca la secreta) |
 | *«Sin conexión por ahora»* o *«Supabase no respondió»* | Se intenta solo en unos minutos. Si sigue, mira si Supabase pausó tu proyecto por inactividad |
-| *«La app envió un formato distinto»* | Tu script es de otra versión: [actualízalo](#paso-2-el-script) |
+| *«La app envió un formato distinto»* | Tu script es de otra versión: [actualízalo](#actualizar-el-widget) |
 | *«Supabase no reconoció tu zona horaria»* | Revisa la zona horaria en los ajustes del iPhone |
 | *«Usa el tamaño grande»* | Elegiste el tamaño pequeño. Quita el widget y agrega el grande |
 | *«Perfiles ocultos»* | Es normal si tus kekos ocultan su perfil en Habbo: no se puede saber si están conectados |
-| *«Datos de…»* en ámbar, abajo a la derecha | Muestra lo último que leyó. Se pone al día cuando el iPhone lo actualice |
+| No salen los botones | Actualiza **Scriptable** en la App Store y revisa que el [script sea el nuevo](#actualizar-el-widget) |
+| Falta el botón **Todo** | Falta la parte de Supabase: mira [Actualizar el widget](#actualizar-el-widget) |
+| *«Datos de…»* en ámbar, al lado de la cifra | Muestra lo último que leyó. Se pone al día cuando el iPhone lo actualice |
 | El widget no muestra nada tuyo | Falta elegir el script: mantén pulsado el widget, **Editar widget** › **Script** › `HabboInventario` |
 
 ---

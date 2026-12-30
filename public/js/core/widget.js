@@ -4,6 +4,7 @@
 // dueño el 24-12-2026): quien los copia va llenando el widget de arriba abajo. No cambiarlos aqui
 // sin cambiarlos alla (scripts/widget/HabboInventario.js). direccionQR: los mismos tres, para el
 // codigo QR. estadoToken: que se dice de cada token. estadoTarjeta: que muestra la tarjeta.
+// migracionesQueFaltan y hayNovedad: que le falta a la base y a quien se le avisa.
 // Funciones puras, sin React: las prueba scripts/verificar.js.
 
 import { fmtHace, fmtD } from './format.js';
@@ -15,6 +16,25 @@ var DIA_MS = 86400000;
 export var NOMBRE_SCRIPT = 'HabboInventario';
 export var GUIA = 'https://github.com/xJp-P/Habbo-inventario/blob/main/docs/WIDGET-IPHONE.md';
 export var GUIA_SCRIPT = GUIA + '#paso-2-el-script';
+export var GUIA_ACTUALIZAR = GUIA + '#actualizar-el-widget';
+
+// Las dos migraciones opcionales que usa el widget, en orden: el resumen y los tokens, y los datos
+// de los botones de periodo (widget 1.2.0).
+export var MIGRACIONES_WIDGET = ['20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'];
+
+// Las que aun no tiene la base. widget: /api/widget/tokens. El asistente copia todas juntas.
+export function migracionesQueFaltan(widget) {
+  if (!widget || widget.fallo) return [];
+  if (!widget.disponible) return MIGRACIONES_WIDGET.slice();
+  return widget.periodos === false ? MIGRACIONES_WIDGET.slice(1) : [];
+}
+
+// ¿Avisar que hay un widget nuevo? A quien ya lo usa y no tiene la segunda migracion. La app no sabe
+// que version del script hay en el iPhone: por eso «Actualizar el widget» deja la base para el final.
+export function hayNovedad(widget) {
+  return !!(widget && widget.disponible) && migracionesQueFaltan(widget).length > 0
+    && (widget.tokens || []).some(function (t) { return !t.revocado; });
+}
 
 // conexion: /api/sniper/conexion. Sin direccion o clave (el demo), esos no salen.
 export function datosDelWidget(conexion, token) {
@@ -54,14 +74,14 @@ export function estadoToken(t, ahora) {
 //   en_uso         hay algun token, activo o revocado
 //   demo           la base vive en este equipo: el iPhone no puede leerla
 //   incompatible   el proyecto no esta en supabase.co
-//   sin_migracion  falta la migracion 26 (opcional) · sin_tokens: ya esta, falta el iPhone
+//   sin_migracion  falta alguna de sus migraciones (opcionales) · sin_tokens: ya estan, falta el iPhone
 export function estadoTarjeta(widget, conexion) {
   if (conexion && conexion.demo) return 'demo';
   if (widget && widget.fallo) return 'fallo';
   if (!widget || !conexion) return 'cargando';
   if ((widget.tokens || []).length) return 'en_uso';
   if (!proyecto(conexion)) return 'incompatible';
-  return widget.disponible ? 'sin_tokens' : 'sin_migracion';
+  return migracionesQueFaltan(widget).length ? 'sin_migracion' : 'sin_tokens';
 }
 
 // ¿Hay algun token que el iPhone aun no uso? La tarjeta sigue mirando hasta que lea.

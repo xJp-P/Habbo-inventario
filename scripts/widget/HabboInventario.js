@@ -2,8 +2,8 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: green; icon-glyph: shopping-cart;
 
-// Habbo Inventario, widget público para Scriptable. Versión 1.1.0
-const VERSION = "1.1.0";
+// Habbo Inventario, widget público para Scriptable. Versión 1.2.0
+const VERSION = "1.2.0";
 // Muestra el resumen de Habbo Inventario y de tus kekos. Está pensado para el tamaño grande; en mediano sale solo el resumen.
 //
 // Este archivo no trae ningún dato de nadie. La primera vez que lo abres te pide tres datos: la dirección de tu proyecto
@@ -15,7 +15,12 @@ const VERSION = "1.1.0";
 //   2. https://www.habbo.es/api/public/users, para saber si un keko está conectado. Recibe solo el nombre del keko.
 //   3. https://www.habbo.es/habbo-imaging/avatarimage, para bajar su cabeza. Recibe solo el nombre del keko.
 const CADA = 15, MIN = 60000, ahora = new Date();
-const TINTA = new Color("#FFFFFF"), GRIS = new Color("#A3A3AA"), VERDE = new Color("#5BD66B"), ROJO = new Color("#FF7B72"), MORADO = new Color("#C09BFF"), AMBAR = new Color("#E8B341"), PLATA = new Color("#8E8E96");
+// Cada color trae dos versiones: Plomo, claro, y Grafito, oscuro. El widget va siempre en Grafito;
+// con false sigue al iPhone: Plomo en modo claro y Grafito en modo oscuro.
+const SIEMPRE_OSCURO = true;
+const par = (claro, oscuro, a = 1) => SIEMPRE_OSCURO ? new Color(oscuro, a) : Color.dynamic(new Color(claro, a), new Color(oscuro, a));
+const FONDO = par("#E0E2E3", "#282828"), TINTA = par("#212325", "#ECEBE8"), GRIS = par("#474B4E", "#B8B7B2"), TENUE = par("#4F5356", "#A09F9A"), VERDE = par("#215737", "#8EC99B"), SUAVE = par("#215737", "#8EC99B", 0.45), ROJO = par("#8A352B", "#DE9A8E"), AMBAR = par("#694A10", "#D6B880");
+const PUBLICADO = par("#54478C", "#ACA0DA"), MANO = par("#7B7F82", "#7D7C76"), CIRCULO = par("#EBEDEE", "#343434"), LINEA = par("#BFC2C4", "#363636");
 const N = n => Font.systemFont(n), S = n => Font.semiboldSystemFont(n), B = n => Font.boldSystemFont(n), dos = n => String(n).padStart(2, "0");
 
 // ---------- Datos guardados en el llavero ----------
@@ -34,7 +39,7 @@ async function aviso(titulo, detalle) { const a = new Alert(); a.title = titulo;
 function conectar(n) {
   if (["url", "token"].some(k => n[k] && n[k] !== leer(k))) {   // lo guardado era de la conexión anterior, también las cabezas de sus kekos
     for (const c in memoria.cabezas) { const f = ruta(ID + "-" + encodeURIComponent(c) + ".png"); if (fm.fileExists(f)) fm.remove(f); }
-    delete memoria.datos; delete memoria.cabezas; guardar();
+    delete memoria.datos; delete memoria.cabezas; delete memoria.estados; guardar();
   }
   for (const k in n) Keychain.set(ID + "." + k, n[k]);
 }
@@ -90,92 +95,138 @@ async function verCabeza(k) {
 // Con el perfil oculto Habbo.es no dice nada: entonces cuenta como activo el keko cuyo Sniper dio señal hace poco.
 // Sin cambios, el Sniper avisa una vez por hora: 70 minutos es esa hora más un margen.
 const SEÑAL = 70, activo = k => k.enLinea == null && !!k.ultimo_contacto && ahora - new Date(k.ultimo_contacto) <= SEÑAL * MIN, vivo = k => k.enLinea === true || activo(k);
-let datos, fallo = "", respuestas = 0, kekos = [], conectados = 0, ver = [], junto = false;
+let datos, fallo = "", respuestas = 0, kekos = [], conectados = 0, ver = [];
 async function cargar() {
-  const error = await pedirResumen(); if (error === "token") { delete memoria.datos; guardar(); }   // con el token revocado no se sigue mostrando nada
+  const rapido = !!TOQUE && !!memoria.datos && !!memoria.estados && ahora - memoria.leido < 20 * MIN;   // al cambiar de período se usa lo recién leído
+  const error = rapido ? "" : await pedirResumen(); if (error === "token") { delete memoria.datos; guardar(); }   // con el token revocado no se sigue mostrando nada
   datos = memoria.datos; if (!datos) return error;
-  kekos = datos.kekos.filter(k => k.nombre).map(k => ({ ...k })).sort((a, b) => b.d30.ganancia - a.d30.ganancia); await Promise.all(kekos.slice(0, LIMITE).map(verKeko));
-  kekos.sort((a, b) => vivo(b) - vivo(a) || b.d30.ganancia - a.d30.ganancia); conectados = kekos.filter(vivo).length;
-  junto = kekos.length > 4; ver = kekos.slice(0, junto ? 6 : 4); await Promise.all(ver.map(verCabeza)); guardar(); return error;
+  PERIODO = PERIODOS[memoria.periodo] !== undefined && hayPeriodo(memoria.periodo) ? memoria.periodo : "d30";
+  kekos = datos.kekos.filter(k => k.nombre).map(k => ({ ...k })).sort((a, b) => b.d30.ganancia - a.d30.ganancia);
+  if (rapido) { kekos.forEach(k => Object.assign(k, memoria.estados[k.nombre] || { enLinea: null })); respuestas = memoria.respuestas; }
+  else { await Promise.all(kekos.slice(0, LIMITE).map(verKeko)); memoria.estados = Object.fromEntries(kekos.map(k => [k.nombre, { enLinea: k.enLinea, ultimaVez: k.ultimaVez, figura: k.figura }])); memoria.respuestas = respuestas; if (!error) memoria.leido = +ahora; }
+  kekos.sort((a, b) => vivo(b) - vivo(a) || gana(b) - gana(a) || b.d30.ganancia - a.d30.ganancia); conectados = kekos.filter(vivo).length;
+  ver = kekos.slice(0, CHICO ? 4 : 5); await Promise.all(ver.map(verCabeza)); guardar(); return error;
 }
 const dia0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), diasDesde = iso => Math.round((dia0(ahora) - dia0(new Date(iso))) / 86400000), deHoy = () => diasDesde(datos.calculado_en) <= 0, HOY = () => deHoy() ? "Hoy" : "Ese día";
 
+// ---------- Período ----------
+// Se cambia con los botones de arriba, sin abrir Scriptable, y queda guardado en este iPhone.
+// «Todo» sale cuando la app manda realizado.todo e historia; sin ellos el botón no aparece.
+const PERIODOS = { hoy: 1, d7: 7, d30: 30, todo: 0 }, TOQUE = args.widgetAction && String(args.widgetAction.id).split(":"), hayPeriodo = p => !!datos.realizado[p] && (p !== "todo" || Array.isArray(datos.historia));
+if (TOQUE && TOQUE[0] === "periodo" && Object.keys(PERIODOS).includes(TOQUE[1])) { memoria.periodo = TOQUE[1]; guardar(); }
+let PERIODO = "d30"; const nombreDe = p => p === "hoy" ? HOY() : p === "todo" ? "Todo" : PERIODOS[p] + " días";
+// Lo de cada keko en el período. Si la app aún no lo manda por keko, se muestra lo de hoy y así lo dice el rótulo.
+const deKekos = () => kekos.some(k => k[PERIODO]) ? PERIODO : "hoy", gana = k => (k[deKekos()] || { ganancia: 0 }).ganancia;
+
 // ---------- Números ----------
 const miles = n => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+$)/g, "."), signo = n => Math.round(n) > 0 ? "+" : Math.round(n) < 0 ? "−" : "";
-const lingos = cr => { const c = Math.round(Math.abs(cr) / (datos.tasa || 50) * 100); return miles(Math.floor(c / 100)) + "," + dos(c % 100); };
-const porciento = x => (Math.abs(x) * 100).toFixed(1).replace(".", ",") + " %", tono = n => Math.round(n) > 0 ? VERDE : Math.round(n) < 0 ? ROJO : TINTA;
-const hora = iso => { const d = new Date(iso); return dos(d.getHours()) + ":" + dos(d.getMinutes()); };
+const lingos = c => { const t = Math.round(Math.abs(c) / (datos.tasa || 50) * 100); return miles(Math.floor(t / 100)) + "," + dos(t % 100); };
+const porciento = x => { const t = Math.round(Math.abs(x) * 1000); return miles(Math.floor(t / 10)) + "," + t % 10 + "%"; }, tono = n => Math.round(n) > 0 ? VERDE : Math.round(n) < 0 ? ROJO : TINTA;
+const hora = iso => { const d = new Date(iso); return dos(d.getHours()) + ":" + dos(d.getMinutes()); }, pl = (n, uno, varios) => miles(n) + " " + (n === 1 ? uno : varios);
 
 // ---------- Piezas ----------
 function texto(en, s, fuente, color = TINTA, escala = 0.75) { const t = en.addText(String(s)); t.font = fuente; t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = escala; return t; }
 function caja(en, vertical, ancho = 0, alto = 0, espacio = 0) { const s = en.addStack(); vertical ? s.layoutVertically() : s.layoutHorizontally(); s.size = new Size(ancho, alto); s.spacing = espacio; return s; }
 function fila(en, espacio = 0) { const f = caja(en, false, 0, 0, espacio); f.centerAlignContent(); return f; }
 function logo(en, tam) { const i = en.addImage(Image.fromData(Data.fromBase64String(ICONO()))); i.imageSize = new Size(tam, tam); return i; }
-function icono(en, nombre, tam, color) { const s = SFSymbol.named(nombre); s.applyFont(S(tam)); const i = en.addImage(s.image); i.imageSize = new Size(tam + 2, tam + 2); i.tintColor = color; return i; }
 function dibujo(an, al, f) { const d = new DrawContext(); d.size = new Size(an, al); d.opaque = false; d.respectScreenScale = true; f(d); return d.getImage(); }
 function poner(en, im, an, al) { const i = en.addImage(im); i.imageSize = new Size(an, al); return i; }
-function pastilla(d, x, y, an, al, r, color) { const p = new Path(); p.addRoundedRect(new Rect(x, y, an, al), r, r); d.addPath(p); d.setFillColor(color); d.fillPath(); }
-// Créditos en grande y Lingos al lado o debajo, como en la app.
-function creditos(en, cr, tam, color, conSigno) { if (Math.abs(cr) >= 1e6) tam = Math.round(tam * 0.8); const f = caja(en, false, 0, 0, 3); f.bottomAlignContent(); texto(f, (conSigno ? signo(cr) : "") + miles(cr), B(tam), color); texto(f, "cr", S(Math.max(10, Math.round(tam * 0.48))), GRIS); return f; }
-const enLingos = (en, cr, tam, conSigno) => texto(en, (conSigno ? signo(cr) : "") + lingos(cr) + " L", S(tam), MORADO);
-function variacion(en, v, tam) { if (!v) return; const sube = v.tipo === "sube" || v.tipo === "nuevo"; texto(en, v.tipo === "nuevo" ? "▲ nuevo" : v.tipo === "igual" ? "= igual" : (sube ? "▲ " : "▼ ") + (v.valor == null ? "" : porciento(v.valor)), S(tam), v.tipo === "igual" ? GRIS : sube ? VERDE : ROJO); }
-function columna(en, rotulo, cr, tam, color, conSigno) { const c = caja(en, true, 0, 0, 1); texto(c, rotulo, N(11), GRIS); creditos(c, cr, tam, color, conSigno); enLingos(c, cr, 11, conSigno); return c; }
+// Una forma lisa hecha con una caja, no con una imagen: así cambia sola entre claro y oscuro.
+function forma(en, an, al, r, color) { const s = caja(en, false, an, al); s.backgroundColor = color; s.cornerRadius = r; return s; }
+// Texto pequeño al lado de uno grande, apoyado en la misma línea.
+function junto_a(en, grande, tam) { const s = caja(en, false); s.setPadding(0, 0, Math.round((grande - tam) * 0.24), 0); return s; }
+function creditos(en, c, tam, color, conSigno) { if (tam < 20 && Math.abs(c) >= 1e6) tam = Math.round(tam * 0.85); const u = Math.max(10, Math.round(tam * 0.5)), f = caja(en, false, 0, 0, 3); f.bottomAlignContent(); texto(f, (conSigno ? signo(c) : "") + miles(c), tam > 20 ? B(tam) : S(tam), color); texto(junto_a(f, tam, u), "c", S(u), TENUE); return f; }
+const enLingos = (en, c, tam, conSigno) => texto(en, (conSigno ? signo(c) : "") + lingos(c) + " L", S(tam), GRIS);
+function dato(en, rotulo, c, color, conSigno) { const f = fila(en, 5); texto(f, rotulo, N(12), GRIS); creditos(f, c, 13, color, conSigno); }
 const recorta = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
-// Barras por día, con la de hoy resaltada; un día sin ventas deja una marca tenue y las pérdidas bajan de la línea.
-function barras(an, al, dias) {
-  return dibujo(an, al, d => {
-    const v = dias.map(x => x.ganancia), alto = Math.max(1, ...v), bajo = Math.min(0, ...v), paso = an / v.length, w = paso * 0.68, base = al * alto / (alto - bajo) - 1;
-    v.forEach((n, i) => { const h = Math.max(2, Math.abs(n) / (alto - bajo) * (al - 1)), hoy = i === v.length - 1, x = i * paso + (paso - w) / 2; pastilla(d, x, n < 0 ? base : base - h, w, h, Math.min(w / 2, h / 2, 2), n === 0 ? new Color("#FFFFFF", 0.16) : n < 0 ? ROJO : hoy ? VERDE : new Color("#5BD66B", 0.45)); });
-  });
-}
-function atencion(en, tam) {
-  const partes = []; const c = deHoy() ? datos.caducan_hoy.ofertas : 0, k = datos.caducadas.unidades, p = datos.por_asignar;
-  if (k) partes.push(["exclamationmark.circle.fill", k + (k === 1 ? " caducada" : " caducadas")]); if (c) partes.push(["clock.fill", c + (c === 1 ? " caduca hoy" : " caducan hoy")]); if (p) partes.push(["tag.fill", p + " por asignar"]);
-  if (!partes.length) { const f = fila(en, 3); icono(f, "checkmark.circle.fill", tam - 1, VERDE); texto(f, "Todo al día", N(tam), GRIS); return; }
-  if (partes.slice(0, 2).map(p => p[1]).join("").length > 24) tam -= 1.5;
-  partes.slice(0, 2).forEach(([i, t], n) => { if (n) en.addSpacer(8); const f = fila(en, 3); icono(f, i, tam - 1, AMBAR); texto(f, t, S(tam), AMBAR); });
-}
-function sniper(en, tam) { const u = datos.snipers.map(s => s.ultimo_contacto).filter(Boolean).sort().pop(); if (!u) return; const f = fila(en, 3); icono(f, "dot.radiowaves.left.and.right", tam - 1, GRIS); texto(f, "Sniper " + hora(u), N(tam), GRIS); }
 
-// ---------- Widget ----------
-function resumen(w) {   // La ganancia del mes, con su gráfico
-  const r = datos.realizado, arriba = caja(w, false), izq = caja(arriba, true, 0, 0, 1);
-  const t = fila(izq, 5); logo(t, 20); texto(t, "Ganancia, 30 días", S(12), GRIS); izq.addSpacer(2);
-  creditos(izq, r.d30.ganancia, 28, tono(r.d30.ganancia), true); const f = fila(izq, 8); enLingos(f, r.d30.ganancia, 13, true); variacion(f, r.d30.variacion, 12);
-  arriba.addSpacer(); poner(arriba, barras(128, 66, datos.por_dia), 128, 66); w.addSpacer();
-  const abajo = caja(w, false); columna(abajo, HOY() + ", " + r.hoy.ventas + (r.hoy.ventas === 1 ? " venta" : " ventas"), r.hoy.ganancia, 15, tono(r.hoy.ganancia), true); abajo.addSpacer(); columna(abajo, "En juego", datos.capital.total, 15, TINTA); abajo.addSpacer(); columna(abajo, "Por vender", datos.por_cobrar.ganancia, 15, tono(datos.por_cobrar.ganancia), true);
+// ---------- Gráfica ----------
+// Llena justo lo que falta. Un espacio libre ocupa siempre unos puntos en iOS y recortaría las barras altas.
+const resto = (en, n) => { if (n >= 0.5) en.addSpacer(n); };
+// 30 días y Todo: una barra por día, o por tramo en «Todo», con la última resaltada; las pérdidas bajan de la línea.
+function barras(en, an, al, dias) {
+  const v = dias.map(x => x.ganancia), alto = Math.max(0, ...v), bajo = Math.min(0, ...v), e = (al - 2) / (alto - bajo || 1), base = Math.round((al - 2) * alto / (alto - bajo || 1)) + 2, aire = v.length > 7 ? 2 : 6, f = caja(en, false, an, al, aire), w = Math.min(40, (an - aire * (v.length - 1)) / v.length);
+  v.forEach((n, i) => { const h = Math.max(2, Math.round(Math.abs(n) * e)), c = caja(f, true, w, al), arriba = n < 0 ? base : Math.max(0, base - h); if (arriba) c.addSpacer(arriba); forma(c, w, h, Math.min(3, h / 2, w / 2), n === 0 ? LINEA : n < 0 ? ROJO : i === v.length - 1 ? VERDE : SUAVE); resto(c, al - arriba - h); });
+  resto(f, an - v.length * w - aire * v.length);   // con pocos tramos, las barras empiezan a la izquierda
 }
+// Hoy y 7 días: los últimos siete días con su nombre.
+function semana(en, an, al) {
+  const dias = datos.por_dia.slice(-7), v = dias.map(x => x.ganancia), h = al - 14, alto = Math.max(0, ...v), bajo = Math.min(0, ...v), e = (h - 2) / (alto - bajo || 1), base = Math.round((h - 2) * alto / (alto - bajo || 1)) + 2, f = caja(en, false, an, al, 6), w = (an - 6 * (v.length - 1)) / v.length;
+  v.forEach((n, i) => { const hoy = i === v.length - 1, t = Math.max(2, Math.round(Math.abs(n) * e)), c = caja(f, true, w, al), g = caja(c, true, w, h), arriba = n < 0 ? base : Math.max(0, base - t); if (arriba) g.addSpacer(arriba); forma(g, w, t, Math.min(3, t / 2), n === 0 ? LINEA : n < 0 ? ROJO : hoy ? VERDE : SUAVE); resto(g, h - arriba - t);
+    c.addSpacer(2); const l = caja(c, false, w, 12); l.addSpacer(); texto(l, hoy && deHoy() ? "Hoy" : ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"][new Date(dias[i].dia + "T12:00:00").getDay()], hoy ? S(10) : N(10), hoy ? TINTA : TENUE); l.addSpacer(); });
+}
+
+// ---------- Resumen ----------
+// Lo que pide atención sale al lado de la cifra, y solo si existe. «Por revisar» sale en la banda del capital.
+function atencion(en, cifra) {
+  const partes = [], c = deHoy() ? datos.caducan_hoy.ofertas : 0, k = datos.caducadas.unidades, p = datos.por_asignar;
+  if (ahora - new Date(datos.calculado_en) > 60 * MIN) partes.push("Datos de " + cuando(datos.calculado_en));
+  if (k) partes.push(k + (k === 1 ? " caducada" : " caducadas")); if (c) partes.push(c + (c === 1 ? " caduca hoy" : " caducan hoy")); if (p) partes.push(p + " por asignar");
+  const col = caja(en, true); col.setPadding(0, 0, Math.round((cifra - 11) * 0.24), 0);
+  (partes.length ? partes.slice(0, 2) : ["Todo en orden"]).forEach(t => { const l = caja(col, false); l.addSpacer(); texto(l, t, partes.length ? S(11) : N(11), partes.length ? AMBAR : GRIS); });
+}
+// Un botón por período; el que se ve va marcado. Si este Scriptable no permite botones, sale solo el título.
+const CABECERA = 28;
+function cabecera(w) {
+  const cab = caja(w, false, 0, CABECERA, 5), conBotones = typeof cab.setAction === "function"; cab.centerAlignContent(); if (!CHICO) logo(cab, 18);
+  texto(cab, conBotones ? "Ganancia" : "Ganancia, " + nombreDe(PERIODO).toLowerCase(), S(12), GRIS); cab.addSpacer(); if (!conBotones) return;
+  const f = fila(cab); Object.keys(PERIODOS).filter(hayPeriodo).forEach(p => {
+    const b = caja(f, false, 0, CABECERA), g = caja(b, false, 0, 22), si = p === PERIODO; b.centerAlignContent(); g.centerAlignContent(); g.setPadding(0, 8, 0, 8); if (si) { g.backgroundColor = LINEA; g.cornerRadius = 11; }
+    texto(g, nombreDe(p), si ? S(12) : N(12), si ? TINTA : GRIS); b.setAction("Ver " + nombreDe(p).toLowerCase(), { id: "periodo:" + p }); });
+}
+// Las mismas frases del Resumen de la app.
+function frase(m) {
+  const v = m.variacion, antes = "los " + PERIODOS[PERIODO] + " días anteriores", ayer = datos.realizado.ayer;
+  if (!m.ventas && PERIODO === "todo") return ["Cuando el Sniper o tú vendan algo,", "aquí verás crecer tu ganancia."];
+  const uno = !m.ventas ? "Sin ventas en este período." : pl(m.ventas, "venta", "ventas") + (m.margen == null ? "." : " con un margen del " + signo(m.margen * 1000).replace("+", "") + porciento(m.margen) + ".");
+  if (PERIODO === "hoy") return deHoy() && ayer ? [uno, "Ayer: " + signo(ayer.ganancia) + miles(ayer.ganancia) + " c."] : [uno];
+  if (PERIODO === "todo") return [uno, "Desde el principio."];
+  if (!m.ventas || !v) return [uno]; if (v.tipo === "igual") return [uno, "Lo mismo que " + antes + "."]; if (v.tipo === "nuevo") return [uno, "En " + antes + " no hubo ganancia."];
+  if (v.valor == null) return v.tipo === "baja" ? [uno, "Menos que " + antes + "."] : [uno];
+  return [uno, "Un " + porciento(v.valor) + " " + (v.tipo === "sube" ? "más" : "menos") + " que " + antes + "."];
+}
+function resumen(w, cifra, alto) {   // El período, la cifra, la frase y la gráfica
+  const m = datos.realizado[PERIODO]; cabecera(w);
+  const x = Math.abs(m.ganancia), f = caja(w, false, 0, 0, 8); f.bottomAlignContent(); const antes = cifra; cifra = Math.round(cifra * (x >= 1e6 ? 0.85 : x >= 1e5 ? 0.9 : 1));   // una cifra larga va un poco más pequeña
+  alto += Math.ceil(antes * 1.2) - Math.ceil(cifra * 1.2);   // así nada se mueve al cambiar de período
+  creditos(f, m.ganancia, cifra, tono(m.ganancia), true); if (x < (CHICO ? 1e5 : 1e6)) enLingos(junto_a(f, cifra, 13), m.ganancia, 13, true); atencion(f, cifra);
+  frase(m).forEach(t => texto(w, t, N(12), GRIS)); w.addSpacer(8);
+  if (PERIODO === "hoy" || PERIODO === "d7") semana(w, ANCHO, alto); else barras(w, ANCHO, alto, PERIODO === "todo" ? datos.historia : datos.por_dia.slice(-PERIODOS[PERIODO]));
+}
+function capital(w) {   // En juego, repartido en una banda
+  const c = datos.capital, f = fila(w); dato(f, "En juego", c.total, TINTA); f.addSpacer(); dato(f, "Por vender", datos.por_cobrar.ganancia, TINTA, true);
+  const partes = [[c.revisar, "por revisar", AMBAR], [c.mano, "en mano", MANO], [c.publicado, "publicado", PUBLICADO]].filter(p => p[0].costo > 0), suma = partes.reduce((s, p) => s + p[0].costo, 0); if (!partes.length) return;
+  w.addSpacer(5); const b = caja(w, false, ANCHO, 5, 2), libre = ANCHO - 2 * (partes.length - 1); let queda = libre; partes.forEach((p, i) => { const an = i === partes.length - 1 ? queda : Math.max(4, Math.round(libre * p[0].costo / suma)); queda -= an; forma(b, an, 5, 2.5, p[2]); });
+  w.addSpacer(5); const t = partes.map(p => miles(p[0].costo) + " " + p[1]), tam = t.join("").length > ANCHO / 6.6 ? 10 : 11, l = fila(w, 9); partes.forEach((p, i) => { const g = fila(l, 3); forma(g, 6, 6, 3, p[2]); texto(g, t[i], N(tam), GRIS); });
+}
+
 // ---------- Kekos ----------
-const LINEA = new Color("#FFFFFF", 0.1), pl = (n, uno, varios) => n + " " + (n === 1 ? uno : varios);
 function cuando(iso) { if (!iso) return ""; const n = diasDesde(iso); return n <= 0 ? hora(iso) : n === 1 ? "ayer" : n < 60 ? "hace " + n + " días" : "hace meses"; }
-function estado(en, k, tam) { const f = fila(en, 4), color = vivo(k) ? VERDE : new Color("#7C7C84"); poner(f, dibujo(7, 7, d => pastilla(d, 0, 0, 7, 7, 3.5, color)), 7, 7); texto(f, k.enLinea ? "Conectado" : k.enLinea === false ? (t => !t ? "Desconectado" : t.startsWith("hace") ? "H" + t.slice(1) : "Salió " + t)(cuando(k.ultimaVez)) : activo(k) ? "Activo " + hora(k.ultimo_contacto) : k.ultimo_contacto ? "Señal " + cuando(k.ultimo_contacto) : "Sin datos", N(tam), vivo(k) ? VERDE : GRIS); }
-function cabeza(en, k, tam) { const c = caja(en, false, tam, tam); c.centerAlignContent(); c.backgroundColor = new Color("#FFFFFF", 0.1); c.cornerRadius = tam / 2; if (!k.imagen) { c.addSpacer(); texto(c, (k.nombre.match(/[\p{L}\p{N}]/u) || k.nombre)[0].toUpperCase(), S(Math.round(tam * 0.45)), GRIS); c.addSpacer(); return c; }
+function estado(en, k, tam) { const f = fila(en, 4); forma(f, 7, 7, 3.5, vivo(k) ? VERDE : MANO); texto(f, k.enLinea ? "Conectado" : k.enLinea === false ? (t => !t ? "Desconectado" : t.startsWith("hace") ? "H" + t.slice(1) : "Salió " + t)(cuando(k.ultimaVez)) : activo(k) ? "Activo " + hora(k.ultimo_contacto) : k.ultimo_contacto ? "Señal " + cuando(k.ultimo_contacto) : "Sin datos", N(tam), vivo(k) ? VERDE : GRIS); }
+function cabeza(en, k, tam) { const c = caja(en, false, tam, tam); c.centerAlignContent(); c.backgroundColor = CIRCULO; c.cornerRadius = tam / 2; if (!k.imagen) { c.addSpacer(); texto(c, (k.nombre.match(/[\p{L}\p{N}]/u) || k.nombre)[0].toUpperCase(), S(Math.round(tam * 0.45)), GRIS); c.addSpacer(); return c; }
   // La cabeza ocupa unos 84 px en el centro de una imagen de 108 × 124: se acerca para que llene el círculo.
   const e = tam * 0.96 / 84, i = poner(c, dibujo(tam, tam, d => d.drawImageInRect(k.imagen, new Rect(tam / 2 - 50 * e, tam / 2 - 61 * e, 108 * e, 124 * e))), tam, tam); i.imageOpacity = k.enLinea === false ? 0.55 : 1; return c; }
 const cuantos = en => texto(en, kekos.some(k => k.enLinea == null && k.ultimo_contacto) ? pl(conectados, "activo", "activos") : !respuestas ? "Habbo.es no responde" : kekos.every(k => k.enLinea == null) ? "Perfiles ocultos" : kekos.length > LIMITE ? pl(conectados, "conectado", "conectados") : conectados + " de " + pl(kekos.length, "conectado", "conectados"), S(12), conectados ? VERDE : GRIS);
-function raya(en) { poner(en, dibujo(ANCHO, 1, d => pastilla(d, 0, 0, ANCHO, 1, 0.5, LINEA)), ANCHO, 1); }
 
-function lista(w) {   // 1: la ganancia arriba y una fila por keko
-  resumen(w); w.addSpacer(); raya(w); w.addSpacer(8);
-  const cab = fila(w); texto(cab, "Kekos", S(13)); cab.addSpacer(); if (kekos.length) cuantos(cab); w.addSpacer(7);
-  if (!kekos.length) { texto(w, "Aún no hay kekos con furnis", N(13), GRIS); }
-  ver.forEach((k, i) => {
-    if (i) w.addSpacer(junto ? 3 : 6); const f = fila(w); cabeza(f, k, junto ? 20 : 30); f.addSpacer(8);
-    if (junto) { texto(f, recorta(k.nombre, 15), S(13)); f.addSpacer(6); estado(f, k, 11); } else { const c = caja(f, true, 0, 0, 1); texto(c, recorta(k.nombre, 20), S(13)); estado(c, k, 11); }
-    f.addSpacer(); const v = k.hoy.ganancia;
-    if (junto) texto(f, signo(v) + miles(v) + " cr", S(13), tono(v)); else { const d = caja(f, true, 104, 0, 1), a = caja(d, false), b = caja(d, false); a.addSpacer(); texto(a, HOY() + " " + signo(v) + miles(v) + " cr", S(Math.abs(v) >= 1e6 ? 11 : 13), Math.round(v) ? tono(v) : GRIS); b.addSpacer(); texto(b, k.publicado.unidades + " a la venta", N(11), GRIS); }
-  });
-  w.addSpacer(); const pie = fila(w); atencion(pie, 12); pie.addSpacer(); if (ahora - new Date(datos.calculado_en) > 60 * MIN) texto(pie, "Datos de " + cuando(datos.calculado_en), S(12), AMBAR); else if (kekos.length > ver.length) texto(pie, "y " + (kekos.length - ver.length) + " más", N(12), GRIS); else sniper(pie, 11);
+function lista(w) {   // El resumen, el capital y una fila por keko
+  const n = Math.max(1, ver.length), alta = CHICO || n > 4 ? 20 : 22, aire = CHICO || n > 4 ? 3 : 5, cifra = CHICO ? 26 : 30, banda = datos.capital.total > 0 ? 44 : 16;
+  const libre = ALTO - 27 - Math.ceil(cifra * 1.2) - banda - n * alta - (n - 1) * aire - (15 * frase(datos.realizado[PERIODO]).length) - 87;   // la gráfica se queda con el sitio que sobra
+  resumen(w, cifra, Math.max(24, Math.min(datos.por_dia.some(x => x.ganancia) ? 88 : 24, libre))); w.addSpacer(10); capital(w); w.addSpacer(9); forma(w, ANCHO, 1, 0, LINEA); w.addSpacer(8);
+  const cab = fila(w, 8); texto(cab, "Kekos", S(13)); if (kekos.length) cuantos(cab); if (kekos.length > ver.length) texto(cab, "y " + (kekos.length - ver.length) + " más", N(12), GRIS); cab.addSpacer(); if (kekos.length) texto(cab, nombreDe(deKekos()), N(12), GRIS); w.addSpacer(5);
+  if (!kekos.length) texto(w, "Aún no hay kekos con furnis", N(13), GRIS);
+  ver.forEach((k, i) => { if (i) w.addSpacer(aire); const f = fila(w), v = gana(k); cabeza(f, k, alta); f.addSpacer(8); texto(f, recorta(k.nombre, CHICO ? 12 : 15), S(13)); f.addSpacer(8); estado(f, k, 11); f.addSpacer(); creditos(f, v, 13, Math.round(v) < 0 ? ROJO : Math.round(v) ? TINTA : GRIS, true); });
+  w.addSpacer();
 }
 
 // ---------- Armado ----------
 const PANTALLA = Math.min(Device.screenSize().width, Device.screenSize().height);
-const ANCHO = ({ 320: 292, 360: 329, 375: 321, 390: 338, 393: 338, 402: 349, 414: 348, 428: 364, 430: 364 }[PANTALLA] || Math.round(PANTALLA * 0.845)) - 32;
+const [ANCHO, ALTO, ALTO_MEDIO] = (([an, al, me]) => [an - 32, al, me])({ 320: [292, 311, 141], 360: [329, 345, 155], 375: [321, 324, 148], 390: [338, 354, 158], 393: [338, 354, 158], 402: [349, 358, 160], 414: [348, 357, 157], 428: [364, 382, 170], 430: [364, 382, 170] }[PANTALLA] || [0.845, 0.88, 0.39].map(x => Math.round(PANTALLA * x)));
+const CHICO = ALTO < 340;
 function mensaje(w, titulo, detalle) { w.addSpacer(); logo(w, 44); w.addSpacer(10); texto(w, titulo, S(16)); w.addSpacer(3); const t = texto(w, detalle, N(13), GRIS); t.lineLimit = 3; w.addSpacer(); }
 async function hacer(tamaño) {
-  const w = new ListWidget(), g = new LinearGradient(); g.colors = [new Color("#38373B"), new Color("#252527")]; g.locations = [0, 1]; w.backgroundGradient = g; w.setPadding(14, 16, 13, 16); w.refreshAfterDate = new Date(+ahora + CADA * MIN);
+  const w = new ListWidget(); w.backgroundColor = FONDO; w.setPadding(14, 16, 13, 16); w.refreshAfterDate = new Date(+ahora + CADA * MIN);
   if (tamaño === "small") mensaje(w, "Habbo Inventario", "Usa el tamaño grande"); else if (!listo()) mensaje(w, "Falta conectar tu app", "Abre Scriptable y toca «" + Script.name() + "».");
-  else { fallo = await cargar(); if (!datos) mensaje(w, ERRORES[fallo], fallo === "red" || fallo === "servidor" ? "Se vuelve a intentar solo en unos minutos." : "Abre Scriptable y toca «" + Script.name() + "» para revisarlo."); else tamaño === "medium" ? resumen(w) : lista(w); }
+  else { fallo = await cargar(); if (!datos) mensaje(w, ERRORES[fallo], fallo === "red" || fallo === "servidor" ? "Se vuelve a intentar solo en unos minutos." : "Abre Scriptable y toca «" + Script.name() + "» para revisarlo."); else if (tamaño === "medium") { resumen(w, 30, Math.max(20, ALTO_MEDIO - 27 - 74 - 15 * frase(datos.realizado[PERIODO]).length)); w.addSpacer(); } else lista(w); }
   return w;
 }
 if (config.runsInWidget) Script.setWidget(await hacer(config.widgetFamily));

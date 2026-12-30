@@ -1143,7 +1143,14 @@ async function main() {
   const otraWid = datosParaSniper({ url: 'https://supabase.mi-dominio.com', anonKey: 'x' }); const baseWid = { disponible: true, tokens: [] }; const conTokWid = { disponible: true, tokens: [{ revocado: true }] };
   assert.deepEqual([[null, conexWid], [baseWid, null], [{ fallo: true }, conexWid], [{ disponible: false, tokens: [] }, conexWid], [baseWid, conexWid], [conTokWid, conexWid], [baseWid, otraWid], [conTokWid, otraWid], [conTokWid, { ...conexWid, demo: true }]].map((x) => wid.estadoTarjeta(...x)),
     ['cargando', 'cargando', 'fallo', 'sin_migracion', 'sin_tokens', 'en_uso', 'incompatible', 'en_uso', 'demo']);
-  // La direccion del QR: el contrato con HabboInventario.js 1.1.0. Cada valor, codificado.
+  // Las dos migraciones opcionales: que copia el asistente y a quien se le avisa que hay un widget nuevo.
+  assert.deepEqual(wid.MIGRACIONES_WIDGET, OPCIONALES.map((o) => o.archivo), 'las mismas que conoce el servidor');
+  const vivoTok = [{ revocado: false }], sin27 = { disponible: true, periodos: false, tokens: [] }, con27 = { disponible: true, periodos: true, tokens: [] };
+  assert.deepEqual([null, { fallo: true }, { disponible: false, periodos: false, tokens: [] }, sin27, con27].map((x) => wid.migracionesQueFaltan(x).length), [0, 0, 2, 1, 0]);
+  assert.deepEqual(wid.migracionesQueFaltan(sin27), [OPCIONALES[1].archivo], 'a quien ya tiene la primera, solo la segunda');
+  assert.deepEqual([wid.estadoTarjeta(sin27, conexWid), wid.estadoTarjeta(con27, conexWid), wid.estadoTarjeta({ ...sin27, tokens: vivoTok }, conexWid)], ['sin_migracion', 'sin_tokens', 'en_uso']);
+  assert.deepEqual([null, { fallo: true }, sin27, { ...sin27, tokens: vivoTok }, { ...con27, tokens: vivoTok }, { ...sin27, tokens: [{ revocado: true }] }, { disponible: false, periodos: false, tokens: [] }].map(wid.hayNovedad), [false, false, false, true, false, false, false], 'el aviso, solo a quien ya lo usa y le falta la segunda');
+  // La direccion del QR: el contrato con HabboInventario.js (1.1.0 en adelante). Cada valor, codificado.
   assert.equal(wid.direccionQR(conexWid, 'hbw_a-b_c'), 'scriptable:///run/HabboInventario?url=ejemplo.supabase.co&clave=sb_publishable_ejemplo&token=hbw_a-b_c');
   assert.equal(wid.direccionQR({ url_proyecto: 'https://Ejemplo.supabase.co/', clave_publica: 'a+b/c=&d#e' }, 'x y&token=z'), 'scriptable:///run/HabboInventario?url=ejemplo.supabase.co&clave=a%2Bb%2Fc%3D%26d%23e&token=x%20y%26token%3Dz');
   assert.deepEqual([[conexWid, ''], [conexWid, null], [otraWid, 't'], [{ ...conexWid, clave_publica: null }, 't'], [null, 't'], [{ url_proyecto: 'https://malo.com/x.supabase.co', clave_publica: 'c' }, 't'], [{ url_proyecto: 'http://ejemplo.supabase.co', clave_publica: 'c' }, 't']].map((x) => wid.direccionQR(...x)), Array(7).fill(null), 'sin los tres datos, o con otra pagina, no hay codigo');
@@ -1152,7 +1159,10 @@ async function main() {
   for (const [n, f] of [['TarjetaWidget', tarjetaWid], ['WidgetModal', modalWid], ['CodigoQR', dibujoWid], ['qr', qrFuente]]) assert.ok(!/localStorage|sessionStorage|console\.|registrarError|fetch\(|document\.title|history\./.test(f), n + ': ni el token ni su codigo se guardan, se registran o se envian');
   assert.deepEqual([...modalWid.matchAll(/API\.(get|post|put|del|intentar)\(([^)]*)\)/g)].filter((m) => /nuevo|token['"]?\s*:|direccion/.test(m[2])).map((m) => m[0]), [], 'el asistente no devuelve el token al servidor');
   assert.ok(/visible \? [^\n]*texto: direccion,/.test(modalWid) && /tapado[^\n]*texto: GUIA_SCRIPT/.test(modalWid), 'tapado se dibuja el codigo de la guia, no el del token');
-  ok('widget del iPhone (tarjeta): que muestra a cada usuario, los tres datos en su orden, que leyo y cuando con el dia local; la direccion del codigo QR lleva cada valor codificado y no sale sin los tres o con otra pagina; el token no se guarda ni se envia');
+  assert.ok(/hayNovedad\(props\.widget\) \? h\('div'/.test(tarjetaWid) && /actualizar: asistente === 'actualizar'/.test(tarjetaWid), 'la tarjeta avisa y abre el recorrido corto');
+  assert.ok(/var PASOS_ACTUALIZAR = \['Script', 'Supabase'\]/.test(modalWid), 'la base, al final: es lo que la app puede comprobar');
+  assert.ok(/Promise\.all\(porInstalar\.map\([^\n]*API\.get\('\/api\/instalacion\/sql\/' \+ m\)/.test(modalWid), 'copia de una vez todo lo que falta');
+  ok('widget del iPhone (tarjeta): que muestra a cada usuario, a quien le falta una de sus migraciones y a quien se le avisa que hay un widget nuevo, los tres datos en su orden, que leyo y cuando con el dia local; la direccion del codigo QR lleva cada valor codificado y no sale sin los tres o con otra pagina; el token no se guarda ni se envia');
 
   // ── El codigo QR (core/qr.js): se vuelve a leer cuadro a cuadro, con otro camino ──
   const qr = await import(pathToFileURL(path.join(RAIZ_WID, 'public', 'js', 'core', 'qr.js')).href);
@@ -1192,18 +1202,22 @@ async function main() {
 
   // ── El script del widget (scripts/widget/HabboInventario.js), en un Scriptable simulado ──
   const { simular } = require('./widget/simulador'); const rutaWid = path.join(__dirname, 'widget', 'HabboInventario.js'); const textoWid = fs.readFileSync(rutaWid, 'utf8');
-  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(rutaWid)).digest('hex'), 'c01e3274faaf5e9d01ee392e0841b0722496679eed17002cd1cfb9303b56125b', 'el script va tal cual se probo en un iPhone: si cambia, sube su VERSION, pruebalo alli y actualiza esta huella');
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(rutaWid)).digest('hex'), '0e60680ce9eec69b5d7f7221b79d7f32ee62267c2eb537bb55760f85d1d482b8', 'el script va tal cual se probo en un iPhone: si cambia, sube su VERSION, pruebalo alli y actualiza esta huella');
   assert.match(fs.readFileSync(path.join(RAIZ_WID, '.gitattributes'), 'utf8'), /^scripts\/widget\/HabboInventario\.js -text$/m, 'git no le toca los saltos de linea');
   assert.ok(paquete.build.files.includes('scripts/widget/HabboInventario.js') && !paquete.build.files.some((f) => /simulador|scripts\/widget\/\*/.test(f)), 'va en el instalador (se copia desde un Mac); el simulador, no');
   const ID_WID = 'habbo-inventario-publico.', TOK_WID = 'hbw_' + 'x'.repeat(43), CLA_WID = 'sb_publishable_' + 'k'.repeat(31), URL_WID = 'https://proyectodeprueba.supabase.co';
-  const kekoWid = (nombre, g) => ({ nombre, origen: 'sniper', ultimo_contacto: '2026-12-25T00:13:00Z', en_mano: { unidades: 1, costo: 5 }, publicado: { unidades: 2, costo: 9 }, hoy: { ganancia: g, ventas: 1 }, d30: { ganancia: g, ventas: 1 } });
-  const resumenWid = { v: 1, calculado_en: '2026-12-25T00:25:00Z', zona: 'America/Bogota', tasa: 50, capital: { total: 1234.5 }, por_cobrar: { ganancia: 4252 }, realizado: { hoy: { ganancia: 765, ventas: 2 }, d30: { ganancia: 2526, variacion: { tipo: 'sube', valor: 0.182 } } }, por_dia: Array.from({ length: 30 }, (_, i) => ({ dia: '2026-12-01', ganancia: i })), caducan_hoy: { ofertas: 1 }, caducadas: { unidades: 0 }, por_asignar: 0, snipers: [{ nombre: 'S', ultimo_contacto: '2026-12-25T00:13:00Z' }], kekos: [kekoWid('Sol_Demo', 12), kekoWid('-DemoNoche', 3)] };
+  const kekoWid = (nombre, g) => ({ nombre, origen: 'sniper', ultimo_contacto: '2026-12-25T00:13:00Z', en_mano: { unidades: 1, costo: 5 }, publicado: { unidades: 2, costo: 9 }, hoy: { ganancia: g, ventas: 1 }, d7: { ganancia: g * 2, ventas: 2 }, d30: { ganancia: g * 3, ventas: 3 }, todo: { ganancia: g * 100, ventas: 9 } });
+  const cifraWid = (ganancia, ventas, variacion = null) => ({ ganancia, margen: ventas ? 0.246 : null, ventas, unidades: ventas, variacion });
+  const resumenWid = { v: 1, calculado_en: '2026-12-25T00:25:00Z', zona: 'America/Bogota', tasa: 50, capital: { total: 1234.5, revisar: { costo: 34.5, unidades: 1, lotes: 1 }, mano: { costo: 400, unidades: 4, lotes: 2 }, publicado: { costo: 800, unidades: 5, lotes: 3 } }, por_cobrar: { ganancia: 4252 },
+    realizado: { hoy: cifraWid(765, 2), ayer: cifraWid(-320, 1), d7: cifraWid(1100, 9, { tipo: 'baja', valor: -0.055 }), d30: cifraWid(2526, 78, { tipo: 'sube', valor: 0.182 }), todo: cifraWid(91234, 1200) },
+    por_dia: Array.from({ length: 30 }, (_, i) => ({ dia: `2026-1${i < 5 ? '1' : '2'}-${String(i < 5 ? 26 + i : i - 4).padStart(2, '0')}`, ganancia: i === 28 ? -320 : i * 7 })), historia: Array.from({ length: 41 }, (_, i) => ({ dia: '2026-06-12', ganancia: 100 + i })),
+    caducan_hoy: { ofertas: 1 }, caducadas: { unidades: 0 }, por_asignar: 0, snipers: [{ nombre: 'S', ultimo_contacto: '2026-12-25T00:13:00Z' }], kekos: [kekoWid('Sol_Demo', 12), kekoWid('-DemoNoche', 3)] };
   const redWid = (supa) => async (p) => (p.url.includes('supabase.co') ? supa || { estado: 200, json: resumenWid } : p.url.includes('/api/') ? { estado: 200, json: { name: 'x', online: true } } : { estado: 404 });
   const abreWid = (o) => simular(rutaWid, { ahora: '2026-12-25T00:30:00Z', red: redWid(o.supa), ...o }); const tresWid = (m) => ['url', 'clave', 'token'].map((k) => m.llavero.get(ID_WID + k));
   // Del codigo dibujado por la app a los tres datos guardados en el iPhone.
   const conexQR = { url_proyecto: URL_WID, clave_publica: CLA_WID }; const leidoWid = leerQR(qr.matrizQR(wid.direccionQR(conexQR, TOK_WID))); const abiertoWid = new URL(leidoWid);
   assert.deepEqual([abiertoWid.protocol, abiertoWid.pathname], ['scriptable:', '/run/' + wid.NOMBRE_SCRIPT]); const paramWid = Object.fromEntries(abiertoWid.searchParams);
-  let mWid = await abreWid({ parametros: paramWid, respuestas: [0] }); assert.deepEqual(tresWid(mWid), [URL_WID, CLA_WID, TOK_WID]); assert.equal(mWid.avisos.length, 1); assert.ok(mWid.avisos[0].mensaje.includes('proyectodeprueba.supabase.co') && !mWid.avisos[0].mensaje.includes(TOK_WID)); assert.ok(mWid.textos(mWid.presentado).includes('Ganancia, 30 días'));
+  let mWid = await abreWid({ parametros: paramWid, respuestas: [0] }); assert.deepEqual(tresWid(mWid), [URL_WID, CLA_WID, TOK_WID]); assert.equal(mWid.avisos.length, 1); assert.ok(mWid.avisos[0].mensaje.includes('proyectodeprueba.supabase.co') && !mWid.avisos[0].mensaje.includes(TOK_WID)); assert.deepEqual(mWid.botones(mWid.presentado).map((x) => x.id), ['periodo:hoy', 'periodo:d7', 'periodo:d30', 'periodo:todo']);
   const supaWid = mWid.peticiones.filter((p) => p.url.startsWith(URL_WID)), restoWid = mWid.peticiones.filter((p) => !p.url.startsWith(URL_WID)); assert.deepEqual([supaWid.length, supaWid[0].method, supaWid[0].url], [1, 'POST', URL_WID + '/rest/v1/rpc/resumen_widget']);
   assert.ok(restoWid.length && restoWid.every((p) => /^https:\/\/www\.habbo\.es\/(api\/public\/users\?name=|habbo-imaging\/avatarimage\?)/.test(p.url) && !p.body && !JSON.stringify(p).includes(TOK_WID) && !JSON.stringify(p).includes(CLA_WID)), 'a Habbo.es solo va el nombre del keko');
   assert.ok(![...mWid.archivos].some(([k, x]) => (k + JSON.stringify(x)).includes(TOK_WID)) && !mWid.registro.join().includes(TOK_WID), 'el token, solo en el llavero');
@@ -1216,6 +1230,34 @@ async function main() {
     mWid = await abreWid({ supa, llavero: llaveroWid, tamaño: 'large' }); assert.ok(mWid.textos(mWid.widget).includes(texto), texto); assert.ok(guiaWid.includes('«' + texto + '»'), 'la guia explica «' + texto + '»');
   }
   for (const texto of ['Falta conectar tu app', 'Usa el tamaño grande', 'Perfiles ocultos', 'Este código no sirve']) assert.ok(textoWid.includes(texto) && guiaWid.includes('«' + texto + '»'), texto);
+  // ── Los botones de periodo (1.2.0): cambian la cifra, la frase y los kekos, y el iPhone recuerda el ultimo ──
+  const memWid = new Map(); const veWid = async (o) => { const m = await abreWid({ llavero: llaveroWid, tamaño: 'large', archivos: memWid, ...o }); return { m, t: m.textos(m.widget), b: m.botones(m.widget), supa: m.peticiones.filter((p) => p.url.includes('supabase.co')).length }; };
+  const marcadoWid = (v) => v.b.filter((x) => x.marcado).map((x) => x.id);
+  let v3 = await veWid({}); assert.deepEqual([marcadoWid(v3), v3.b.map((x) => x.nombre), v3.supa], [['periodo:d30'], ['Ver hoy', 'Ver 7 días', 'Ver 30 días', 'Ver todo'], 1], 'empieza en 30 dias');
+  assert.ok(['+2.526', '+50,52 L', '78 ventas con un margen del 24,6%.', 'Un 18,2% más que los 30 días anteriores.', '1 caduca hoy', '1.235', '35 por revisar', '400 en mano', '800 publicado', '+36', '2 de 2 conectados'].every((x) => v3.t.includes(x)), v3.t.join(' | '));
+  for (const [toque, si, kekos] of [['hoy', ['+765', '2 ventas con un margen del 24,6%.', 'Ayer: −320 c.', 'jue', 'Hoy'], ['+12', '+3']], ['d7', ['+1.100', 'Un 5,5% menos que los 7 días anteriores.', '7 días'], ['+24', '+6']], ['todo', ['+91.234', '+1.824,68 L', '1.200 ventas con un margen del 24,6%.', 'Desde el principio.', 'Todo'], ['+1.200', '+300']]]) {
+    v3 = await veWid({ toque: 'periodo:' + toque }); assert.deepEqual([marcadoWid(v3), v3.supa], [['periodo:' + toque], 0], toque + ': cambia sin volver a pedir los datos'); assert.ok([...si, ...kekos].every((x) => v3.t.includes(x)), toque + ': ' + v3.t.join(' | '));
+  }
+  assert.deepEqual(marcadoWid(await veWid({ ahora: '2026-12-25T00:45:00Z' })), ['periodo:todo'], 'el siguiente refresco conserva el elegido'); assert.deepEqual(marcadoWid(await veWid({ toque: 'periodo:otro' })), ['periodo:todo'], 'un boton que no existe no cambia nada');
+  assert.equal((await veWid({ toque: 'periodo:hoy', ahora: '2026-12-25T01:30:00Z' })).supa, 1, 'con datos de hace rato, tocar un boton los vuelve a pedir');
+  // Las frases son las del Resumen de la app, en cada caso y periodo.
+  const tabWid = await import(pathToFileURL(path.join(RAIZ_WID, 'public', 'js', 'core', 'tablero.js')).href);
+  for (const [id, per] of [['d7', '7'], ['d30', '30']]) for (const v of [{ tipo: 'sube', valor: 0.442 }, { tipo: 'sube', valor: 12.3456 }, { tipo: 'baja', valor: -0.12 }, { tipo: 'baja', valor: null }, { tipo: 'igual', valor: 0.0001 }, { tipo: 'nuevo', valor: null }]) {
+    const json = { ...resumenWid, realizado: { ...resumenWid.realizado, [id]: cifraWid(500, 4, v) } }; v3 = await veWid({ archivos: new Map(), toque: 'periodo:' + id, supa: { estado: 200, json } });
+    assert.ok(v3.t.includes(tabWid.fraseVariacion(v, tabWid.textoPeriodo(per, new Date()).comparado)), `${id} ${v.tipo} ${v.valor}: ` + v3.t.slice(5, 14).join(' | '));
+  }
+  const vistaResWid = leerFuente('js', 'vistas', 'Resumen.js'); for (const [frase, veces] of [['Sin ventas en este período.', 2], ['Cuando el Sniper o tú vendan algo, aquí verás crecer tu ganancia.', 1]]) assert.equal(vistaResWid.split(frase).length - 1, veces, 'el Resumen dice: ' + frase);
+  const vacioWid = { ...resumenWid, realizado: Object.fromEntries(['hoy', 'ayer', 'd7', 'd30', 'todo'].map((k) => [k, cifraWid(0, 0)])), historia: [], kekos: [], capital: { total: 0, revisar: { costo: 0 }, mano: { costo: 0 }, publicado: { costo: 0 } }, por_dia: resumenWid.por_dia.map((x) => ({ ...x, ganancia: 0 })), caducan_hoy: { ofertas: 0 } };
+  for (const [toque, frases] of [['d30', ['Sin ventas en este período.', 'Todo en orden', 'Aún no hay kekos con furnis']], ['todo', ['Cuando el Sniper o tú vendan algo,', 'aquí verás crecer tu ganancia.']]]) { v3 = await veWid({ archivos: new Map(), toque: 'periodo:' + toque, supa: { estado: 200, json: vacioWid } }); assert.ok(frases.every((x) => v3.t.includes(x)), v3.t.join(' | ')); }
+  // Sin la segunda migracion: ni «Todo» ni 7 dias por keko (muestran lo de hoy y lo dicen). Sin botones en Scriptable, el titulo dice el periodo.
+  const viejo26 = JSON.parse(JSON.stringify(resumenWid)); delete viejo26.realizado.todo; delete viejo26.historia; for (const k of viejo26.kekos) { delete k.d7; delete k.todo; }
+  v3 = await veWid({ archivos: memWid, supa: { estado: 200, json: viejo26 }, ahora: '2026-12-25T03:30:00Z', toque: 'periodo:todo' }); assert.deepEqual([v3.b.map((x) => x.id), marcadoWid(v3)], [['periodo:hoy', 'periodo:d7', 'periodo:d30'], ['periodo:d30']], 'sin «Todo» vuelve a 30 dias');
+  v3 = await veWid({ archivos: new Map(), supa: { estado: 200, json: viejo26 }, toque: 'periodo:d7' }); assert.ok(v3.t.includes('+1.100') && v3.t.filter((x) => x === 'Hoy').length === 3 && v3.t.includes('+12'), v3.t.join(' | '));
+  v3 = await veWid({ archivos: new Map(), sinBotones: true }); assert.deepEqual([v3.b, v3.t.includes('Ganancia, 30 días')], [[], true]);
+  // En todos los iPhone y en los dos tamaños: siempre en Grafito, con «c» y sin «cr».
+  for (const pantalla of [320, 360, 375, 390, 393, 402, 414, 428, 430, 440]) for (const tamaño of ['large', 'medium']) { v3 = await veWid({ archivos: new Map(), pantalla, tamaño, claro: true }); assert.deepEqual([v3.m.widget.backgroundColor.hex, v3.m.widget.backgroundColor.dos], ['#282828', undefined], 'siempre oscuro'); assert.ok(v3.t.includes('c') && !v3.t.some((x) => /\bcr\b/.test(x)) && v3.t.includes('Sol_Demo') === (tamaño === 'large')); }
+  for (const b2 of ['**Hoy**', '**7 días** y **30 días**', '**Todo**']) assert.ok(guiaWid.includes('\n| ' + b2 + ' | '), 'la guia explica el boton ' + b2); assert.ok(/Siempre es oscuro/.test(guiaWid) && !/\*\*cr\*\*|Todo al día/.test(guiaWid));
+  ok('script del widget, botones: Hoy, 7 dias, 30 dias y Todo cambian la cifra, la frase y los kekos sin volver a pedir los datos y el elegido se recuerda; las frases son las del Resumen; sin la segunda migracion o sin botones en Scriptable sigue funcionando; siempre oscuro en diez tamaños de iPhone');
   ok('script del widget: tal cual se probo en el iPhone; del codigo que dibuja la app salen los tres datos y se conecta; el token va solo a su Supabase y al llavero; un codigo malo no cambia nada; cada mensaje de error esta en la guia');
 
   // ── La guia (docs/WIDGET-IPHONE.md) y el README ──
@@ -1228,7 +1270,7 @@ async function main() {
   }
   const imagenesWid = fs.readdirSync(path.join(RAIZ_WID, 'docs', 'img', 'widget')); for (const f of imagenesWid) assert.ok(guiaWid.includes('img/widget/' + f), f + ' no se usa');
   assert.ok([...guiaWid.matchAll(/<img [^>]+>/g)].every((m) => /alt="[^"]{8,}"/.test(m[0])), 'cada imagen dice que muestra');
-  assert.ok(anclas(guiaWid).has(wid.GUIA_SCRIPT.split('#')[1]) && wid.GUIA.endsWith('/blob/main/docs/WIDGET-IPHONE.md'), 'el codigo del paso 2 abre la seccion del script');
+  assert.ok(anclas(guiaWid).has(wid.GUIA_SCRIPT.split('#')[1]) && anclas(guiaWid).has(wid.GUIA_ACTUALIZAR.split('#')[1]) && wid.GUIA.endsWith('/blob/main/docs/WIDGET-IPHONE.md'), 'el codigo del paso 2 abre la seccion del script');
   assert.ok(fs.existsSync(path.join(RAIZ_WID, 'public', 'img', 'widget-ejemplo.webp')) && modalWid.includes("'/img/widget-ejemplo.webp'"));
   for (const [n, t] of [['la guia', guiaWid], ['el README', leemeWid]]) assert.match(t, /exactamente `HabboInventario`/, n + ' avisa del nombre exacto'); assert.match(modalWid, /exactamente ', nombreScript\(\)/, 'y el asistente'); assert.equal(wid.NOMBRE_SCRIPT + '.js', path.basename(rutaWid));
   ok(`guia del widget: sus enlaces, secciones e imagenes (${imagenesWid.length + 1}) existen, cada imagen se describe, y la guia, el README y el asistente avisan del nombre exacto`);
@@ -4961,6 +5003,15 @@ async function main() {
     assert.equal(vivoWi.error, null, JSON.stringify(vivoWi.error));
     mismaForma(vivoWi.data, contratoWi);
     assert.deepEqual(vivoWi.data, await enWi(uidWa, 'America/Bogota', Date.parse(vivoWi.data.calculado_en)), 'lo que ve el widget es ese calculo, ahora');
+    // El script real contra esta base: cada boton muestra su cifra y su frase.
+    const deEsteEquipo = (await leeWi(tokWa, Intl.DateTimeFormat().resolvedOptions().timeZone)).data; const idWi = 'habbo-inventario-publico.', memWi = new Map(), llWi = { [idWi + 'url']: 'https://proyectodeprueba.supabase.co', [idWi + 'clave']: 'sb_publishable_x', [idWi + 'token']: tokWa };
+    for (const [boton, clave] of [['periodo:hoy', 'hoy'], ['periodo:d7', 'd7'], ['periodo:d30', 'd30'], ['periodo:todo', 'todo']]) {
+      const m = await require('./widget/simulador').simular(path.join(__dirname, 'widget', 'HabboInventario.js'), { llavero: llWi, tamaño: 'large', toque: boton, archivos: memWi,
+        red: async (q) => { if (!q.url.includes('supabase.co')) return { sinRed: true }; const x = await anonWi.rpc('resumen_widget', JSON.parse(q.body)); return x.error ? { estado: 400, json: x.error } : { estado: 200, json: x.data }; } });
+      const t = m.textos(m.widget), v = deEsteEquipo.realizado[clave], n = Math.round(Math.abs(v.ganancia)).toLocaleString('es-CO', { useGrouping: 'always' });
+      assert.ok(t.includes((Math.round(v.ganancia) > 0 ? '+' : Math.round(v.ganancia) < 0 ? '−' : '') + n) && t.some((x) => x.startsWith(v.ventas ? v.ventas.toLocaleString('es-CO', { useGrouping: 'always' }) + (v.ventas === 1 ? ' venta' : ' ventas') : 'Sin ventas')), clave + ': ' + t.join(' | '));
+      assert.deepEqual(m.botones(m.widget).filter((x) => x.marcado).map((x) => x.id), [boton]);
+    }
     const despuesWi = await huellaWi();
     assert.deepEqual(Object.keys(antesWi).filter((t) => antesWi[t] !== despuesWi[t]), ['tokens_widget'], 'no escribe en ninguna otra tabla');
     assert.deepEqual((await sqlWi('select nombre, ultimo_uso is not null as usado from public.tokens_widget order by id')), [{ nombre: 'De B', usado: true }, { nombre: 'iPhone', usado: true }]);
@@ -5031,7 +5082,7 @@ async function main() {
     const conex25 = crearServicioConexion({ eventos: new EventEmitter(), clienteFijo: w25 });
     await conex25.iniciar();
     const neg25 = crearServicioNegocio({ conexion: conex25, furnidata: { estado: () => ({ disponible: false }), porSpriteId: () => null } });
-    assert.deepEqual(await neg25.listarTokensWidget(), { disponible: false, tokens: [] });
+    assert.deepEqual(await neg25.listarTokensWidget(), { disponible: false, periodos: false, tokens: [] });
     for (const f of [() => neg25.crearTokenWidget('iPhone'), () => neg25.revocarTokenWidget(1), () => neg25.borrarTokenWidget(1)]) await assert.rejects(f(), (e) => e.code === 428 && /20261022000000_resumen_widget/.test(e.message));
     await w25.pg.exec('alter default privileges in schema public grant all on tables to anon, authenticated; '
       + 'alter default privileges in schema public grant execute on functions to anon, authenticated;');
@@ -5039,6 +5090,7 @@ async function main() {
     await w25.pg.exec(mig26);
     await w25.pg.query("insert into public.tokens_widget (propietario, nombre, hash, prefijo) values ($1, 'De otro', 'h-otro', 'hbw_otro')", [uid25b]);
     const deApp = await neg25.crearTokenWidget('iPhone');
+    assert.deepEqual([(await neg25.listarTokensWidget()).disponible, (await neg25.listarTokensWidget()).periodos], [true, false], 'con la 26 sola, la tarjeta sabe que falta la 27');
     assert.deepEqual((await neg25.listarTokensWidget()).tokens.map((t) => t.nombre), ['iPhone'], 'cada usuario, los suyos');
     const idOtro = (await w25.pg.query("select id from public.tokens_widget where nombre = 'De otro'")).rows[0].id;
     for (const f of [neg25.borrarTokenWidget, neg25.revocarTokenWidget]) await assert.rejects(f(idOtro), (e) => e.code === 404);
@@ -5055,6 +5107,7 @@ async function main() {
     assert.deepEqual([await sondasWi(w25), 'todo' in (await leeUno()).realizado, 'historia' in (await leeUno())], [[true, false], false, false]);
     for (let i = 0; i < 2; i++) await w25.pg.exec(mig27);
     assert.deepEqual([await sondasWi(w25), (await leeUno()).historia, (await leeUno()).realizado.todo.ventas, (await leeUno()).v], [[true, true], [], 0, 1]);
+    assert.equal((await neg25.listarTokensWidget()).periodos, true, 'y que ya no falta');
     assert.deepEqual((await w25.pg.query("select r.rolname || ' ' || f.proname as permiso from pg_proc f cross join (values ('anon'), ('authenticated')) r(rolname) "
       + "where f.proname in ('resumen_widget', '_resumen_widget', '_token_widget_valido', '_zona_horaria_valida', '_cifra_widget', '_hora_widget', '_variacion_widget', '_dias_por_tramo_widget') and has_function_privilege(r.rolname, f.oid, 'execute') order by 1")).rows.map((x) => x.permiso),
     ['anon resumen_widget', 'authenticated resumen_widget'], 'las internas, cerradas para todos');
@@ -5063,6 +5116,10 @@ async function main() {
     assert.equal((await crearServicioInstalacion().comprobar(w25.comoAnon())).completa, true);
     await w25.cerrar();
     const w24 = await crearClienteLocal({ omitir: ['20261021000000_auditoria_con_mercadillo.sql', '20261022000000_resumen_widget.sql', '20261023000000_periodos_widget.sql'] });
+    // Lo que copia el asistente a quien no tiene ninguna: las dos en un solo texto y en una transaccion, como el SQL Editor.
+    const w25j = await crearClienteLocal({ omitir: OPCIONALES.map((o) => o.archivo) });
+    for (let i = 0; i < 2; i++) await w25j.pg.exec('begin;\n' + [mig26, mig27].join('\n\n') + '\ncommit;');
+    assert.deepEqual(await sondasWi(w25j), [true, true]); await w25j.cerrar();
     await assert.rejects(w24.pg.exec(mig26), /Falta ejecutar antes 20261021000000_auditoria_con_mercadillo\.sql/, 'sin la 25 no entra');
     await w24.cerrar();
     ok('widget sin las migraciones 26 y 27 (base con la 25): son opcionales, la app esta completa y no las pide; con la 26 sola el widget lee igual; entran dos veces y conservan los tokens; con los permisos por defecto de Supabase solo queda abierta la funcion del widget; sin la anterior no entran');
@@ -5428,7 +5485,7 @@ async function main() {
     ok('crear, revocar y eliminar tokens desde la API de la app');
     // Los tokens del widget del iPhone (migracion 26): crear, ver y revocar (= borrar) desde Ajustes.
     h = await pedir(puerto, 'GET', '/api/widget/tokens');
-    assert.deepEqual([h.status, h.json], [200, { disponible: true, tokens: [] }]);
+    assert.deepEqual([h.status, h.json], [200, { disponible: true, periodos: true, tokens: [] }]);
     h = await pedir(puerto, 'POST', '/api/widget/tokens', { cuerpo: { nombre: '   ' } });
     assert.deepEqual([h.status, /nombre/.test(h.json.error)], [400, true]);
     h = await pedir(puerto, 'POST', '/api/widget/tokens', { cuerpo: { nombre: '  iPhone de casa ' + 'x'.repeat(80) } });
@@ -5456,7 +5513,7 @@ async function main() {
     assert.deepEqual([h.status, h.json], [200, { revocado: true }]);
     assert.equal((await clienteA.comoAnon().rpc('resumen_widget', { p_token: segundoWid.token, p_zona: 'UTC' })).error.code, 'PT401');
     h = await pedir(puerto, 'GET', '/api/widget/tokens');
-    assert.deepEqual(h.json, { disponible: true, tokens: [] }, 'al revocarlos salen de la lista, tambien el ultimo');
+    assert.deepEqual(h.json, { disponible: true, periodos: true, tokens: [] }, 'al revocarlos salen de la lista, tambien el ultimo');
     // Uno revocado desde el SQL Editor se queda en la lista hasta que se quita.
     const viejoWid = (await pedir(puerto, 'POST', '/api/widget/tokens', { cuerpo: { nombre: 'Viejo' } })).json;
     await clienteA.pg.query('update public.tokens_widget set revocado = true where id = $1', [viejoWid.id]);
@@ -5464,14 +5521,13 @@ async function main() {
     assert.deepEqual(h.json.tokens.map((t) => [t.nombre, t.revocado]), [['Viejo', true]]);
     h = await pedir(puerto, 'DELETE', `/api/widget/tokens/${viejoWid.id}`);
     assert.deepEqual([h.status, h.json], [200, { borrados: 1 }]);
-    // Lo que copia el asistente: la migracion opcional y el script.
-    h = await pedir(puerto, 'GET', '/api/instalacion/sql/' + OPCIONALES[0].archivo);
-    assert.deepEqual([h.status, h.json.sql], [200, fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', OPCIONALES[0].archivo), 'utf8')]);
+    // Lo que copia el asistente: las migraciones opcionales y el script.
+    for (const o of OPCIONALES) { h = await pedir(puerto, 'GET', '/api/instalacion/sql/' + o.archivo); assert.deepEqual([h.status, h.json.sql], [200, fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', o.archivo), 'utf8')]); }
     assert.equal((await pedir(puerto, 'GET', '/api/instalacion/sql/..%2F..%2Fpackage.json')).status, 404);
     h = await pedir(puerto, 'GET', '/api/widget/script');
     assert.deepEqual([h.status, h.json.script], [200, fs.readFileSync(path.join(__dirname, 'widget', 'HabboInventario.js'), 'utf8')]);
     h = await pedir(puerto, 'GET', '/api/widget/tokens');
-    assert.deepEqual(h.json, { disponible: true, tokens: [] });
+    assert.deepEqual(h.json, { disponible: true, periodos: true, tokens: [] });
     ok('tokens del widget desde la API de la app: se crea y lee al momento, se ve cuando leyo, no se vuelve a mostrar ni se mezcla con los de los Snipers; al revocarlo deja de leer y sale de la lista, menos el ultimo, que queda como revocado');
     h = await pedir(puerto, 'POST', '/api/kekos', { cuerpo: { nombre: 'Bodega de Ana' } });
     assert.equal(h.status, 201);

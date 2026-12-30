@@ -689,7 +689,9 @@ input[type=number]{-moz-appearance:textfield}
 .wp-sub{line-height:1.5;margin-bottom:10px}
 .wp-estado{display:flex;align-items:center;gap:7px;font-size:12.5px;margin-top:10px}
 .wp-acc{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
-.wp-prev{flex-shrink:0;border-radius:13px}
+.wp-nuevo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;line-height:1.5;margin-bottom:12px}
+.wp-nuevo>span{flex:1 1 260px}
+.wp-prev{flex-shrink:0;border-radius:13px;box-shadow:0 0 0 1px var(--border2)}
 @media(max-width:620px){.wp-prev{display:none}}
 .wp-t{font-weight:700;font-size:15px;overflow-wrap:anywhere}
 .wp-nota{font-size:12px;line-height:1.55}

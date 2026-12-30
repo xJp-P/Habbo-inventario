@@ -1,10 +1,13 @@
 // public/js/modales/WidgetModal.js — el asistente del widget del iPhone (v2.3.1; maqueta aprobada
 // el 25-12-2026): Supabase → Script → Conectar → Widget.
 //
-//   Supabase  copiar la migracion 26 (opcional) y esperar a que la base la tenga
+//   Supabase  copiar de una vez las migraciones que falten (dos, opcionales) y esperar a la base
 //   Script    poner scripts/widget/HabboInventario.js en Scriptable, con ese nombre exacto
 //   Conectar  crear un token y pasarlo con un codigo QR, o los tres datos a mano
 //   Widget    ponerlo en la pantalla de inicio
+//
+// Con `actualizar` son dos pasos, para quien ya lo usa: el script nuevo y la base. La base va al
+// final porque es lo unico que la app puede comprobar: al terminar, el aviso de la tarjeta se va.
 //
 // La app se entera sola de cada paso: pregunta cada pocos segundos si la base ya tiene la
 // migracion y si el token ya leyo. Al conectar, el script lee en ese momento, asi que «ya leyo»
@@ -13,12 +16,12 @@
 // EL TOKEN vive solo en el estado de esta ventana: ni el ni su codigo QR se guardan, se registran
 // o vuelven a pedirse. Al cerrar se pierden; por eso se pregunta si todavia no se uso.
 //
-// props: conexion (/api/sniper/conexion), disponible (la migracion 26), tokens, desde (paso),
+// props: conexion (/api/sniper/conexion), widget (/api/widget/tokens), desde (paso), actualizar,
 //        onTokens, onAviso, onError, onClose.
 
 import { h, useState, useEffect } from '../core/react.js';
 import { API } from '../core/api.js';
-import { NOMBRE_SCRIPT, GUIA, GUIA_SCRIPT, datosDelWidget, direccionQR } from '../core/widget.js';
+import { NOMBRE_SCRIPT, GUIA, GUIA_SCRIPT, GUIA_ACTUALIZAR, MIGRACIONES_WIDGET, migracionesQueFaltan, datosDelWidget, direccionQR } from '../core/widget.js';
 import { alPortapapeles } from '../core/portapapeles.js';
 import { _submitGuard } from '../core/ui.js';
 import { Ico } from '../componentes/iconos.js';
@@ -27,7 +30,7 @@ import { CodigoQR } from '../componentes/CodigoQR.js';
 import { enlacesSupabase } from '../vistas/Acceso.js';
 
 var PASOS = ['Supabase', 'Script', 'Conectar', 'Widget'];
-var MIGRACION = '20261022000000_resumen_widget.sql';
+var PASOS_ACTUALIZAR = ['Script', 'Supabase'];
 var CADA_MS = 4000;
 
 // En un Mac, lo que se copia se puede pegar en el iPhone (misma cuenta de Apple).
@@ -50,19 +53,24 @@ export function VistaPreviaWidget() {
 
 export function WidgetModal(props) {
   var sP = useState(props.desde); var paso = sP[0]; var setPaso = sP[1];
-  var sI = useState(props.disponible ? 1 : 0); var primero = sI[0];            // hasta donde deja volver «Atrás»
+  var PASOS_AQUI = props.actualizar ? PASOS_ACTUALIZAR : PASOS; var cual = PASOS_AQUI[paso];
+  var primero = props.desde ? 1 : 0;                                           // hasta donde deja volver «Atrás»
+  var tokens = (props.widget && props.widget.tokens) || [];
+  var baseLista = !!props.widget && !migracionesQueFaltan(props.widget).length;
+  // Lo que faltaba al abrir: el paso no cambia de texto cuando la base ya lo tiene.
+  var sF = useState(function () { var f = migracionesQueFaltan(props.widget); return f.length ? f : MIGRACIONES_WIDGET; }); var porInstalar = sF[0];
   var sC = useState(false); var copiado = sC[0]; var setCopiado = sC[1];        // el SQL
   var sB = useState(false); var buscando = sB[0]; var setBuscando = sB[1];
-  var sN = useState(props.tokens.length ? '' : 'iPhone de casa'); var nombre = sN[0]; var setNombre = sN[1];
+  var sN = useState(tokens.length ? '' : 'iPhone de casa'); var nombre = sN[0]; var setNombre = sN[1];
   var sT = useState(null); var nuevo = sT[0]; var setNuevo = sT[1];             // el recien creado, con su token
   var sV = useState(false); var visible = sV[0]; var setVisible = sV[1];        // el codigo QR, a la vista
   var sM = useState(false); var aMano = sM[0]; var setAMano = sM[1];
   var sE = useState(false); var enviando = sE[0]; var setEnviando = sE[1];
   var sX = useState(false); var cerrando = sX[0]; var setCerrando = sX[1];
 
-  var suyo = nuevo ? props.tokens.filter(function (t) { return t.id === nuevo.id; })[0] : null;
+  var suyo = nuevo ? tokens.filter(function (t) { return t.id === nuevo.id; })[0] : null;
   var leyo = !!(suyo && suyo.ultimo_uso);
-  var esperaBase = paso === 0 && !props.disponible;
+  var esperaBase = cual === 'Supabase' && !baseLista;
   var esperaIphone = !!nuevo && !leyo;
 
   // Mientras haya algo que esperar. Una consulta a la vez, y sin avisos: si falla (sin internet),
@@ -96,8 +104,9 @@ export function WidgetModal(props) {
     return alPortapapeles(texto).then(function (ok) { if (ok) props.onAviso(aviso); else props.onError(siFalla || 'No se pudo copiar. Selecciona el texto y cópialo a mano.'); return ok; });
   }
   function copiarSql() {
-    API.get('/api/instalacion/sql/' + MIGRACION).then(function (r) {
-      if (r) copiar(r.sql, 'SQL copiado', 'No se pudo copiar. Abre el archivo supabase/migrations/' + MIGRACION + ' y copia todo su contenido.').then(function (ok) { if (ok) setCopiado(true); });
+    Promise.all(porInstalar.map(function (m) { return API.get('/api/instalacion/sql/' + m); })).then(function (rs) {
+      if (rs.some(function (r) { return !r; })) return;
+      copiar(rs.map(function (r) { return r.sql; }).join('\n\n'), 'SQL copiado', 'No se pudo copiar. Copia el contenido de ' + porInstalar.join(' y ') + ', en la carpeta supabase/migrations del proyecto.').then(function (ok) { if (ok) setCopiado(true); });
     });
   }
   function copiarScript() {
@@ -108,7 +117,7 @@ export function WidgetModal(props) {
       return API.get('/api/widget/tokens').then(function (r) {
         if (!r) return;
         props.onTokens(r);
-        if (!r.disponible) props.onError('Todavía no aparece. Revisa que el SQL Editor diga «Success» y espera unos segundos.');
+        if (migracionesQueFaltan(r).length) props.onError('Todavía no aparece. Revisa que el SQL Editor diga «Success» y espera unos segundos.');
       });
     });
   }
@@ -125,15 +134,35 @@ export function WidgetModal(props) {
 
   function pasoSupabase() {
     return [
-      h('div', { key: 't', className: 'wp-t' }, 'Prepara tu Supabase'),
+      h('div', { key: 't', className: 'wp-t' }, props.actualizar ? 'Actualiza tu Supabase' : 'Prepara tu Supabase'),
       h(Instrucciones, { key: 'i', lista: [
-        ['Copia el archivo. ', h('button', { key: 'c', className: 'btn btn-chico' + (copiado ? ' btn-verde' : ''), onClick: copiarSql }, h(Ico, { name: copiado ? 'check' : 'copy', size: 12 }), copiado ? 'Copiado' : 'Copiar el SQL')],
+        ['Copia el texto. ', h('button', { key: 'c', className: 'btn btn-chico' + (copiado ? ' btn-verde' : ''), onClick: copiarSql }, h(Ico, { name: copiado ? 'check' : 'copy', size: 12 }), copiado ? 'Copiado' : 'Copiar el SQL')],
         ['Ábrelo en tu proyecto. ', h('a', { key: 'a', className: 'btn btn-chico', href: enlacesSupabase(props.conexion.url_proyecto).sql, target: '_blank', rel: 'noopener noreferrer' }, h(Ico, { name: 'external', size: 12 }), 'Abrir el SQL Editor')],
         ['Pégalo, pulsa ', b('Run'), ' y vuelve aquí: la app lo detecta sola.'],
       ] }),
-      h(Espera, { key: 'e', listo: props.disponible ? 'Listo: tu Supabase ya puede darle el resumen al widget.' : null, texto: 'Esperando a que lo ejecutes…' },
+      h(Espera, { key: 'e', listo: !baseLista ? null : props.actualizar ? 'Listo: los botones salen la próxima vez que se actualice el widget.' : 'Listo: tu Supabase ya puede darle el resumen al widget.', texto: 'Esperando a que lo ejecutes…' },
         h('button', { className: 'btn btn-chico', onClick: comprobar, disabled: buscando }, 'Comprobar ahora')),
-      h('div', { key: 'n', className: 'tenue wp-nota' }, 'Es la migración 26, opcional: no cambia tus lotes ni tus ventas.'),
+      h('div', { key: 'n', className: 'tenue wp-nota' }, porInstalar.length > 1 ? 'Son las migraciones 26 y 27, opcionales: no cambian tus lotes ni tus ventas.' : 'Es la migración 27, opcional: no cambia tus lotes, tus ventas ni tu conexión.'),
+    ];
+  }
+
+  function copiaMac() {
+    return esMac() ? h('div', { key: 'm', className: 'aviso', style: { display: 'flex', alignItems: 'center', gap: 10 } },
+      h('span', { style: { flex: 1 } }, '¿Tu Mac y tu iPhone usan la misma cuenta de Apple? Cópialo aquí y pégalo allá.'),
+      h('button', { className: 'btn btn-chico', onClick: copiarScript }, h(Ico, { name: 'copy', size: 12 }), 'Copiar el script')) : null;
+  }
+  function pasoScriptNuevo() {
+    return [
+      h('div', { key: 't', className: 'wp-t' }, 'Pon el script nuevo en tu iPhone'),
+      h('div', { key: 'q', className: 'wp-qr' },
+        h('div', { className: 'wp-cod' }, h(CodigoQR, { texto: GUIA_ACTUALIZAR, modulo: 3, etiqueta: 'Código QR que abre la guía en el iPhone' })),
+        h(Instrucciones, { lista: [
+          ['Apunta la ', b('Cámara'), ' a este código: abre la guía en el iPhone, con el script nuevo para copiar.'],
+          ['En Scriptable, toca los ', b('tres puntos'), ' de ', nombreScript(), ' para abrirlo.'],
+          ['Selecciona todo, bórralo y pega el nuevo. Toca ', b('Done'), '.'],
+        ] })),
+      h('div', { key: 'n', className: 'aviso wp-nota' }, 'Deja el mismo nombre y no escanees nada más: tu conexión se conserva. Si tienes varios iPhone, hazlo en cada uno.'),
+      copiaMac(),
     ];
   }
 
@@ -148,9 +177,7 @@ export function WidgetModal(props) {
           ['En Scriptable toca ', b('+'), ', pega el script y cambia su nombre, arriba, por ', nombreScript(), '.'],
         ] })),
       h('div', { key: 'n', className: 'aviso aviso-ambar wp-nota' }, 'El nombre debe ser exactamente ', nombreScript(), ', sin espacios: con otro, el código del siguiente paso no lo abre.'),
-      esMac() ? h('div', { key: 'm', className: 'aviso', style: { display: 'flex', alignItems: 'center', gap: 10 } },
-        h('span', { style: { flex: 1 } }, '¿Tu Mac y tu iPhone usan la misma cuenta de Apple? Cópialo aquí y pégalo allá.'),
-        h('button', { className: 'btn btn-chico', onClick: copiarScript }, h(Ico, { name: 'copy', size: 12 }), 'Copiar el script')) : null,
+      copiaMac(),
     ];
   }
 
@@ -217,20 +244,25 @@ export function WidgetModal(props) {
     ];
   }
 
-  var puede = [props.disponible, true, !!nuevo][paso];
-  function hecho(i) { return i < paso || (i === 0 && props.disponible) || (i === 2 && leyo) || (i === 3 && leyo && paso === 3); }
+  var puede = cual === 'Supabase' ? baseLista : cual === 'Conectar' ? !!nuevo : true;
+  var ultimo = paso === PASOS_AQUI.length - 1;
+  function hecho(i) {
+    var n = PASOS_AQUI[i];
+    return i < paso || (n === 'Supabase' && baseLista) || (n === 'Conectar' && leyo) || (n === 'Widget' && leyo && ultimo);
+  }
+  var dibuja = { Supabase: pasoSupabase, Script: props.actualizar ? pasoScriptNuevo : pasoScript, Conectar: pasoConectar, Widget: pasoWidget };
 
   return h('div', null,
-    h(Modal, { titulo: h('span', { style: { display: 'flex', gap: 8, alignItems: 'center' } }, h(Ico, { name: 'movil', size: 16, color: 'var(--green)' }), 'Widget del iPhone'), ancho: 620, onClose: cerrar },
-      h('div', { className: 'pasos', style: { marginBottom: 0 } }, PASOS.map(function (n, i) {
+    h(Modal, { titulo: h('span', { style: { display: 'flex', gap: 8, alignItems: 'center' } }, h(Ico, { name: 'movil', size: 16, color: 'var(--green)' }), props.actualizar ? 'Actualizar el widget' : 'Widget del iPhone'), ancho: 620, onClose: cerrar },
+      h('div', { className: 'pasos', style: { marginBottom: 0 } }, PASOS_AQUI.map(function (n, i) {
         return h('span', { key: n, className: 'paso' + (i === paso ? ' actual' : hecho(i) ? ' hecho' : ''), 'aria-current': i === paso ? 'step' : undefined },
           hecho(i) ? h(Ico, { name: 'check', size: 11, sw: 3 }) : (i + 1) + '.', ' ' + n);
       })),
-      [pasoSupabase, pasoScript, pasoConectar, pasoWidget][paso](),
+      dibuja[cual](),
       h('div', { className: 'wp-pie' },
         paso > primero ? h('button', { className: 'btn', onClick: function () { setPaso(paso - 1); } }, 'Atrás')
-          : h('a', { className: 'btn-enlace', href: GUIA, target: '_blank', rel: 'noopener noreferrer' }, 'Ver la guía completa'),
-        paso === 3 ? h('button', { className: 'btn btn-verde', onClick: cerrar }, esperaIphone ? 'Cerrar y seguir después' : 'Terminar')
+          : h('a', { className: 'btn-enlace', href: props.actualizar ? GUIA_ACTUALIZAR : GUIA, target: '_blank', rel: 'noopener noreferrer' }, 'Ver la guía completa'),
+        ultimo ? h('button', { className: 'btn btn-verde', disabled: !puede, onClick: cerrar }, esperaIphone ? 'Cerrar y seguir después' : 'Terminar')
           : h('button', { className: 'btn btn-verde', disabled: !puede, onClick: function () { setPaso(paso + 1); } }, 'Siguiente'))),
     cerrando ? h(Confirmar, { titulo: 'Cerrar sin conectar', icono: 'alert', textoBoton: 'Cerrar',
       mensaje: h('span', null, h('b', null, '«' + nuevo.nombre + '»'), ' todavía no leyó tu resumen y su código no se vuelve a mostrar. Si no llegaste a escanearlo, revoca ese token y agrega el iPhone de nuevo.'),

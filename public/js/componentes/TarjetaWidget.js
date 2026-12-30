@@ -2,7 +2,7 @@
 // la v2.3.1, maqueta aprobada el 25-12-2026).
 //
 // El widget lee el Resumen y los kekos con un token propio, que solo sirve para leer
-// (resumen_widget, migracion 20261022000000, opcional). La tarjeta dice en que punto esta cada
+// (resumen_widget, dos migraciones opcionales). La tarjeta dice en que punto esta cada
 // usuario (core/widget.js estadoTarjeta): que es, si le falta la migracion, si le falta el iPhone,
 // o la lista de sus iPhone con su ultima lectura. Configurarlo es cosa de modales/WidgetModal.js.
 //
@@ -10,10 +10,13 @@
 // Los revocados que salen aqui vienen del SQL Editor (scripts/widget/2-revocar-tokens.sql).
 //
 // Mientras algun token no se haya usado, la tarjeta vuelve a mirar cada 20 s.
+//
+// A quien ya usa el widget y no tiene la segunda migracion (los botones de periodo, widget 1.2.0) se
+// le avisa aqui, con un recorrido corto: el script nuevo y la base.
 
 import { h, useState, useEffect } from '../core/react.js';
 import { API } from '../core/api.js';
-import { GUIA, estadoTarjeta, estadoToken, esperandoUso } from '../core/widget.js';
+import { GUIA, estadoTarjeta, estadoToken, esperandoUso, hayNovedad } from '../core/widget.js';
 import { _submitGuard } from '../core/ui.js';
 import { WidgetModal, VistaPreviaWidget } from '../modales/WidgetModal.js';
 import { Ico } from './iconos.js';
@@ -27,7 +30,7 @@ function Guia() {
 
 // props: conexion (/api/sniper/conexion), widget (/api/widget/tokens, { fallo } o null), onWidget, onAviso, onError.
 export function TarjetaWidget(props) {
-  var sA = useState(null); var asistente = sA[0]; var setAsistente = sA[1];   // el paso en que se abre
+  var sA = useState(null); var asistente = sA[0]; var setAsistente = sA[1];   // el paso en que se abre, o 'actualizar'
   var sEnv = useState(false); var enviando = sEnv[0]; var setEnviando = sEnv[1];
   var sC = useState(null); var revocando = sC[0]; var setRevocando = sC[1];
   var estado = estadoTarjeta(props.widget, props.conexion);
@@ -70,6 +73,9 @@ export function TarjetaWidget(props) {
   function cuerpo() {
     if (estado === 'en_uso') return [
       h('div', { key: 's', className: 'card-sub wp-sub' }, 'Tu Resumen y tus kekos en la pantalla de inicio. Cada iPhone usa su propio token, que solo sirve para leer. ', h(Guia)),
+      hayNovedad(props.widget) ? h('div', { key: 'n', className: 'aviso wp-nuevo' },
+        h('span', null, h('b', null, 'Hay una versión nueva del widget'), ', con botones para ver Hoy, 7 días, 30 días y Todo. Son dos pasos y tu conexión se conserva.'),
+        h('button', { className: 'btn btn-verde btn-chico', onClick: function () { setAsistente('actualizar'); } }, 'Actualizar el widget')) : null,
       h('div', { key: 'l', className: 'fld-l', style: { marginTop: 4 } }, 'Tus iPhone'),
       h('div', { key: 'f' }, tokens.map(fila)),
       h('div', { key: 'a', className: 'wp-acc' },
@@ -93,7 +99,7 @@ export function TarjetaWidget(props) {
   }
 
   return h('div', { className: 'card' },
-    asistente === null ? null : h(WidgetModal, { conexion: props.conexion, disponible: !!(props.widget && props.widget.disponible), tokens: tokens, desde: asistente,
+    asistente === null ? null : h(WidgetModal, { conexion: props.conexion, widget: props.widget, desde: asistente === 'actualizar' ? 0 : asistente, actualizar: asistente === 'actualizar',
       onTokens: props.onWidget, onAviso: props.onAviso, onError: props.onError, onClose: function () { setAsistente(null); } }),
     revocando ? h(Confirmar, { titulo: 'Revocar token', peligro: true, icono: 'key', textoBoton: 'Revocar',
       mensaje: h('span', null, '¿Revocar el token de ', h('b', null, '«' + revocando.nombre + '»'), '? Ese widget dejará de leer tus datos al instante y saldrá de la lista. Para volver a usarlo tendrás que agregarlo otra vez.'),

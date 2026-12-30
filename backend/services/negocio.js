@@ -570,7 +570,7 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
     return { borrados: r.length };
   }
 
-  // ── Tokens del widget del iPhone (migracion 20261022000000) ───────────────
+  // ── Tokens del widget del iPhone (migraciones 20261022000000 y 20261023000000) ──
   // Aparte de los de los Snipers: solo leen resumen_widget. La huella se guarda pero la base no
   // deja volver a leerla, asi que siempre se piden columnas concretas. Sin la migracion (es
   // opcional): { disponible: false } y la tarjeta de Ajustes ofrece instalarla.
@@ -582,11 +582,20 @@ function crearServicioNegocio({ conexion, furnidata, alRevisarAuditoria = null }
     }
   };
 
+  // La que trae los datos de los botones del widget 1.2.0. Su funcion esta cerrada para todos: si
+  // existe, la base responde «permiso denegado». Solo cuenta como que falta si la base no la conoce.
+  async function widgetConPeriodos() {
+    try { await datos(db().rpc('_dias_por_tramo_widget', { p_desde: '2026-01-01', p_hasta: '2026-01-01' })); return true; } catch (e) { return !faltaMigracion(e); }
+  }
+
+  // disponible: la 20261022000000 · periodos: tambien la 20261023000000.
   async function listarTokensWidget() {
     try {
-      return { disponible: true, tokens: await datos(db().from('tokens_widget').select(COLUMNAS_TOKEN).order('creado_en', { ascending: false }).order('id', { ascending: false })) };
+      const [tokens, periodos] = await Promise.all([
+        datos(db().from('tokens_widget').select(COLUMNAS_TOKEN).order('creado_en', { ascending: false }).order('id', { ascending: false })), widgetConPeriodos()]);
+      return { disponible: true, periodos, tokens };
     } catch (e) {
-      if (faltaMigracion(e)) return { disponible: false, tokens: [] };
+      if (faltaMigracion(e)) return { disponible: false, periodos: false, tokens: [] };
       throw e;
     }
   }
