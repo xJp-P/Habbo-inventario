@@ -51,7 +51,7 @@ var ANCHOS = [null, 84, 96, 176, 104, 124, 150, 188];
 var ANCHOS_MANUAL = [null, 84, 96, 176, 104, 274, 188];
 
 function rangoLista(r) {
-  return r.listaMin === r.listaMax ? fmtLg(r.listaMin) + ' cr' : fmtLg(r.listaMin) + ' – ' + fmtLg(r.listaMax) + ' cr';
+  return r.listaMin === r.listaMax ? fmtLg(r.listaMin) + ' c' : fmtLg(r.listaMin) + ' – ' + fmtLg(r.listaMax) + ' c';
 }
 
 function Dato(props) {
@@ -169,7 +169,7 @@ export function MercadilloView(props) {
       h('td', { className: 'r mono' }, r.unidades),
       h('td', { className: 'r mono' }, r.costoPromedio === null ? '-' : fmtLg(r.costoPromedio)),
       h('td', { className: 'r mono' }, h(PrecioLista, { texto: rangoLista(r), keko: k, manual: manual, onCambiar: function () { props.onCambiarPrecio(f, k.nombre); } })),
-      h('td', { className: 'r mono ' + (r.ganancia > 0 ? 'pos' : r.ganancia < 0 ? 'neg' : ''), title: r.comision ? 'Ya descuenta ' + fmtCr(r.comision) + ' cr de comisión del mercadillo' : '' },
+      h('td', { className: 'r mono ' + (r.ganancia > 0 ? 'pos' : r.ganancia < 0 ? 'neg' : ''), title: r.comision ? 'Ya descuenta ' + fmtCr(r.comision) + ' c de comisión del mercadillo' : '' },
         (r.ganancia > 0 ? '+' : '') + fmtCr(r.ganancia)),
       manual ? null : h('td', null, h(CeldaCaducidad, { lotes: x.publicados, ahora: ahora })),
       h('td', null, h(PublicadoPor, { r: r, caducadas: caducadas, fantasmas: fantasmas })),
@@ -183,14 +183,14 @@ export function MercadilloView(props) {
         h('div', { className: 'detalle-grid' },
           h(Dato, { l: 'Unidades publicadas', v: r.unidades, c: 'morado' }),
           h(Dato, { l: 'Precio de lista', v: rangoLista(r), c: 'morado' }),
-          h(Dato, { l: 'Costo promedio de lo publicado', v: fmtLg(r.costoPromedio) + ' cr' }),
-          h(Dato, { l: 'Invertido en lo publicado', v: fmtCr(r.costo) + ' cr' }),
-          h(Dato, { l: 'Te entraría al venderse (neto)', v: fmtCr(r.neto) + ' cr' }),
-          h(Dato, { l: 'Comisión del mercadillo', v: fmtCr(r.comision) + ' cr' }),
-          h(Dato, { l: 'Precio mínimo para no perder', v: minimo === null ? '-' : fmtCr(minimo) + ' cr', c: r.listaMin !== null && minimo !== null && r.listaMin < minimo ? 'neg' : '' }),
+          h(Dato, { l: 'Costo promedio de lo publicado', v: fmtLg(r.costoPromedio) + ' c' }),
+          h(Dato, { l: 'Invertido en lo publicado', v: fmtCr(r.costo) + ' c' }),
+          h(Dato, { l: 'Te entraría al venderse (neto)', v: fmtCr(r.neto) + ' c' }),
+          h(Dato, { l: 'Comisión del mercadillo', v: fmtCr(r.comision) + ' c' }),
+          h(Dato, { l: 'Precio mínimo para no perder', v: minimo === null ? '-' : fmtCr(minimo) + ' c', c: r.listaMin !== null && minimo !== null && r.listaMin < minimo ? 'neg' : '' }),
           h(Dato, { l: 'Publicado por', v: (r.sniper ? 'Sniper: ' + r.sniper + ' und' : '') + (r.sniper && r.manual ? ' · ' : '') + (r.manual ? 'Tú: ' + r.manual + ' und' : '') }),
-          comisionPagada > 0 ? h(Dato, { l: 'Comisión ya pagada en este keko', v: fmtCr(comisionPagada) + ' cr' }) : null,
-          x.vendidos.length ? h(Dato, { l: 'Ganancia ya realizada en este keko', v: (realizada > 0 ? '+' : '') + fmtCr(realizada) + ' cr', c: realizada > 0 ? 'pos' : realizada < 0 ? 'neg' : '' }) : null),
+          comisionPagada > 0 ? h(Dato, { l: 'Comisión ya pagada en este keko', v: fmtCr(comisionPagada) + ' c' }) : null,
+          x.vendidos.length ? h(Dato, { l: 'Ganancia ya realizada en este keko', v: (realizada > 0 ? '+' : '') + fmtCr(realizada) + ' c', c: realizada > 0 ? 'pos' : realizada < 0 ? 'neg' : '' }) : null),
         f.notas ? h('div', { className: 'suave', style: { fontSize: 12, marginBottom: 10 } }, 'Notas: ' + f.notas) : null,
         h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
           h('button', { className: 'btn', onClick: function (e) { e.stopPropagation(); props.onVerLotes(f); } }, h(Ico, { name: 'box', size: 14 }), 'Ver lotes publicados'),

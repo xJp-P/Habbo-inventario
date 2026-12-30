@@ -146,7 +146,7 @@ function crearPantallaInicio() {
     frame: false, resizable: false, maximizable: false, fullscreenable: false,
     center: true, show: false,
     title: 'Habbo Inventario',
-    backgroundColor: '#0d1117',
+    backgroundColor: '#1f1f1f',
     icon: iconoDesarrollo(),
     webPreferences: {
       nodeIntegration: false,
@@ -192,7 +192,7 @@ function crearVentana(pantalla) {
   ventana = new BrowserWindow({
     width: 1400, height: 900, minWidth: 1000, minHeight: 680,
     title: 'Habbo Inventario',
-    backgroundColor: '#0d1117',
+    backgroundColor: '#1f1f1f',
     icon: iconoDesarrollo(),
     autoHideMenuBar: true,
     show: false,

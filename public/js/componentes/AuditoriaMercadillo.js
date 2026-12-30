@@ -22,7 +22,7 @@ import { Ico } from './iconos.js';
 
 function pl(n, singular, plural) { return n === 1 ? singular : plural; }
 function und(n) { return n + (n === 1 ? ' unidad' : ' unidades'); }
-function cr(p) { return fmtLg(p) + ' cr'; }
+function cr(p) { return fmtLg(p) + ' c'; }
 function lista(l) { return l.moneda_lista === 'lingos' ? fmtLg(l.precio_lista) + ' L' : cr(l.precio_lista); }
 function B(t) { return h('b', null, t); }
 

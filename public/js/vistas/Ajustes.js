@@ -295,7 +295,7 @@ export function AjustesView(props) {
       }
       var v = r && tipo.indexOf('venta') === 0 && r.eventos && r.eventos[0];
       if (v) props.onCambio(v.por_asignar ? 'Venta del Sniper por asignar: ' + v.motivo
-        : 'Venta del Sniper registrada: 1 × ' + v.nombre + ' en ' + v.keko + ' · entraron ' + v.neto + ' cr');
+        : 'Venta del Sniper registrada: 1 × ' + v.nombre + ' en ' + v.keko + ' · entraron ' + v.neto + ' c');
       cargar();
     });
   }
@@ -437,8 +437,8 @@ export function AjustesView(props) {
         electron ? h(Actualizaciones) : null,
         h(Campo, { l: 'Tema' },
           h('div', { className: 'segmento', style: { maxWidth: 240 } },
-            [['dark', 'Oscuro'], ['light', 'Claro']].map(function (t) {
-              return h('button', { key: t[0], className: props.tema === t[0] ? 'activo' : '', onClick: function () { props.onTema(t[0]); } }, t[1]);
+            [['dark', 'Grafito', 'De noche'], ['light', 'Plomo', 'Claro']].map(function (t) {
+              return h('button', { key: t[0], className: props.tema === t[0] ? 'activo' : '', title: t[2], onClick: function () { props.onTema(t[0]); } }, t[1]);
             }))),
         cuenta.demo ? null : h('button', { className: 'btn', style: { marginTop: 10 }, onClick: props.onSalir }, h(Ico, { name: 'logout', size: 14 }), 'Cerrar sesión'))));
 }

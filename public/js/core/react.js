@@ -11,6 +11,8 @@ export var useMemo = React.useMemo;
 export var useCallback = React.useCallback;
 export var useRef = React.useRef;
 export var createRoot = ReactDOM.createRoot;
+// El Resumen pone su filtro y su moneda en la cabecera de la app (huecos de app.js).
+export var createPortal = ReactDOM.createPortal;
 // Solo para la barrera de errores (componentes/Barrera.js): React no tiene otra forma
 // de atrapar un error al dibujar que un componente de clase.
 export var Component = React.Component;

@@ -59,6 +59,7 @@ import { esDelKeko } from './core/kekos.js';
 import { retirable, ordenRetiro } from './core/caducidad.js';
 import { kekoConVentasSniper, nombreVentaPendiente } from './core/ventas.js';
 import { ErroresModal } from './componentes/ErroresModal.js';
+import { Globo } from './componentes/Globo.js';
 import { Barrera } from './componentes/Barrera.js';
 import { AvisoFantasmas, FantasmasModal } from './componentes/Fantasmas.js';
 import { firmaFantasmas, idsFantasma, hayFantasmas, leerAhoraNo, guardarAhoraNo } from './core/fantasmas.js';
@@ -540,7 +541,7 @@ function App() {
         h('img', { className: 'logo-app', src: '/img/icono.png', alt: '' }),
         h('div', null,
           h('div', { style: { fontWeight: 700, fontSize: 16 } }, 'Habbo Inventario'),
-          h('div', { className: 'mono', style: { fontSize: 12, color: 'var(--text3)' } }, datos.furnis ? datos.furnis.length + ' furnis' : '…'))),
+          h('div', { style: { fontSize: 12, color: 'var(--text3)' } }, datos.furnis ? datos.furnis.length + ' furnis' : '…'))),
       h('div', { className: 'sidebar-nav' }, NAV.map(function (n) {
         return h('button', { key: n[0], className: 'nav-item' + (vista === n[0] ? ' active' : ''), onClick: function () { navegar(n[0]); } },
           h(Ico, { name: n[1], size: 18, color: vista === n[0] ? 'var(--green)' : 'var(--text3)' }),
@@ -557,14 +558,17 @@ function App() {
     h('div', { className: 'main-area' },
       h('div', { className: 'main-header' },
         h('button', { onClick: function () { setMenuPlegado(!menuPlegado); }, style: { background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex', color: 'var(--text)' }, 'aria-label': 'Menú' }, h(Ico, { name: 'menu', size: 22 })),
-        h(Ico, { name: nav[1], size: 18, color: 'var(--green)' }),
-        h('span', { style: { fontWeight: 700, fontSize: 16 } }, nav[2]),
+        h('span', { className: 'cab-titulo' }, nav[2]),
+        // Lo que cada vista ponga en la cabecera (hoy, el Resumen: createPortal).
+        h('div', { id: 'cab-vista', className: 'cab-hueco' }),
         h('div', { style: { flex: 1 } }),
         errores.length ? h('button', { className: 'btn-errores', onClick: abrirErrores, title: 'Errores de esta sesión: ver y copiar los detalles' },
           h(Ico, { name: 'alert', size: 13 }), errores.length === 1 ? '1 error' : errores.length + ' errores') : null,
-        h('span', { className: 'tag tag-morado', title: 'Tasa del Lingo en Habbo.es (valor fijo del juego)' }, '1 L = ' + fmtLg(tasa) + ' cr'),
-        h('button', { className: 'btn-icono', onClick: function () { setTema(tema === 'dark' ? 'light' : 'dark'); }, title: tema === 'dark' ? 'Tema claro' : 'Tema oscuro' },
-          h(Ico, { name: tema === 'dark' ? 'sun' : 'moon', size: 14, color: 'var(--text3)' }))),
+        h('div', { id: 'cab-acciones', className: 'cab-hueco' }),
+        // En el Resumen la dice el selector de moneda.
+        vista === 'resumen' ? null : h('span', { className: 'cab-tasa', 'data-tip': 'Tasa del Lingo en Habbo.es (valor fijo del juego)' }, '1 L = ' + fmtLg(tasa) + ' c'),
+        h('button', { className: 'redondo', onClick: function () { setTema(tema === 'dark' ? 'light' : 'dark'); }, 'aria-label': tema === 'dark' ? 'Tema claro (Plomo)' : 'Tema oscuro (Grafito)', 'data-tip': tema === 'dark' ? 'Tema claro' : 'Tema oscuro' },
+          h(Ico, { name: tema === 'dark' ? 'sun' : 'moon', size: 16 }))),
       h('div', { className: 'main-content' }, avisoMigraciones, h(Barrera, { key: vista, seccion: nav[2], onVerErrores: abrirErrores }, contenido))),
 
     verErrores ? h(ErroresModal, { modo: verErrores, errores: errores,
@@ -592,7 +596,7 @@ function App() {
       onDescartar: function (v) { setModal({ tipo: 'descartar-venta', venta: v }); } }) : null,
     modal && modal.tipo === 'descartar-venta' ? h(Confirmar, { titulo: 'Descartar la venta', peligro: true, icono: 'trash', textoBoton: 'Descartar', enviando: !!modal.enviando,
       mensaje: h('span', null, '¿Descartar la venta de ', h('b', null, nombreVentaPendiente(modal.venta, datos.furnis).nombre),
-        ' a ' + fmtCr(modal.venta.precio) + ' cr en ' + modal.venta.keko + '? No se registra en ningún lote y sale de la bandeja. El Sniper la conserva en su registro.'),
+        ' a ' + fmtCr(modal.venta.precio) + ' c en ' + modal.venta.keko + '? No se registra en ningún lote y sale de la bandeja. El Sniper la conserva en su registro.'),
       onClose: function () { setModal(null); },
       onConfirmar: function () {
         if (modal.enviando) return;
@@ -608,6 +612,7 @@ function App() {
       h('div', { className: 'card-sub', style: { lineHeight: 1.5, marginTop: -4 } }, 'Copia cada archivo en el SQL Editor de tu proyecto y pulsa Run, en orden. La lista se actualiza sola.'),
       h(InstalarBase, { cuenta: cuenta, sinTitulo: true, textoListo: 'Listo', onListo: function () { setModal(null); setFaltanMig(null); avisar('Base de datos al día'); recargar(); } })) : null,
 
+    h(Globo),
     aviso);
 }
 

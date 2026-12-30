@@ -370,7 +370,7 @@ export function quitarFiltro(filtros, clave) {
 // ejecuta como formula (un keko de Habbo puede llamarse «=algo»).
 var TEXTO_REGISTRO = { sniper: 'El Sniper', manual: 'Tú', antigua: 'Tú (antes de la 1.9.0)', excel: 'Importada del Excel' };
 var TEXTO_ORIGEN = { sniper: 'Sniper', manual: 'Manual', por_asignar: 'Por asignar' };
-export var COLUMNAS_CSV = ['Fecha', 'Hora', 'Furni', 'LTD', 'Keko', 'Cantidad', 'Precio c/u', 'Moneda', 'Comisión (cr)', 'Entró (cr)', 'Costo (cr)', 'Ganancia (cr)', 'Margen', 'Origen', 'Registrada por', 'Lote'];
+export var COLUMNAS_CSV = ['Fecha', 'Hora', 'Furni', 'LTD', 'Keko', 'Cantidad', 'Precio c/u', 'Moneda', 'Comisión (c)', 'Entró (c)', 'Costo (c)', 'Ganancia (c)', 'Margen', 'Origen', 'Registrada por', 'Lote'];
 
 function numeroCsv(n) {
   if (n === null || n === undefined || !isFinite(n)) return '';

@@ -55,7 +55,7 @@ export function VenderModal(props) {
   }
 
   return h(Modal, { titulo: (publicado ? 'Registrar venta del lote Nº ' : 'Vender del lote Nº ') + l.id, onClose: props.onClose },
-    h(NombreFurni, { furni: l, sub: 'Lote de ' + l.cantidad + ' und a ' + fmtCr(costoU) + ' cr c/u' + (l.pendiente ? ' · por revisar' : '') + (publicado ? ' · publicado a ' + fmtCr(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ' cr') : '') }),
+    h(NombreFurni, { furni: l, sub: 'Lote de ' + l.cantidad + ' und a ' + fmtCr(costoU) + ' c por unidad' + (l.pendiente ? ' · por revisar' : '') + (publicado ? ' · publicado a ' + fmtCr(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ' c') : '') }),
     publicado ? h('div', { className: 'aviso', style: { display: 'flex', gap: 8, alignItems: 'center', background: 'var(--purple-bg)', color: 'var(--purple)' } },
       h(Ico, { name: 'lock', size: 14 }), 'Está publicado en el mercadillo. Regístralo aquí solo cuando se haya vendido.') : null,
     h(Fld, { label: '¿Cuántas vendiste?' },
@@ -74,12 +74,12 @@ export function VenderModal(props) {
         ? h('div', null, 'El lote Nº ', l.id, ' queda con ', h('b', { className: 'mono' }, l.cantidad - q), ' und en stock y nace una fila ', h('span', { className: 'tag tag-verde' }, 'Vendido'), ' de ', h('b', { className: 'mono' }, q), ' und.')
         : h('div', null, 'El lote completo pasa a ', h('span', { className: 'tag tag-verde' }, 'Vendido'), '.'),
       mercado && pValido ? h('div', { style: { marginTop: 6 } }, 'Entra a tu monedero: ',
-        h('b', { className: 'mono' }, fmtCr(pCr) + ' cr'), ' por unidad (comisión del mercadillo ' + fmtCr(comisionU) + ' cr). Se guarda ese neto.') : null,
+        h('b', { className: 'mono' }, fmtCr(pCr) + ' c'), ' por unidad (comisión del mercadillo ' + fmtCr(comisionU) + ' c). Se guarda ese neto.') : null,
       ganancia !== null ? h('div', { style: { marginTop: 6 } }, 'Ganancia real: ',
-        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' cr'),
+        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
         ' · margen ', fmtPct(costoU ? (pCr - costoU) / costoU : 0)) : null,
       !publicado && moneda === 'creditos' && pValido && calcularComision(p) > 0 ? h('div', { className: 'suave', style: { marginTop: 6, fontSize: 12 } },
-        'Si lo vendiste en el mercadillo de Habbo.es, a ' + fmtCr(p) + ' cr te llegaron ' + fmtCr(p - calcularComision(p)) + ' cr: anota esa cifra.') : null,
+        'Si lo vendiste en el mercadillo de Habbo.es, a ' + fmtCr(p) + ' c te llegaron ' + fmtCr(p - calcularComision(p)) + ' c: anota esa cifra.') : null,
       pCr !== null && pCr < costoU ? h('div', { className: 'neg', style: { marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' } }, h(Ico, { name: 'alert', size: 14 }), 'Por debajo del costo de este lote') : null) : null,
     error ? h('div', { className: 'aviso aviso-rojo' }, error) : null,
     h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 } },

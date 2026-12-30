@@ -20,7 +20,7 @@ import { gruposPorPrecioLista, repartirFifo, etiquetaLote } from '../core/lotes.
 import { textoAmbito } from '../core/kekos.js';
 
 function texto(n) { return String(n).replace('.', ','); }
-function fmtLista(g) { return fmtLg(g.precio_lista) + (g.moneda_lista === 'lingos' ? ' L' : ' cr'); }
+function fmtLista(g) { return fmtLg(g.precio_lista) + (g.moneda_lista === 'lingos' ? ' L' : ' c'); }
 
 export function VenderFurniModal(props) {
   var furni = props.furni;
@@ -60,7 +60,7 @@ export function VenderFurniModal(props) {
     _submitGuard(enviando, setEnviando, function () {
       return API.post('/api/furnis/' + furni.id + '/vender', Object.assign({ cantidad: q, precio_lista: g.precio_lista, precio_venta: p, fecha_venta: fecha }, props.ambito))
         .then(function (r) {
-          if (r) props.onGuardado(r, q + ' und de ' + furni.nombre + ' vendidas · entraron ' + (lingos ? fmtLg(netoU * q) + ' L' : fmtCr(netoU * q) + ' cr'));
+          if (r) props.onGuardado(r, q + ' und de ' + furni.nombre + ' vendidas · entraron ' + (lingos ? fmtLg(netoU * q) + ' L' : fmtCr(netoU * q) + ' c'));
         });
     });
   }
@@ -88,11 +88,11 @@ export function VenderFurniModal(props) {
       h(Fld, { label: 'Fecha de venta' }, h('input', { className: 'inp', type: 'date', value: fecha, onChange: function (e) { setFecha(e.target.value); } }))),
     qValida && pValido ? h('div', { className: 'aviso' },
       lingos ? h('div', null, 'En lingos no hay comisión: se guarda ', h('b', { className: 'mono' }, fmtLg(p) + ' L'), ' por unidad.')
-        : h('div', null, 'Entra a tu monedero: ', h('b', { className: 'mono' }, fmtCr(netoU) + ' cr'), ' por unidad (comisión ' + fmtCr(comisionU) + ' cr) · total ',
-            h('b', { className: 'mono' }, fmtCr(netoU * q) + ' cr'), '. Se guarda ese neto.'),
+        : h('div', null, 'Entra a tu monedero: ', h('b', { className: 'mono' }, fmtCr(netoU) + ' c'), ' por unidad (comisión ' + fmtCr(comisionU) + ' c) · total ',
+            h('b', { className: 'mono' }, fmtCr(netoU * q) + ' c'), '. Se guarda ese neto.'),
       h('div', { style: { marginTop: 6 } }, tomas.length === 1 ? 'Sale del lote ' + etiquetaLote(tomas[0].lote) : 'Salen de ' + tomas.length + ' lotes (' + tomas.map(function (t) { return etiquetaLote(t.lote); }).join(', ') + ')',
         ', lo publicado hace más tiempo · ganancia real ',
-        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' cr'),
+        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
         ' · margen ', fmtPct(costo ? ganancia / costo : 0))) : null,
     error ? h('div', { className: 'aviso aviso-rojo' }, error) : null,
     h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 } },

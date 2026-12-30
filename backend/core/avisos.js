@@ -126,7 +126,7 @@ function textoGanancia(ventas) {
   const conocidas = ventas.filter((v) => v.ganancia_cr !== null && v.ganancia_cr !== undefined && !isNaN(Number(v.ganancia_cr)));
   if (!conocidas.length) return '';
   const g = conocidas.reduce((s, v) => s + Number(v.ganancia_cr), 0);
-  return g >= 0 ? ' · +' + cifra(g) + ' cr de ganancia' : ' · ' + cifra(-g) + ' cr de pérdida';
+  return g >= 0 ? ' · +' + cifra(g) + ' c de ganancia' : ' · ' + cifra(-g) + ' c de pérdida';
 }
 
 // El aviso de las ventas de UN keko.
@@ -140,11 +140,11 @@ function avisoVentasKeko(keko, ventas) {
     return {
       keko, destino, ventas: n, por_asignar: n,
       titulo: una ? 'Venta por asignar en ' + keko : n + ' ventas por asignar en ' + keko,
-      cuerpo: listaVentas(pendientes) + (una ? ' a ' + cifra(pendientes[0].precio) + ' cr: no se supo de qué lote salió. Ábrela para asignarla.'
+      cuerpo: listaVentas(pendientes) + (una ? ' a ' + cifra(pendientes[0].precio) + ' c: no se supo de qué lote salió. Ábrela para asignarla.'
         : ': no se supo de qué lote salieron. Ábrelas para asignarlas.'),
     };
   }
-  const detalle = casadas.length === 1 && n === 1 ? ' a ' + cifra(casadas[0].precio) + ' cr' : '';
+  const detalle = casadas.length === 1 && n === 1 ? ' a ' + cifra(casadas[0].precio) + ' c' : '';
   const resto = pendientes.length ? ' · ' + pendientes.length + (pendientes.length === 1 ? ' quedó por asignar' : ' quedaron por asignar') : '';
   return {
     keko, destino, ventas: n, por_asignar: pendientes.length,

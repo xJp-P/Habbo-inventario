@@ -286,19 +286,19 @@ async function main() {
   const ventaAv = (extra) => ({ keko: 'Sol_Demo', nombre: 'Corona Estrella', precio: 128, ganancia_cr: 10, por_asignar: false, ...extra });
   let aV = avV.avisar([ventaAv()]);
   assert.deepEqual([aV.length, aV[0].titulo, aV[0].cuerpo, aV[0].silencioso, aV[0].destino],
-    [1, 'Vendido en Sol_Demo', '1 × Corona Estrella a 128 cr · +10 cr de ganancia', false, { vista: 'inventario', filtro: 'vendido', keko: 'Sol_Demo' }]);
+    [1, 'Vendido en Sol_Demo', '1 × Corona Estrella a 128 c · +10 c de ganancia', false, { vista: 'inventario', filtro: 'vendido', keko: 'Sol_Demo' }]);
   relojV = 30 * 1000;
   aV = avV.avisar([ventaAv(), ventaAv(), ventaAv({ nombre: 'Cama Criogénica Negra', numero_ltd: 1475, precio: 210, ganancia_cr: 5 }), ventaAv({ keko: '-DemoNoche', nombre: 'Trono HC', ganancia_cr: -3 })]);
   assert.deepEqual(aV.map((a) => [a.titulo, a.cuerpo, a.silencioso]), [
-    ['Vendido en Sol_Demo: 3 ventas', '2 × Corona Estrella y 1 × Cama Criogénica Negra #1475 · +25 cr de ganancia', true],
-    ['Vendido en -DemoNoche', '1 × Trono HC a 128 cr · 3 cr de pérdida', false]], 'un aviso por keko; el segundo de Sol_Demo en 2 min, sin sonido');
+    ['Vendido en Sol_Demo: 3 ventas', '2 × Corona Estrella y 1 × Cama Criogénica Negra #1475 · +25 c de ganancia', true],
+    ['Vendido en -DemoNoche', '1 × Trono HC a 128 c · 3 c de pérdida', false]], 'un aviso por keko; el segundo de Sol_Demo en 2 min, sin sonido');
   aV = avV.avisar([ventaAv({ por_asignar: true, nombre: null, sprite_id: 98765, ganancia_cr: null, precio: 300 })]);
   assert.deepEqual([aV[0].titulo, aV[0].cuerpo, aV[0].destino.filtro],
-    ['Venta por asignar en Sol_Demo', '1 × un furni sin registrar (sprite 98765) a 300 cr: no se supo de qué lote salió. Ábrela para asignarla.', 'por_asignar']);
+    ['Venta por asignar en Sol_Demo', '1 × un furni sin registrar (sprite 98765) a 300 c: no se supo de qué lote salió. Ábrela para asignarla.', 'por_asignar']);
   aV = avV.avisar([ventaAv(), ventaAv({ por_asignar: true }), ventaAv({ por_asignar: true, nombre: 'Trono HC' })]);
-  assert.deepEqual([aV[0].titulo, aV[0].cuerpo, aV[0].destino.filtro], ['Vendido en Sol_Demo: 3 ventas', '1 × Corona Estrella · +10 cr de ganancia · 2 quedaron por asignar', 'por_asignar']);
+  assert.deepEqual([aV[0].titulo, aV[0].cuerpo, aV[0].destino.filtro], ['Vendido en Sol_Demo: 3 ventas', '1 × Corona Estrella · +10 c de ganancia · 2 quedaron por asignar', 'por_asignar']);
   aV = avV.avisar(['A', 'B', 'C', 'D', 'E'].map((x) => ventaAv({ nombre: 'Furni ' + x })));
-  assert.equal(aV[0].cuerpo, '1 × Furni A, 1 × Furni B y 3 furnis más · +50 cr de ganancia', 'una lista larga se resume');
+  assert.equal(aV[0].cuerpo, '1 × Furni A, 1 × Furni B y 3 furnis más · +50 c de ganancia', 'una lista larga se resume');
   ok('avisos de ventas del Sniper: uno por keko y rafaga (lo vendido agrupado, LTD con su numero, ganancia o perdida; las por asignar abren la bandeja); seguidos, sin sonido');
 
   // ── Avisos de lo que vuelve del Mercadillo (migracion 20261017000000) ──
@@ -600,7 +600,7 @@ async function main() {
   const csvH = hist.csv(hist.ordenar(hist.filtrar(filasH, { ...hist.FILTROS_INICIALES, rango: 'hoy' }, ahoraH), 'fecha'));
   const lineasCsv = csvH.split('\r\n');
   assert.ok(csvH.startsWith('﻿') && csvH.endsWith('\r\n'), 'BOM y fin de linea de Windows');
-  assert.equal(lineasCsv[0], '﻿Fecha;Hora;Furni;LTD;Keko;Cantidad;Precio c/u;Moneda;Comisión (cr);Entró (cr);Costo (cr);Ganancia (cr);Margen;Origen;Registrada por;Lote');
+  assert.equal(lineasCsv[0], '﻿Fecha;Hora;Furni;LTD;Keko;Cantidad;Precio c/u;Moneda;Comisión (c);Entró (c);Costo (c);Ganancia (c);Margen;Origen;Registrada por;Lote');
   assert.equal(lineasCsv[1], '2026-10-03;14:10;Cara con Cicatrices;1475;Demo4.8;1;45;Créditos;3;42;23;19;82,61%;Sniper;El Sniper;1');
   assert.equal(lineasCsv[2], '2026-10-03;11:00;Fontana Monstruo Punzante;;Demo4.8;1;320;Créditos;7;313;;;;Por asignar;El Sniper;', 'la por asignar: sin costo, ganancia ni lote');
   assert.equal(lineasCsv[4], '2026-10-03;;Pato HC;;bodega uno;1;4;Lingos;0;200;95;105;110,53%;Manual;Tú (antes de la 1.9.0);3', 'sin hora; lingos');
@@ -676,13 +676,13 @@ async function main() {
   const fzT = { disponible: true, unidades: 2, fantasmas: [{ keko: 'Sol_Demo', unidades: 2, lotes_fantasma: [77] }] };
   const casiT = (a, b, que) => assert.ok(Math.abs(Number(a) - Number(b)) < 1e-9, `${que} (${a} vs ${b})`);
 
-  // La cifra doble: cr enteros con punto de miles; L con dos decimales; sin iconos y siempre «L».
-  assert.deepEqual(tab.cifraDoble(11389, { tasa: 50 }), { principal: { texto: '11.389', unidad: 'cr' }, secundaria: { texto: '227,78', unidad: 'L' }, tono: null, titulo: '11.389 cr = 227,78 L (1 L = 50 cr)' });
+  // La cifra doble: creditos («c») enteros con punto de miles; L con dos decimales; sin iconos y siempre «L».
+  assert.deepEqual(tab.cifraDoble(11389, { tasa: 50 }), { principal: { texto: '11.389', unidad: 'c' }, secundaria: { texto: '227,78', unidad: 'L' }, tono: null, titulo: '11.389 c = 227,78 L (1 L = 50 c)' });
   assert.deepEqual(tab.cifraDoble(11389, { tasa: 50, moneda: 'L' }).principal, { texto: '227,78', unidad: 'L' }, 'el interruptor pone los L grandes');
   assert.deepEqual([tab.cifraDoble(3576, { signo: true }).principal.texto, tab.cifraDoble(3576, { signo: true }).secundaria.texto, tab.cifraDoble(3576, { signo: true }).tono], ['+3.576', '+71,52', 'pos']);
   assert.deepEqual([tab.cifraDoble(-10, { signo: true }).principal.texto, tab.cifraDoble(-10, { signo: true }).secundaria.texto, tab.cifraDoble(-10, { signo: true }).tono], ['−10', '−0,20', 'neg']);
   assert.deepEqual([tab.cifraDoble(0, { cero: true }), tab.cifraDoble(0.4, { signo: true }).principal.texto, tab.cifraDoble(0.4, { signo: true }).tono], [null, '0', null], 'cero: guion; casi cero, sin signo');
-  assert.deepEqual([tab.cifraDoble(120, { tasa: 60 }).secundaria.texto, tab.cifraDoble(120, { tasa: 60 }).titulo], ['2,00', '120 cr = 2,00 L (1 L = 60 cr)'], 'con otra tasa');
+  assert.deepEqual([tab.cifraDoble(120, { tasa: 60 }).secundaria.texto, tab.cifraDoble(120, { tasa: 60 }).titulo], ['2,00', '120 c = 2,00 L (1 L = 60 c)'], 'con otra tasa');
   assert.equal(tab.cifraDoble(1234567.6).principal.texto, '1.234.568');
 
   // Lo de ahora: igual que el Resumen viejo (calculos.js) con los mismos lotes.
@@ -723,12 +723,6 @@ async function main() {
   assert.deepEqual([dorT.costo, dorT.unidades, tab.diasEnMano({ fecha_compra: '2026-10-09' }, ahoraT), tab.diasEnMano({ fecha_compra: null }, ahoraT)], [350, 4, 0, null]);
   assert.deepEqual(tab.dormido([loteT({ id: 99, estado: 'comprado', pendiente: true, cantidad: 1, costo_total_cr: 10, fecha_compra: '2026-09-01' })], ahoraT).lotes, [], 'lo por revisar no esta dormido, aunque sea viejo');
 
-  // El ciclo: cada etapa con sus unidades, su dinero y a donde lleva.
-  const cicloT = tab.ciclo(comprasT, realT('30'), ahoraT);
-  assert.deepEqual(cicloT.map((e) => [e.clave, e.unidades, e.dinero]), [['revisar', 4, 472], ['mano', 11, 650], ['publicado', 5, 1610], ['vendido', 6, realT('30').entro]]);
-  assert.deepEqual([cicloT[1].dormidos, cicloT[2].caducadas, cicloT[2].caducanHoy, cicloT[2].destino.vista, cicloT[3].destino.vista], [2, 2, 1, 'mercadillo', 'historial'],
-    'lo tuyo publicado no cuenta como caducado (la app no lo sigue)');
-
   // Necesita tu atencion: una sola bandeja, por prioridad, y el filtro de keko.
   const fuentesT = { compras: comprasT, porAsignar: paT, auditoria: audT, fantasmas: fzT };
   const atT = (k) => tab.atencion(fuentesT, k, ahoraT);
@@ -738,6 +732,7 @@ async function main() {
   assert.deepEqual([porT.perdida.titulo, porT.perdida.detalle, porT.perdida.dinero, porT.perdida.destino], ['1 furni publicado deja pérdida', 'Dragón Fiel: su precio no cubre lo que costó', -10, { vista: 'mercadillo' }]);
   assert.deepEqual([porT.por_revisar.dinero, porT.auditoria.detalle, porT.auditoria.destino, porT.caducan_hoy.detalle], [472, 'Sol_Demo', { vista: 'auditoria', keko: 'Sol_Demo' }, 'Lámpara Dragón Oro Rosa en 1 h'],
     'la Auditoria de un solo keko abre ese keko');
+  assert.deepEqual(atT('todos').map((a) => a.kekos), [['-DemoNoche'], ['-DemoNoche'], ['Sol_Demo'], ['Sol_Demo'], ['Sol_Demo'], ['-DemoNoche'], ['-DemoNoche']], 'cada aviso dice de que kekos es');
   assert.deepEqual([atT('zbodega'), atT('-demonoche').map((a) => a.tipo), atT('sol_demo').map((a) => a.tipo)],
     [[], ['perdida', 'por_asignar', 'caducadas', 'caducan_hoy'], ['por_revisar', 'fantasmas', 'auditoria']], 'cada keko ve solo lo suyo');
   assert.deepEqual(atT('-demonoche')[0].destino, { vista: 'mercadillo', keko: '-demonoche' });
@@ -754,10 +749,9 @@ async function main() {
   casiT(pkT.reduce((s, k) => s + k.parte, 0), 1, 'las partes suman el 100 %');
   assert.deepEqual([pkT[1].inventario_en, pkT[0].inventario_en, pkT[4].capital], [audT.kekos[0].recibido_en, null, 50]);
 
-  // Destacados y el pie.
+  // Destacados.
   assert.deepEqual(tab.masPorCobrar(comprasT).map((g) => [g.furni_id, g.valor, g.ltds]), [[20, 957, [45]], [22, 120, []], [23, 70, []], [21, -10, []]]);
   assert.deepEqual(tab.masVendidos(realT('30').filas).map((g) => [g.furni_id, g.unidades, g.valor]), [[11, 3, 57], [30, 2, 110], [14, 1, 15]], 'por unidades vendidas en el periodo');
-  assert.deepEqual(tab.pieDatos(comprasT), { furnis: 11, conStock: 9, compras: 16 });
 
   // Los chips de keko y el keko guardado.
   const chipsT = tab.kekosDelResumen(comprasT, kekosT);
@@ -777,18 +771,73 @@ async function main() {
   const rotoT = { getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); } };
   assert.deepEqual([tab.leerPreferencias(rotoT), tab.leerPreferencias(null), tab.leerPreferencias({ getItem: () => '{roto' })], [tab.PREFERENCIAS_INICIALES, tab.PREFERENCIAS_INICIALES, tab.PREFERENCIAS_INICIALES]);
   tab.guardarPreferencias(rotoT, tab.PREFERENCIAS_INICIALES);
-  assert.deepEqual(tab.PREFERENCIAS_INICIALES, { keko: 'todos', periodo: '30', moneda: 'cr', destacados: 'cobrar' }, 'al abrir: todos los kekos, 30 dias, cr y «Más por vender»');
-  // El Lingo es siempre «L» y sin iconos en TODA la app (decision del dueño, v2.0.0): ninguna
-  // pantalla dice «lg», usa el diamante ni escribe «N lingos» detras de una cifra.
+  assert.deepEqual(tab.PREFERENCIAS_INICIALES, { keko: 'todos', periodo: '30', moneda: 'cr', destacados: 'cobrar' }, 'al abrir: todos los kekos, 30 dias, creditos (la clave guardada sigue siendo «cr») y «Más por vender»');
+  // En TODA la app el Lingo es «L» (v2.0.0) y el credito «c» (30-12-2026), sin iconos: ninguna
+  // pantalla ni aviso dice «cr» o «lg», usa el diamante ni escribe «N lingos» detras de una cifra.
   const jsDe = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? jsDe(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []);
+  // Los textos entre comillas de un archivo (sin sus comentarios) que cumplen `regla`, sin repetir.
+  const textosCon = (archivo, regla) => [...new Set((fs.readFileSync(archivo, 'utf8').replace(/^\s*\/\/.*$/gm, '').match(/'(?:[^'\\\n]|\\.)*'/g) || []).filter((t) => regla.test(t.slice(1, -1))))];
+  assert.deepEqual(textosCon(path.join(__dirname, '..', 'backend', 'core', 'avisos.js'), /(^|[ (\d])cr(?=$|[ ).,:;·/])/), [], 'los avisos del sistema tambien dicen «c»');
   for (const archivo of jsDe(path.join(__dirname, '..', 'public', 'js')).filter((f) => path.basename(f) !== 'iconos.js')) {
     assert.doesNotMatch(fs.readFileSync(archivo, 'utf8'), /' lg\b|'diamond'|\+ ' lingos/, path.relative(path.join(__dirname, '..'), archivo) + ': el Lingo es «L», sin «lg», sin diamante y sin «N lingos»');
+    if (path.basename(archivo) !== 'changelogs.js') assert.deepEqual(textosCon(archivo, /(^|[ (\d])cr(?=$|[ ).,:;·/])/), /(tablero|Resumen)\.js$/.test(archivo) ? ["'cr'"] : [], path.basename(archivo) + ': el credito es «c» (la clave guardada, no)');
     // «Por cobrar» se llama «por vender» en lo que se lee (v2.3.0); las novedades viejas no se reescriben.
     if (path.basename(archivo) !== 'changelogs.js') assert.doesNotMatch(fs.readFileSync(archivo, 'utf8').replace(/^\s*\/\/.*$/gm, ''), /por cobrar/i, path.basename(archivo) + ': en pantalla dice «por vender»');
   }
   const resumenVista = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Resumen.js'), 'utf8');
-  for (const texto of ["'Ganancia por vender'", "h('th', null, 'Por vender')", "['cobrar', 'Más por vender',"]) assert.ok(resumenVista.includes(texto), 'el Resumen dice ' + texto + ' (la clave guardada sigue siendo «cobrar»)');
-  ok('Resumen nuevo (logica): la cifra doble (cr y L, sin iconos; en toda la app el Lingo es «L», sin «lg» ni diamante); capital, por cobrar y ventas iguales al Resumen viejo; periodos con el dia local y su periodo anterior (tambien «Este mes» en enero y en marzo); variacion; capital dormido desde 14 dias; el ciclo; la bandeja de avisos por prioridad y por keko; por keko suma el total; destacados; preferencias con almacenamiento roto');
+  for (const texto of ["'Ganancia por vender'", "h('span', null, 'Por vender')", "['cobrar', 'Más por vender',"]) assert.ok(resumenVista.includes(texto), 'el Resumen dice ' + texto + ' (la clave guardada sigue siendo «cobrar»)');
+  ok('Resumen (logica): la cifra doble (c y L, sin iconos; en toda la app el credito es «c» y el Lingo «L», sin «cr», «lg» ni diamante); capital, por cobrar y ventas iguales al Resumen viejo; periodos con el dia local y su periodo anterior (tambien «Este mes» en enero y en marzo); variacion; capital dormido desde 14 dias; la bandeja de avisos por prioridad y por keko (cada uno dice de cual); por keko suma el total; destacados; preferencias con almacenamiento roto');
+
+  // ── «El titular» (30-12-2026): la curva, la comparacion en palabras y su vista ──
+  const cur = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'curva.js')).href);
+  for (const p of ['7', '30', 'mes', 'todo']) for (const k of ['todos', 'sol_demo', 'zbodega', '-demonoche', '']) {
+    const real = realT(p, k), c = cur.acumulada(tab.serieRendimiento(filasT, p, k, ahoraT), real.ganancia, ahoraT), n = c.puntos.length;
+    if (!n) { assert.equal(real.filas.length === 0 || p === 'todo', true); continue; }
+    casiT(c.puntos[n - 1].acumulado, real.ganancia, `la curva termina en la cifra grande (${p}, ${k})`);
+    casiT(c.inicio + c.puntos.reduce((s, x) => s + x.ganancia, 0), real.ganancia, 'y suma tramo a tramo');
+    assert.equal(c.puntos[n - 1].hastaTexto, 'Hasta hoy');
+  }
+  const todoC = cur.acumulada(tab.serieRendimiento(filasT, 'todo', 'todos', ahoraT), 332, ahoraT);
+  casiT(todoC.inicio, realT('todo').filas.filter((f) => !f.dia).reduce((s, f) => s + Number(f.ganancia || 0), 0), 'lo vendido sin dia (el Excel) va de entrada');
+  const diaC = cur.acumulada(tab.serieRendimiento(filasT, '30', 'todos', ahoraT), 182, ahoraT);
+  assert.deepEqual([diaC.inicio, diaC.puntos[0].hastaTexto, diaC.puntos[0].tramo, diaC.puntos[29].tramo], [0, 'Hasta el 10 sept', 'Ese día', 'Hoy']);
+  const puntoC = (clave, hasta, ganancia) => ({ clave, desde: clave, hasta, ganancia, ventas: 1, porAsignar: 0 });
+  const semC = cur.acumulada({ por: 'semana', puntos: [puntoC('2026-09-28', '2026-10-04', 5), puntoC('2026-10-05', '2026-10-09', -2)] }, 3, ahoraT);
+  assert.deepEqual(semC.puntos.map((x) => [x.hastaTexto, x.tramo, x.acumulado]), [['Hasta el 4 oct', 'Esa semana', 5], ['Hasta hoy', 'Esta semana', 3]]);
+  assert.deepEqual(cur.acumulada({ por: 'mes', puntos: [puntoC('2026-09-01', '2026-09-30', 1), puntoC('2026-10-01', '2026-10-09', 1)] }, 2, ahoraT).puntos.map((x) => x.tramo), ['Ese mes', 'Este mes']);
+  assert.deepEqual([cur.acumulada(null, 0, ahoraT).puntos, cur.trazo([]), cur.trazo([[1, 2]]), cur.trazo([[0, 0], [3, 3]])], [[], '', 'M1 2', 'M0 0C1 1 2 2 3 3']);
+  // La linea no inventa picos: los puntos de control de cada tramo quedan entre sus dos extremos.
+  const ptsC = [[0, 10], [10, 10], [20, 40], [30, 41], [40, 15], [50, 15]], nC = cur.trazo(ptsC).split('C').slice(1).map((t) => t.split(' ').map(Number));
+  nC.forEach((t, i) => { const [a, b] = [ptsC[i][1], ptsC[i + 1][1]].sort((x, y) => x - y); assert.ok([t[1], t[3]].every((y) => y >= a - 0.1 && y <= b + 0.1), 'tramo ' + i); });
+  assert.deepEqual([0, 0.9, 7.2, 418, 9565, 10076, 25000].map(cur.pasoEje), [0, 0.25, 2, 200, 2500, 5000, 10000], 'como mucho tres lineas, en numeros redondos');
+  for (const max of [3, 41, 199, 5001, 87654]) assert.ok(max / cur.pasoEje(max) < 4 && max / cur.pasoEje(max) >= 1, 'el eje de ' + max);
+  assert.deepEqual([cur.marcasEje(diaC.puntos, 'dia', ahoraT).map((m) => m.i), cur.marcasEje([], 'dia', ahoraT), cur.marcasEje(semC.puntos.concat(semC.puntos), 'semana', ahoraT).map((m) => m.texto)], [[0, 7, 15, 22], [], ['28 sept', 'oct', 'sept']]);
+  const fraseT = (v, p) => tab.fraseVariacion(v, tab.textoPeriodo(p, ahoraT).comparado);
+  assert.deepEqual([fraseT({ tipo: 'sube', valor: 0.1239 }, '30'), fraseT({ tipo: 'baja', valor: -0.5 }, 'mes'), fraseT({ tipo: 'nuevo', valor: null }, '7'), fraseT({ tipo: 'nuevo', valor: null }, 'mes'), fraseT({ tipo: 'igual', valor: 0 }, '7'), fraseT({ tipo: 'baja', valor: null }, '7'), fraseT(null, '30'), fraseT({ tipo: 'sube', valor: 1 }, 'todo')],
+    ['Un 12,4% más que los 30 días anteriores.', 'Un 50,0% menos que del 1 al 9 de septiembre.', 'En los 7 días anteriores no hubo ganancia.', 'Del 1 al 9 de septiembre no hubo ganancia.', 'Lo mismo que los 7 días anteriores.', 'Menos que los 7 días anteriores.', '', '']);
+  // La vista: sin tarjetas; la otra moneda solo en el globo, del color del tema; el titular vivo.
+  assert.ok(!/className: 'card|title: /.test(resumenVista), 'el Resumen no usa tarjetas ni el globo blanco del sistema');
+  assert.ok(resumenVista.includes("'data-tip': c.secundaria.texto + ' ' + c.secundaria.unidad") && resumenVista.includes('p.hastaTexto') && resumenVista.includes('p ? p.acumulado : real.ganancia'));
+  const appJsR = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
+  for (const pieza of ["id: 'cab-vista'", "id: 'cab-acciones'", 'h(Globo)']) assert.ok(appJsR.includes(pieza), 'app.js: ' + pieza);
+
+  // Los temas «Grafito» y «Plomo»: el texto y los colores se leen (4,5:1) sobre el fondo, las
+  // tarjetas y su propia etiqueta; lo elegido de un selector y los botones verdes, tambien.
+  const cssR = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'styles.css'), 'utf8');
+  const luz = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.substr(i, 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const temas = {};
+  for (const [nombre, regla] of [['Grafito', /:root,\[data-theme="dark"\]\{([^}]+)\}/], ['Plomo', /\[data-theme="light"\]\{\n([^}]+)\}/]]) {
+    const t = temas[nombre] = Object.fromEntries([...regla.exec(cssR)[1].matchAll(/--([\w-]+):(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
+    const lee = (texto, fondo) => assert.ok(contraste(t[texto], t[fondo]) >= 4.5, `${nombre}: --${texto} sobre --${fondo} (${contraste(t[texto], t[fondo]).toFixed(2)})`);
+    for (const texto of ['text', 'text2', 'text3', 'green', 'blue', 'red', 'yellow', 'purple', 'gold']) for (const fondo of ['bg', 'bg2', 'bg3']) lee(texto, fondo);
+    for (const color of ['green', 'blue', 'red', 'yellow', 'purple']) { lee(color, color + '-bg'); lee('text2', color + '-bg'); }
+    for (const texto of ['text', 'text2', 'text3', 'green']) lee(texto, 'lado');
+    lee('bg', 'text'); lee('boton', 'green2'); lee('boton', 'green3');
+  }
+  assert.deepEqual([temas.Grafito.bg, temas.Plomo.bg, Object.keys(temas.Grafito).sort().join()], ['#1f1f1f', '#d2d4d5', Object.keys(temas.Plomo).sort().join()], 'los dos temas aprobados, con los mismos tokens');
+  for (const archivo of [['public', 'css', 'styles.css'], ['electron', 'main.js'], ['electron', 'inicio.html']]) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', ...archivo), 'utf8'), /#0d1117|#161b22|#2ea043|#238636/, archivo.join('/') + ': sin los colores viejos');
+  ok('Resumen «El titular»: la curva termina en la ganancia realizada en cada periodo y keko, sin picos inventados; rotulos por dia, semana y mes; la comparacion en palabras; una moneda a la vista y sin tarjetas; Grafito y Plomo con 4,5:1 de contraste en textos, colores, etiquetas y botones');
 
   // ── Kekos manuales (v2.1.0): sin caducidad y con el precio editable (core/kekos.js,
   // core/caducidad.js, core/tablero.js y core/precio.js) ──
@@ -817,10 +866,8 @@ async function main() {
   const atM = (sn) => tab.atencion({ ...fuentesT, sniper: sn }, 'todos', ahoraT).map((a) => a.tipo);
   assert.deepEqual(atM(snM), atT('todos').map((a) => a.tipo), 'con los kekos de verdad, la bandeja de siempre');
   assert.deepEqual(atM(snSinJ), ['perdida', 'por_asignar', 'por_revisar', 'fantasmas', 'auditoria'], 'en un keko manual, sin «caducadas» ni «caduca hoy»');
-  const cicM = tab.ciclo(comprasT, realT('30'), ahoraT, snSinJ);
-  assert.deepEqual([cicM[2].caducadas, cicM[2].caducanHoy, tab.ciclo(comprasT, realT('30'), ahoraT, snM)[2].caducadas], [0, 0, 2]);
   const tabM = tab.tablero({ compras: comprasT, filas: filasT, kekos: kekosT, sniper: snSinJ, auditoria: audT, porAsignar: paT, fantasmas: fzT }, { keko: 'todos', periodo: '30' }, ahoraT);
-  assert.deepEqual([tabM.ciclo[2].caducadas, tabM.atencion.some((a) => a.tipo === 'caducadas' || a.tipo === 'caducan_hoy')], [0, false], 'tablero pasa `sniper` al ciclo y a la bandeja');
+  assert.equal(tabM.atencion.some((a) => a.tipo === 'caducadas' || a.tipo === 'caducan_hoy'), false, 'tablero pasa `sniper` a la bandeja');
 
   // El plan de cambiar el precio (core/precio.js): lo que hara cambiar_precio_lista.
   const pubP = (id, horas, cantidad, compra, lista, extra) => ({ id, estado: 'publicado', keko: 'zBodega', cantidad, precio_compra_cr: compra, precio_lista: lista,
@@ -1090,7 +1137,7 @@ async function main() {
   ventanaFalsa.min = true;
   avisador.alEvento({ tipo: 'catalogo-nuevo', titulo: 'Catálogo', cuerpo: 'Nuevo' });
   assert.equal(NotificacionFalsa.creadas.length, 1, 'el aviso del catalogo esta apagado en las preferencias');
-  const evVen = { tipo: 'ventas', avisos: [{ keko: 'Sol_Demo', titulo: 'Vendido en Sol_Demo', cuerpo: '1 × Corona Estrella a 128 cr · +10 cr de ganancia', silencioso: false,
+  const evVen = { tipo: 'ventas', avisos: [{ keko: 'Sol_Demo', titulo: 'Vendido en Sol_Demo', cuerpo: '1 × Corona Estrella a 128 c · +10 c de ganancia', silencioso: false,
     destino: { vista: 'inventario', filtro: 'vendido', keko: 'Sol_Demo' } }] };
   avisador.alEvento(evVen);
   const toastV = NotificacionFalsa.creadas[NotificacionFalsa.creadas.length - 1];
@@ -2678,9 +2725,10 @@ async function main() {
       casi(t.realizado.ganancia, r.vendido.ganancia_cr, 'la ganancia realizada');
       casi(t.realizado.costo, r.vendido.costo_cr, 'el costo de lo vendido');
       casi(t.realizado.comision, r.vendido.comision_cr, 'la comision pagada');
-      assert.deepEqual([t.capital.mano.unidades, t.capital.revisar.unidades, t.capital.publicado.unidades, t.realizado.unidades, t.pie.compras],
-        [r.en_mano.unidades, r.por_revisar.unidades, r.publicado.unidades, r.vendido.unidades, r.datos.compras_registradas], `${cuando}: unidades`);
+      assert.deepEqual([t.capital.mano.unidades, t.capital.revisar.unidades, t.capital.publicado.unidades, t.realizado.unidades],
+        [r.en_mano.unidades, r.por_revisar.unidades, r.publicado.unidades, r.vendido.unidades], `${cuando}: unidades`);
       assert.deepEqual(tab.perdidas(d.compras).map((g) => g.furni_id), r.datos.perdidas.map((f) => f.id), `${cuando}: los furnis con perdida son los del Mercadillo`);
+      casi(t.curva.puntos[t.curva.puntos.length - 1].acumulado, r.vendido.ganancia_cr, 'la curva termina en la ganancia realizada');
       casi(t.porKeko.reduce((s, k) => s + k.capital, 0), t.capital.total.costo, 'por keko: el capital');
       casi(t.porKeko.reduce((s, k) => s + k.porCobrar, 0), t.porCobrar.ganancia, 'por keko: por cobrar');
       casi(t.porKeko.reduce((s, k) => s + k.realizada, 0), t.realizado.ganancia, 'por keko: lo realizado');
@@ -2692,11 +2740,11 @@ async function main() {
     assert.deepEqual(tTab.atencion.map((a) => [a.tipo, a.n]), [['perdida', 1], ['por_revisar', 1], ['auditoria', 1], ['caducadas', 1]], 'la bandeja: la perdida, lo por revisar, la diferencia de la Auditoria (la foto vacia de Sol_Demo no trae lo por revisar) y la caducada del Sniper');
     assert.deepEqual(tTab.destacados.dormido.lotes.map((x) => x.lote.nombre), ['Trono HC'], 'el Trono comprado el 1 de septiembre esta dormido');
     const bodegaTb = tab.tablero({ compras: dTb.compras, filas: dTb.filas, kekos: dTb.kekos, auditoria: dTb.aud, porAsignar: dTb.pend }, { keko: 'bodega', periodo: '30' }, Date.now());
-    assert.deepEqual([bodegaTb.atencion.map((a) => a.tipo), bodegaTb.realizado.ventas, bodegaTb.ciclo[2].unidades], [['perdida'], 2, 2], 'Bodega: su perdida, sus 2 ventas de hoy y lo suyo publicado');
+    assert.deepEqual([bodegaTb.atencion.map((a) => a.tipo), bodegaTb.realizado.ventas, bodegaTb.capital.publicado.unidades], [['perdida'], 2, 2], 'Bodega: su perdida, sus 2 ventas de hoy y lo suyo publicado');
     // Con otra tasa del Lingo (las Alas y el tradeo valen otra cosa) y tras deshacer una venta, todo sigue cuadrando.
     await negTb.fijarTasa(60);
     ({ d: dTb, t: tTab } = await cuadraTb('con la tasa en 60'));
-    assert.equal(tab.cifraDoble(tTab.capital.total.costo, { tasa: dTb.resumen.tasa }).titulo.endsWith('(1 L = 60 cr)'), true);
+    assert.equal(tab.cifraDoble(tTab.capital.total.costo, { tasa: dTb.resumen.tasa }).titulo.endsWith('(1 L = 60 c)'), true);
     await negTb.revertirVenta(vfTb.ventas[0].venta_id);
     await cuadraTb('tras deshacer una venta');
     await tb.cerrar();
@@ -3016,14 +3064,14 @@ async function main() {
       'desde un lote, solo ese lote');
     const errPm = (p) => p.then(() => null, (e) => e);
     let e1 = await errPm(negPm.cambiarPrecioLote(lC, { precio: 500, precio_lista: 999 }));
-    assert.deepEqual([e1.code, /Ya no hay unidades de ese furni publicadas a 999 cr en zBodega/.test(e1.message), Number(enPm(await lotesPm(), lC).precio_lista)], [409, true, 420],
+    assert.deepEqual([e1.code, /Ya no hay unidades de ese furni publicadas a 999 c en zBodega/.test(e1.message), Number(enPm(await lotesPm(), lC).precio_lista)], [409, true, 420],
       'si el precio cambio mientras tanto, avisa y no toca otro');
 
     // D) Errores: el mismo precio, mas unidades de las que hay, un precio no entero, sin keko y lo que no esta publicado.
     e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 420, precio: 420 }));
     assert.deepEqual([e1.code, /Es el mismo precio/.test(e1.message)], [400, true]);
     e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 420, precio: 410, cantidad: 2 }));
-    assert.deepEqual([e1.code, /Solo hay 1 unidad\(es\) publicadas a 420 cr en zBodega/.test(e1.message)], [400, true]);
+    assert.deepEqual([e1.code, /Solo hay 1 unidad\(es\) publicadas a 420 c en zBodega/.test(e1.message)], [400, true]);
     e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 420, precio: 410.5 }));
     assert.deepEqual([e1.code, /entero/.test(e1.message)], [400, true], 'el servidor pide un entero');
     const rpcPm = (args) => pmk.rpc('cambiar_precio_lista', { p_furni_id: alas.id, p_keko: 'zBodega', p_precio_lista: 420, p_moneda_lista: 'creditos', p_precio_nuevo: 410, ...args });
@@ -3058,7 +3106,7 @@ async function main() {
     const lL = await publicarPm(2, 300, 450, 30);
     await pmk.pg.query("update public.compras set precio_lista = 9, moneda_lista = 'lingos' where id = $1", [lL]);
     e1 = await errPm(negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 9, precio: 10 }));
-    assert.deepEqual([e1.code, /a 9 cr en zBodega/.test(e1.message)], [409, true], 'las unidades a 9 cr no tocan las que estan a 9 L');
+    assert.deepEqual([e1.code, /a 9 c en zBodega/.test(e1.message)], [409, true], 'las unidades a 9 cr no tocan las que estan a 9 L');
     planP = await planPm(9, 2, 9, 'lingos');
     assert.deepEqual([planP.valido, planP.antes.comision], [true, 0]);
     rPm = await negPm.cambiarPrecioFurni(alas.id, { keko: 'zBodega', precio_lista: 9, moneda_lista: 'lingos', precio: 9 });
@@ -5329,7 +5377,7 @@ async function main() {
     assert.equal(evVivo.ventas, 2, 'el aviso de eventos cuenta las ventas');
     assert.deepEqual([evVentas.avisos.length, evVentas.avisos[0].titulo, evVentas.avisos[0].destino],
       [1, 'Vendido en KekoVivo: 2 ventas', { vista: 'inventario', filtro: 'por_asignar', keko: 'KekoVivo' }]);
-    assert.equal(evVentas.avisos[0].cuerpo, '1 × Sprite 990777 (suelo) · +' + (150 - comision.calcularComision(150) - 100) + ' cr de ganancia · 1 quedó por asignar');
+    assert.equal(evVentas.avisos[0].cuerpo, '1 × Sprite 990777 (suelo) · +' + (150 - comision.calcularComision(150) - 100) + ' c de ganancia · 1 quedó por asignar');
     h = await pedir(puerto, 'GET', '/api/ventas-por-asignar');
     assert.deepEqual(h.json.ventas.map((v) => [v.keko, v.sprite_id, v.causa]), [['KekoVivo', 990778, 'sin_furni']]);
     ok('ventas del Sniper en la app: la API de la bandeja (lista, valida y responde 404); una rafaga de ventas llega en vivo y el servidor publica un aviso por keko con lo vendido y lo que quedo por asignar');

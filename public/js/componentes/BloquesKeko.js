@@ -64,7 +64,7 @@ export var COLORES_COMPOSICION = ['var(--green)', 'var(--blue)', 'var(--purple)'
 
 function porcentaje(p) { var x = p * 100; return x > 0 && x < 1 ? '<1%' : Math.round(x) + '%'; }
 function nombreParte(p) { return p.otros ? 'Otros ' + p.otros + (p.otros === 1 ? ' furni' : ' furnis') : p.nombre || 'Furni sin nombre'; }
-function textoDinero(d) { return (d.tipo === 'ganancia' && d.valor > 0 ? '+' : '') + fmtCr(d.valor) + ' cr'; }
+function textoDinero(d) { return (d.tipo === 'ganancia' && d.valor > 0 ? '+' : '') + fmtCr(d.valor) + ' c'; }
 
 // La dona: cuantos furnis distintos hay y como se reparte el dinero entre ellos.
 function Dona(props) {
@@ -74,7 +74,7 @@ function Dona(props) {
     h('span', { className: 'mono' }, fmtCr(c.furnis)));
 }
 
-// «15 lotes · 65 und · 1.558 cr»: con la ventana angosta quedan los numeros (styles.css).
+// «15 lotes · 65 und · 1.558 c»: con la ventana angosta quedan los numeros (styles.css).
 function Capsula(props) {
   var r = props.resumen;
   var d = r.dinero;
@@ -94,7 +94,7 @@ function GloboComposicion(props) {
   var c = props.composicion;
   var t = props.textos || {};
   return h('div', { className: 'globo', role: 'tooltip', id: props.id },
-    h('div', { className: 'globo-t' }, t.titulo, h('span', { className: 'mono' }, fmtCr(c.total) + ' cr')),
+    h('div', { className: 'globo-t' }, t.titulo, h('span', { className: 'mono' }, fmtCr(c.total) + ' c')),
     h('div', { className: 'globo-barra' }, c.partes.map(function (p, i) {
       return h('i', { key: i, style: { flexGrow: p.valor, background: COLORES_COMPOSICION[p.indice] } });
     })),
@@ -113,7 +113,7 @@ function GloboComposicion(props) {
 function BarraComposicion(props) {
   return h('div', { className: 'comp', 'aria-hidden': true }, props.composicion.partes.map(function (p, i) {
     return h('i', { key: i, style: { flexGrow: p.valor, background: COLORES_COMPOSICION[p.indice] },
-      title: nombreParte(p) + ' · ' + fmtCr(p.valor) + ' cr · ' + porcentaje(p.porcentaje) });
+      title: nombreParte(p) + ' · ' + fmtCr(p.valor) + ' c · ' + porcentaje(p.porcentaje) });
   }));
 }
 

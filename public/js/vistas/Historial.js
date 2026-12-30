@@ -74,12 +74,12 @@ function Tarjetas(props) {
       h('span', { className: 'h-kpi-fondo' }, h(Ico, { name: 'recibo', size: 64, sw: 1.5 }))),
     h('div', { className: 'h-kpi' },
       h('div', { className: 'h-kpi-l' }, h(Ico, { name: 'moneda', size: 12 }), 'Entró (neto)'),
-      h('div', { className: 'h-kpi-v' }, fmtCr(m.entro), h('small', null, 'cr')),
-      h('div', { className: 'h-kpi-s' }, 'Comisión pagada ' + fmtCr(m.comision) + ' cr · costo ' + fmtCr(m.costo) + ' cr'),
+      h('div', { className: 'h-kpi-v' }, fmtCr(m.entro), h('small', null, 'c')),
+      h('div', { className: 'h-kpi-s' }, 'Comisión pagada ' + fmtCr(m.comision) + ' c · costo ' + fmtCr(m.costo) + ' c'),
       h('span', { className: 'h-kpi-fondo' }, h(Ico, { name: 'moneda', size: 64, sw: 1.5 }))),
     h('div', { className: 'h-kpi ganancia' + (m.ganancia < 0 ? ' neg' : '') },
       h('div', { className: 'h-kpi-l' }, h(Ico, { name: m.ganancia < 0 ? 'bajando' : 'trending', size: 12 }), 'Ganancia'),
-      h('div', { className: 'h-kpi-v ' + (m.ganancia < 0 ? 'neg' : 'pos') }, signo(m.ganancia), h('small', null, 'cr')),
+      h('div', { className: 'h-kpi-v ' + (m.ganancia < 0 ? 'neg' : 'pos') }, signo(m.ganancia), h('small', null, 'c')),
       h('div', { className: 'h-kpi-s' }, 'Margen ' + (m.margen === null ? '—' : fmtPct(m.margen)) + ' · Sniper ' + signo(m.sniper.ganancia) + ' · manual ' + signo(m.manual.ganancia)),
       h('div', { className: 'h-reparto' },
         h('i', { style: { flexGrow: totalGan ? Math.max(0, m.sniper.ganancia) / totalGan : 0, background: 'var(--green)' } }),
@@ -91,7 +91,7 @@ function Tarjetas(props) {
           h(IconoFurni, { classname: m.mejor.classname, revision: m.mejor.revision, size: 38 }),
           h('div', { style: { minWidth: 0 } },
             h('div', { className: 'nom', title: m.mejor.nombre }, m.mejor.nombre),
-            h('div', { className: 'h-kpi-s' }, h('b', { className: 'mono ' + claseSigno(m.mejor.ganancia) }, signo(m.mejor.ganancia) + ' cr'),
+            h('div', { className: 'h-kpi-s' }, h('b', { className: 'mono ' + claseSigno(m.mejor.ganancia) }, signo(m.mejor.ganancia) + ' c'),
               ' en ' + m.mejor.ventas + (m.mejor.ventas === 1 ? ' venta' : ' ventas'))))
         : h('div', { className: 'h-kpi-s', style: { marginTop: 12 } }, 'Sin ventas en este filtro'),
       h('span', { className: 'h-kpi-fondo' }, h(Ico, { name: 'trofeo', size: 64, sw: 1.5 })))));
@@ -130,7 +130,7 @@ function Grafico(props) {
   return h('div', { className: 'h-grafico' },
     h('div', { className: 'h-grafico-cab' },
       h('b', null, TITULO_GRAFICO[por]),
-      h('span', { className: 'mono ' + claseSigno(s.total.ganancia) }, signo(s.total.ganancia) + ' cr'),
+      h('span', { className: 'mono ' + claseSigno(s.total.ganancia) }, signo(s.total.ganancia) + ' c'),
       h('span', null, '· clic en ' + (por === 'dia' ? 'un día para ver solo ese día' : por === 'semana' ? 'una semana para ver solo esa semana' : 'un mes para ver solo ese mes')),
       // Lo importado del Excel no tiene dia: no cabe en ninguna barra (las tarjetas si lo cuentan).
       s.total.sinDia ? h('span', { title: 'Las ventas importadas del Excel no tienen fecha: cuentan en las tarjetas y en el libro, pero no en el gráfico' },
@@ -147,7 +147,7 @@ function Grafico(props) {
         var hs = g > 0 && positivos ? g * escala * Math.max(0, p.sniper) / positivos : 0;
         var hm = g > 0 && positivos ? g * escala * Math.max(0, p.manual) / positivos : 0;
         var hn = g < 0 ? -g * escala : 0;
-        var etiqueta = tituloPunto(p, por, props.ahora) + ': ' + (vacio ? 'sin ventas' : signo(g) + ' cr en ' + p.ventas + (p.ventas === 1 ? ' venta' : ' ventas'));
+        var etiqueta = tituloPunto(p, por, props.ahora) + ': ' + (vacio ? 'sin ventas' : signo(g) + ' c en ' + p.ventas + (p.ventas === 1 ? ' venta' : ' ventas'));
         return h('button', { key: p.clave, type: 'button', className: 'h-barra' + (vacio ? ' vacia' : '') + (elegido(p) ? ' sel' : ''), disabled: vacio,
             style: { paddingBottom: base, '--base': base + 'px' }, 'aria-label': etiqueta, 'aria-pressed': elegido(p),
             onClick: function () { setTip(null); props.onElegir(elegido(p) ? null : { desde: p.desde, hasta: p.hasta }); },
@@ -161,10 +161,10 @@ function Grafico(props) {
       h('b', null, tituloPunto(tip.p, por, props.ahora)),
       tip.p.ventas ? [
         h('div', { key: 'v', className: 'fila' }, h('span', null, tip.p.ventas + (tip.p.ventas === 1 ? ' venta' : ' ventas')),
-          h('span', { className: 'mono ' + claseSigno(tip.p.ganancia) }, signo(tip.p.ganancia) + ' cr')),
+          h('span', { className: 'mono ' + claseSigno(tip.p.ganancia) }, signo(tip.p.ganancia) + ' c')),
         h('div', { key: 's', className: 'fila tenue' }, h('span', null, 'Sniper'), h('span', { className: 'mono' }, signo(tip.p.sniper))),
         h('div', { key: 'm', className: 'fila tenue' }, h('span', null, 'Manual'), h('span', { className: 'mono' }, signo(tip.p.manual))),
-        h('div', { key: 'e', className: 'fila tenue' }, h('span', null, 'Entró'), h('span', { className: 'mono' }, fmtCr(tip.p.entro) + ' cr')),
+        h('div', { key: 'e', className: 'fila tenue' }, h('span', null, 'Entró'), h('span', { className: 'mono' }, fmtCr(tip.p.entro) + ' c')),
       ] : h('div', { className: 'tenue' }, 'Sin ventas'),
       tip.p.porAsignar ? h('div', { className: 'fila txt-azul' }, h('span', null, 'Por asignar'), h('span', { className: 'mono' }, tip.p.porAsignar)) : null) : null);
 }
@@ -367,11 +367,11 @@ export function HistorialView(props) {
       h('div', { key: 'g', className: 'detalle-grid' },
         dato('Lote', 'Nº ' + l.id + (x.origen_id ? ' · dividido del Nº ' + x.origen_id : '')),
         compacto ? dato('Keko', k.origen === 'sin' ? 'Sin keko' : k.nombre) : null,
-        dato('Precio de venta', x.precio === null ? '-' : fmtLg(x.precio) + (x.moneda === 'lingos' ? ' L (≈ ' + fmtCr(x.cantidad ? x.entro / x.cantidad : 0) + ' cr)' : ' cr') + ' c/u'),
-        dato('Comisión de Habbo', x.mercadillo ? fmtCr(x.comision) + ' cr' : 'sin comisión'),
-        dato('Entró', fmtCr(x.entro) + ' cr'),
-        dato('Costo', costoU === null ? '-' : fmtLg(Math.round(costoU * 100) / 100) + ' cr c/u · ' + fmtCr(x.costo) + ' cr'),
-        dato('Ganancia', x.ganancia === null ? '-' : h('span', { className: claseSigno(x.ganancia) }, signo(x.ganancia) + ' cr' + (x.margen !== null ? ' · ' + fmtPct(x.margen) : ''))),
+        dato('Precio de venta', x.precio === null ? '-' : fmtLg(x.precio) + (x.moneda === 'lingos' ? ' L (≈ ' + fmtCr(x.cantidad ? x.entro / x.cantidad : 0) + ' c)' : ' c') + ' por unidad'),
+        dato('Comisión de Habbo', x.mercadillo ? fmtCr(x.comision) + ' c' : 'sin comisión'),
+        dato('Entró', fmtCr(x.entro) + ' c'),
+        dato('Costo', costoU === null ? '-' : fmtLg(Math.round(costoU * 100) / 100) + ' c por unidad · ' + fmtCr(x.costo) + ' c'),
+        dato('Ganancia', x.ganancia === null ? '-' : h('span', { className: claseSigno(x.ganancia) }, signo(x.ganancia) + ' c' + (x.margen !== null ? ' · ' + fmtPct(x.margen) : ''))),
         estuvo ? dato('Estuvo publicado', estuvo) : null,
         dato('Registrada por', registrada),
         dato('Cuándo', x.dia ? tituloDia(x.dia, ahora) + (x.conHora ? ' · ' + horaDe(x.momento) : ' · sin hora') : 'Sin fecha')),
@@ -389,8 +389,8 @@ export function HistorialView(props) {
   function detallePorAsignar(x, k) {
     return [
       h('div', { key: 'g', className: 'detalle-grid' },
-        dato('Vendido a', fmtCr(x.precio) + ' cr (precio de lista)'),
-        dato('Entró', fmtCr(x.entro) + ' cr · comisión ' + fmtCr(x.comision)),
+        dato('Vendido a', fmtCr(x.precio) + ' c (precio de lista)'),
+        dato('Entró', fmtCr(x.entro) + ' c · comisión ' + fmtCr(x.comision)),
         compacto ? dato('Keko', k.nombre || 'Sin keko') : null,
         dato('Registrada por', h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, h(Ico, { name: 'radar', size: 13, color: 'var(--blue)' }),
           'El Sniper' + (sniperDe(x.keko) ? ' · ' + sniperDe(x.keko) : ''))),

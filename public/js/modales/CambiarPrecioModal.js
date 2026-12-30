@@ -8,7 +8,7 @@
 // que las de un lote, el mas antiguo se divide. El precio nuevo va en creditos (el Mercadillo
 // de Habbo vende en creditos), con «Ingresar precio neto» como en Publicar. Bajo el precio, una
 // linea con su equivalente en L y lo que te entra (sin la caja de Publicar: repetia el antes →
-// ahora, decision del dueño); despues, el antes → ahora en cr y L. Todo sale de core/precio.js,
+// ahora, decision del dueño); despues, el antes → ahora en c y L. Todo sale de core/precio.js,
 // el plan exacto de cambiar_precio_lista.
 //   furni, keko (nombre), lotes (lo publicado de ese furni en ese keko) o lote (uno solo), tasa
 //   onClose, onGuardado(r, mensaje)
@@ -26,7 +26,7 @@ import { gruposDePrecio, planCambioPrecio } from '../core/precio.js';
 var NF_L = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 var NETO_MAXIMO = 192080;
 
-function textoLista(g) { return g.moneda_lista === 'lingos' ? fmtLg(g.precio_lista) + ' L' : fmtCr(g.precio_lista) + ' cr'; }
+function textoLista(g) { return g.moneda_lista === 'lingos' ? fmtLg(g.precio_lista) + ' L' : fmtCr(g.precio_lista) + ' c'; }
 function conSigno(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + fmtCr(Math.abs(n)); }
 function texto(n) { return String(n).replace('.', ','); }
 
@@ -50,7 +50,7 @@ export function CambiarPrecioModal(props) {
 
   var L = function (cr) { return NF_L.format(cr / tasa); };
   var dobleCr = function (cr, signo) {
-    return [h('span', { key: 'c', className: 'mono' }, (signo ? conSigno(cr) : fmtCr(cr)) + ' cr'),
+    return [h('span', { key: 'c', className: 'mono' }, (signo ? conSigno(cr) : fmtCr(cr)) + ' c'),
       h('span', { key: 'l', className: 'cp-l' }, (signo && cr ? (cr > 0 ? '+' : '−') : '') + NF_L.format(Math.abs(cr) / tasa) + ' L')];
   };
   var q = leerNumero(cant);
@@ -78,7 +78,7 @@ export function CambiarPrecioModal(props) {
       return API.post(ruta, cuerpo).then(function (r) {
         if (!r) return;
         var divididos = (r.lotes || []).filter(function (x) { return x.dividido_de; });
-        props.onGuardado(r, furni.nombre + ': ' + r.cantidad + ' und ahora a ' + fmtCr(plan.ahora.lista) + ' cr en ' + props.keko
+        props.onGuardado(r, furni.nombre + ': ' + r.cantidad + ' und ahora a ' + fmtCr(plan.ahora.lista) + ' c en ' + props.keko
           + (divididos.length ? ' · el lote Nº ' + divididos[0].dividido_de + ' se dividió' : ''));
       });
     });
@@ -86,17 +86,17 @@ export function CambiarPrecioModal(props) {
 
   var total = grupos.reduce(function (s, x) { return s + x.unidades; }, 0);
   var sub = unLote
-    ? 'Lote ' + etiquetaLote(unLote) + ' · ' + unLote.cantidad + (unLote.cantidad === 1 ? ' und publicada en ' : ' und publicadas en ') + props.keko + ' · compra ' + fmtLg(unLote.precio_compra_cr) + ' cr c/u'
+    ? 'Lote ' + etiquetaLote(unLote) + ' · ' + unLote.cantidad + (unLote.cantidad === 1 ? ' und publicada en ' : ' und publicadas en ') + props.keko + ' · compra ' + fmtLg(unLote.precio_compra_cr) + ' c por unidad'
     : total + (total === 1 ? ' und publicada en ' : ' und publicadas en ') + props.keko + (grupos.length > 1 ? ' · ' + grupos.length + ' precios de lista' : ' a ' + textoLista(g));
 
   // Debajo del precio: su equivalente en L y lo que te entra (con «neto», el precio calculado).
   var eco = !plan.ahora ? 'Por unidad, en créditos'
-    : modoNeto ? h('span', null, 'Precio de lista calculado: ', h('b', { className: 'mono' }, fmtCr(plan.ahora.lista) + ' cr'), ' ', h('span', { className: 'cp-lg' }, L(plan.ahora.lista) + ' L'), ' · comisión ' + fmtCr(plan.ahora.comision) + ' cr')
-    : h('span', null, h('span', { className: 'cp-lg' }, L(plan.ahora.lista) + ' L'), ' · al venderse te entran ', h('b', { className: 'mono pos' }, fmtCr(plan.ahora.neto) + ' cr'), ' (comisión ' + fmtCr(plan.ahora.comision) + ' cr)');
+    : modoNeto ? h('span', null, 'Precio de lista calculado: ', h('b', { className: 'mono' }, fmtCr(plan.ahora.lista) + ' c'), ' ', h('span', { className: 'cp-lg' }, L(plan.ahora.lista) + ' L'), ' · comisión ' + fmtCr(plan.ahora.comision) + ' c')
+    : h('span', null, h('span', { className: 'cp-lg' }, L(plan.ahora.lista) + ' L'), ' · al venderse te entran ', h('b', { className: 'mono pos' }, fmtCr(plan.ahora.neto) + ' c'), ' (comisión ' + fmtCr(plan.ahora.comision) + ' c)');
 
   var detalle = null;
   if (sinPrecioParaNeto) {
-    detalle = h('div', { className: 'aviso aviso-rojo' }, 'Ningún precio de lista deja ese neto: lo máximo que puede entrar por unidad es ' + fmtCr(NETO_MAXIMO) + ' cr.');
+    detalle = h('div', { className: 'aviso aviso-rojo' }, 'Ningún precio de lista deja ese neto: lo máximo que puede entrar por unidad es ' + fmtCr(NETO_MAXIMO) + ' c.');
   } else if (plan.error && !plan.mismo) {
     detalle = h('div', { className: 'aviso aviso-rojo' }, plan.error);
   } else if (plan.ahora) {
@@ -112,23 +112,23 @@ export function CambiarPrecioModal(props) {
       h('table', { key: 't', className: 'cp-tabla' },
         h('thead', null, h('tr', null, h('th', null), h('th', null, 'Antes'), h('th', null), h('th', null, 'Ahora'))),
         h('tbody', null,
-          fila('Precio de lista c/u', g.moneda_lista === 'lingos' ? [h('span', { key: 'c', className: 'mono' }, textoLista(g)), h('span', { key: 'l', className: 'cp-l' }, '= ' + fmtCr(plan.antes.lista) + ' cr')] : dobleCr(plan.antes.lista), dobleCr(plan.ahora.lista)),
-          fila('Comisión c/u', [h('span', { key: 'c', className: 'mono' }, fmtCr(plan.antes.comision) + ' cr'), g.moneda_lista === 'lingos' ? h('span', { key: 'l', className: 'cp-l' }, 'en lingos no hay') : null],
-            h('span', { className: 'mono' }, fmtCr(plan.ahora.comision) + ' cr')),
+          fila('Precio de lista c/u', g.moneda_lista === 'lingos' ? [h('span', { key: 'c', className: 'mono' }, textoLista(g)), h('span', { key: 'l', className: 'cp-l' }, '= ' + fmtCr(plan.antes.lista) + ' c')] : dobleCr(plan.antes.lista), dobleCr(plan.ahora.lista)),
+          fila('Comisión c/u', [h('span', { key: 'c', className: 'mono' }, fmtCr(plan.antes.comision) + ' c'), g.moneda_lista === 'lingos' ? h('span', { key: 'l', className: 'cp-l' }, 'en lingos no hay') : null],
+            h('span', { className: 'mono' }, fmtCr(plan.ahora.comision) + ' c')),
           fila('Te entraría (' + q + ' und)', dobleCr(plan.entraAntes), dobleCr(plan.entraAhora)),
           fila('Ganancia esperada (' + q + ' und)', dobleCr(plan.gananciaAntes, true), dobleCr(plan.gananciaAhora, true), plan.gananciaAhora > 0 ? 'pos' : plan.gananciaAhora < 0 ? 'neg' : '',
-            dif && !plan.mismo ? h('span', { className: 'cp-delta ' + (dif > 0 ? 'sube' : 'baja') }, (dif > 0 ? '▲ ' : '▼ ') + conSigno(dif) + ' cr') : null))),
+            dif && !plan.mismo ? h('span', { className: 'cp-delta ' + (dif > 0 ? 'sube' : 'baja') }, (dif > 0 ? '▲ ' : '▼ ') + conSigno(dif) + ' c') : null))),
       plan.mismo
         ? h('div', { key: 'm', className: 'aviso' }, plan.error)
         : h('div', { key: 'a', className: 'aviso' },
-            h('div', null, q === 1 ? 'Cambia ' : 'Cambian ', h('b', { className: 'mono' }, q), ' und a ', h('b', { className: 'mono' }, fmtCr(plan.ahora.lista) + ' cr'), ': ',
+            h('div', null, q === 1 ? 'Cambia ' : 'Cambian ', h('b', { className: 'mono' }, q), ' und a ', h('b', { className: 'mono' }, fmtCr(plan.ahora.lista) + ' c'), ': ',
               partes.reduce(function (acc, x, i) { return acc.concat(i ? [' y '] : [], x); }, []),
               q < g.unidades ? (g.unidades - q === 1 ? '. Queda 1 und' : '. Quedan ' + (g.unidades - q) + ' und') + ' a ' + textoLista(g) : '', '.'),
             h('div', { className: 'suave', style: { marginTop: 6, fontSize: 12 } },
               (plan.tomas.length > 1 || q < g.unidades ? 'Van primero las publicadas hace más tiempo. ' : '') + 'La fecha de publicación no cambia.')),
       plan.perdida && !plan.mismo
         ? h('div', { key: 'p', className: 'neg', style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 } }, h(Ico, { name: 'alert', size: 14 }),
-            'A ' + fmtCr(plan.ahora.lista) + ' cr no cubre lo que costó' + (plan.minimo !== null ? ': el mínimo para no perder es ' + fmtCr(plan.minimo) + ' cr.' : '.'))
+            'A ' + fmtCr(plan.ahora.lista) + ' c no cubre lo que costó' + (plan.minimo !== null ? ': el mínimo para no perder es ' + fmtCr(plan.minimo) + ' c.' : '.'))
         : null,
     ];
   }
@@ -157,7 +157,7 @@ export function CambiarPrecioModal(props) {
         h('input', { type: 'checkbox', checked: modoNeto, onChange: function (e) { cambiarModo(e.target.checked); } }),
         'Ingresar precio neto (lo que quiero que me entre); la app calcula el precio de lista'),
       g.moneda_lista === 'lingos' ? h('div', { className: 'cp-nota' }, h(Ico, { name: 'alert', size: 12 }),
-        'Este precio estaba en lingos (vino del Excel). El Mercadillo de Habbo vende en créditos: el nuevo queda en cr.') : null),
+        'Este precio estaba en lingos (vino del Excel). El Mercadillo de Habbo solo vende en créditos: el nuevo también.') : null),
     detalle,
     h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 } },
       h('button', { className: 'btn', onClick: props.onClose }, 'Cancelar'),

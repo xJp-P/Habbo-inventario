@@ -107,7 +107,7 @@ function LineaTramo(props) {
   return h('div', null,
     h('div', { className: 'aud-tramo' + (t ? '' : ' sin-costo') },
       h('span', { className: 'aud-tramo-txt' }, h('b', null, unidades(props.unidades)),
-        t ? [' a ', h('b', { key: 'c', className: 'mono' }, fmtLg(t.costo) + ' cr'), ' c/u'] : ' sin costo conocido'),
+        t ? [' a ', h('b', { key: 'c', className: 'mono' }, fmtLg(t.costo) + ' c'), ' por unidad'] : ' sin costo conocido'),
       t && t.medio ? h('span', { className: 'tag tag-ambar', title: 'Lotes comprados a precios distintos: el costo es su promedio, tomados en el orden en que se compraron' },
         h(Ico, { name: 'alert', size: 11 }), 'El precio es un promedio calculado (FIFO)') : null,
       h('button', { className: 'btn btn-chico' + (props.abierto ? ' activo' : ''), onClick: props.onAbrir },
@@ -410,7 +410,7 @@ export function AuditoriaView(props) {
       h('span', { className: 'mono' }, 'Nº ' + l.lote_id), l.numero_ltd ? h(EtiquetaLtd, { numero: l.numero_ltd }) : null,
       h('b', { className: 'mono' }, l.cantidad + ' und'),
       h('span', null, (l.keko ? 'en ' + l.keko : 'sin keko') + ' · publicada ' + fmtHace(l.publicado_en) + ' ' + (l.publicado_por === 'manual' ? 'por ti' : 'por el Sniper')
-        + (l.precio_lista !== null && l.precio_lista !== undefined ? ' a ' + fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ' cr') : '')),
+        + (l.precio_lista !== null && l.precio_lista !== undefined ? ' a ' + fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ' c') : '')),
       l.caducada ? h(EtiquetaCaducada, {})
         : h('span', { className: 'tag tag-morado' }, h(Ico, { name: 'lock', size: 11, sw: 2.2 }), 'Vigente · caduca en ' + textoTiempo(r)));
   }
@@ -681,7 +681,7 @@ export function AuditoriaView(props) {
       verOfertas ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 } }, aud.mercadillo.quitadas.map(function (q) {
         return h('div', { key: q.offer_id, className: 'aud-top', style: { padding: '4px 0' } },
           h('div', { style: { flex: 1, minWidth: 200 } }, h(NombreFurni, { furni: furniDe(q), ltds: q.numero_ltd ? [q.numero_ltd] : [] })),
-          h('span', { className: 'aud-cant' }, 'a la venta a ', h('b', null, fmtLg(q.precio)), ' cr'),
+          h('span', { className: 'aud-cant' }, 'a la venta a ', h('b', null, fmtLg(q.precio)), ' c'),
           h('button', { className: 'btn btn-chico', disabled: enviando, onClick: function () {
             enviar('/api/auditoria/mercadillo/quitar', { keko: K, ofertas: [q.offer_id], quitar: false }, nombreDe(q) + ': su oferta vuelve a la auditoría');
           } }, 'Incluir de nuevo'));

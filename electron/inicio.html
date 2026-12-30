@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <!-- electron/inicio.html — ventana chica que se ve mientras la app busca actualizaciones y
-     arranca su servidor. Colores del tema oscuro de public/css/styles.css. -->
+     arranca su servidor. Colores del tema «Grafito» de public/css/styles.css. -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src file:">
 <title>Habbo Inventario</title>
 <style>
-  :root{--bg:#0d1117;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--text3:#6e7681;--green:#3fb950;--green2:#238636;--red:#f85149;--yellow:#d29922}
+  :root{--bg:#1f1f1f;--bg3:#343434;--border:#363636;--text:#ecebe8;--text2:#b8b7b2;--text3:#a09f9a;--green:#8ec99b;--green2:#42704d;--green3:#4b7856;--boton:#f4f7f3;--red:#de9a8e;--yellow:#d6b880}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
   body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
@@ -30,8 +30,8 @@
   button{font:inherit;font-size:12px;font-weight:700;padding:8px 16px;border-radius:8px;cursor:pointer;
     background:var(--bg3);color:var(--text);border:1px solid var(--border)}
   button:hover{border-color:var(--text3)}
-  button.primario{background:var(--green2);border-color:var(--green2);color:#fff}
-  button.primario:hover{background:#2ea043}
+  button.primario{background:var(--green2);border-color:var(--green2);color:var(--boton)}
+  button.primario:hover{background:var(--green3)}
 </style>
 </head>
 <body>

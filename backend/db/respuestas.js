@@ -11,9 +11,13 @@ function conCodigo(error, codigo) {
   return Object.assign(error, { codigo });
 }
 
+// En pantalla el credito es «c». Los mensajes de las migraciones ya instaladas dicen «cr» y no se
+// pueden editar: se cambian aqui («publicadas a 999 cr» -> «publicadas a 999 c»).
+function enPantalla(msg) { return String(msg).replace(/(\d) cr\b/g, '$1 c'); }
+
 function traducirError(e) {
   const code = String((e && e.code) || '');
-  const msg = (e && e.message) || 'Error de Supabase';
+  const msg = enPantalla((e && e.message) || 'Error de Supabase');
   const todo = msg + ' ' + ((e && e.details) || '');
   if (/^PT\d{3}$/.test(code)) return new ClientError(msg, Number(code.slice(2)));
   if (code === '23505') {

@@ -1,13 +1,13 @@
-// public/js/core/tablero.js — el Resumen nuevo (v2.0.0): el «centro de mando». Puro, sin React
-// ni red: npm run verificar lo prueba, tambien contra la base.
+// public/js/core/tablero.js — las cuentas del Resumen. Puro, sin React ni red: npm run verificar
+// lo prueba, tambien contra la base.
 //
-// Maqueta aprobada por el dueño el 09-10-2026 (decisiones 1A a 8A del plan y 1A a 6A de la
-// maqueta): barra de control (keko, periodo y moneda), tres cifras principales, el ciclo de los
-// furnis, rendimiento, «Necesita tu atencion», por keko y destacados. Requisito del dueño: todo
-// el dinero en las dos monedas (cr y L, sin iconos; el Lingo siempre es «L»).
+// Nacio con el «centro de mando» (v2.0.0, decisiones 1A a 8A); desde el 30-12-2026 lo dibuja «El
+// titular»: cada dato una sola vez y UNA moneda a la vista (la otra, al pasar el raton). En
+// pantalla el credito es «c» y el Lingo «L», sin iconos. Por dentro la preferencia sigue siendo
+// 'cr' (es la que ya esta guardada en cada equipo).
 //
 // De donde sale cada cosa:
-//   - Lo que hay AHORA (capital, por cobrar, el ciclo, la atencion, por keko, «capital dormido»):
+//   - Lo que hay AHORA (capital, por cobrar, la atencion, por keko, «capital dormido»):
 //     los lotes de v_compras tal cual (costo_total_cr, ganancia_cr, comision_cr). El periodo no
 //     lo toca (decision 3A). «Todo» da lo mismo que el Resumen viejo (calculos.js).
 //   - Lo REALIZADO (ganancia realizada, rendimiento, vendido, mas vendidos): las filas del
@@ -15,10 +15,11 @@
 //     Historial nunca se contradicen.
 //   - El filtro de keko (decision 2A) se aplica a todo; la clave es la de core/kekos.js
 //     ('' = sin keko, 'todos' = sin filtro).
-//   - Kekos manuales (v2.1.0): sus ofertas no caducan para la app (ni en el ciclo ni en la
-//     bandeja). `datos.sniper` = clavesSniper(kekos) de core/kekos.js; sin el, como antes.
+//   - Kekos manuales (v2.1.0): sus ofertas no caducan para la app (tampoco en los
+//     avisos). `datos.sniper` = clavesSniper(kekos) de core/kekos.js; sin el, como antes.
 
 import { filtrar, metricas, serieDiaria, sumarDias, hoyDe } from './historial.js';
+import { acumulada } from './curva.js';
 import { claveKeko, agruparPorKeko } from './kekos.js';
 import { caducada, delSniper, restante, sigueCaducidad } from './caducidad.js';
 
@@ -38,7 +39,7 @@ function lotesDe(compras) { return Array.isArray(compras) ? compras.filter(Boole
 function sumar(xs, f) { return xs.reduce(function (s, x) { return s + f(x); }, 0); }
 var DIA = /^\d{4}-\d{2}-\d{2}/;
 
-// ── Dinero: la cifra doble (cr y L) ──
+// ── Dinero: la cifra doble (c y L) ──
 var NF_CR = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
 var NF_L = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export function textoCr(n) { return NF_CR.format(Math.round(Math.abs(num(n)))); }
@@ -56,13 +57,13 @@ export function cifraDoble(cr, opciones) {
   var tono = !o.signo ? null : Math.round(v) > 0 ? 'pos' : Math.round(v) < 0 ? 'neg' : null;
   var sg = o.signo ? (tono === 'pos' ? '+' : tono === 'neg' ? '−' : '') : (Math.round(v) < 0 ? '−' : '');
   var lingos = v / tasa;
-  var enCr = { texto: sg + textoCr(v), unidad: 'cr' };
+  var enCr = { texto: sg + textoCr(v), unidad: 'c' };
   var enL = { texto: sg + textoL(lingos), unidad: 'L' };
   return {
     principal: o.moneda === 'L' ? enL : enCr,
     secundaria: o.moneda === 'L' ? enCr : enL,
     tono: tono,
-    titulo: sg + textoCr(v) + ' cr = ' + sg + textoL(lingos) + ' L (1 L = ' + NF_L.format(tasa).replace(/,00$/, '') + ' cr)',
+    titulo: sg + textoCr(v) + ' c = ' + sg + textoL(lingos) + ' L (1 L = ' + NF_L.format(tasa).replace(/,00$/, '') + ' c)',
   };
 }
 
@@ -156,6 +157,16 @@ export function variacion(actual, anterior) {
   return { tipo: Math.abs(v) < 0.0005 ? 'igual' : v > 0 ? 'sube' : 'baja', valor: v };
 }
 
+// Dicha en una frase: «Un 12,4 % más que los 30 días anteriores». comparado = textoPeriodo(...).comparado.
+export function fraseVariacion(v, comparado) {
+  if (!v || !comparado) return '';
+  var con = comparado.replace(/^vs\. /, '');
+  if (v.tipo === 'nuevo') return (/^los /.test(con) ? 'En ' + con : con.charAt(0).toUpperCase() + con.slice(1)) + ' no hubo ganancia.';
+  if (v.tipo === 'igual') return 'Lo mismo que ' + con + '.';
+  if (v.valor === null) return 'Menos que ' + con + '.';
+  return 'Un ' + (Math.abs(v.valor) * 100).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '% ' + (v.valor > 0 ? 'más' : 'menos') + ' que ' + con + '.';
+}
+
 // El grafico de rendimiento: la serie del Historial (por dia; en «Todo», por semana o por mes).
 export function serieRendimiento(filas, periodo, keko, ahora) {
   return serieDiaria(delFiltro(Array.isArray(filas) ? filas : [], keko), { rango: PERIODOS.indexOf(periodo) === -1 ? '30' : periodo }, ahora);
@@ -182,20 +193,6 @@ export function dormido(compras, ahora) {
   return { lotes: lotes, unidades: sumar(lotes, function (x) { return num(x.lote.cantidad); }), costo: sumar(lotes, function (x) { return num(x.lote.costo_total_cr); }) };
 }
 
-// ── El ciclo de tus furnis (decision 5A) ──
-// Por revisar → En mano → Publicado → Vendido (del periodo). Cada etapa lleva a su seccion.
-export function ciclo(compras, real, ahora, sniper) {
-  var c = capital(compras);
-  var pub = deEstado(compras, 'publicado');
-  var hoy = caducanHoy(pub, ahora, sniper);
-  return [
-    { clave: 'revisar', unidades: c.revisar.unidades, lotes: c.revisar.lotes, dinero: c.revisar.costo, destino: { vista: 'inventario', filtro: 'comprado' } },
-    { clave: 'mano', unidades: c.mano.unidades, lotes: c.mano.lotes, dinero: c.mano.costo, dormidos: dormido(compras, ahora).lotes.length, destino: { vista: 'inventario', filtro: 'comprado' } },
-    { clave: 'publicado', unidades: c.publicado.unidades, lotes: c.publicado.lotes, dinero: c.publicado.costo, caducadas: unidadesCaducadasSniper(pub, ahora, sniper), caducanHoy: hoy.ofertas, destino: { vista: 'mercadillo' } },
-    { clave: 'vendido', unidades: real ? real.unidades : 0, ventas: real ? real.ventas : 0, dinero: real ? real.entro : 0, destino: { vista: 'historial' } },
-  ];
-}
-
 // Lo del Sniper que se sigue: nunca lo de un keko manual (v2.1.0).
 function seSigue(l, sniper) { return delSniper(l) && sigueCaducidad(l, sniper); }
 function unidadesCaducadasSniper(pub, ahora, sniper) {
@@ -206,7 +203,7 @@ function caducanHoy(pub, ahora, sniper) {
   var xs = pub.filter(function (l) { if (!seSigue(l, sniper)) return false; var r = restante(l, ahora); return r !== null && r > 0 && r < DIA_MS; })
     .map(function (l) { return { lote: l, ms: restante(l, ahora) }; })
     .sort(function (a, b) { return a.ms - b.ms; });
-  return { ofertas: xs.length, unidades: sumar(xs, function (x) { return num(x.lote.cantidad); }), proxima: xs[0] || null };
+  return { ofertas: xs.length, unidades: sumar(xs, function (x) { return num(x.lote.cantidad); }), proxima: xs[0] || null, lotes: xs.map(function (x) { return x.lote; }) };
 }
 
 // Por furni (un grupo por furni_id), para las perdidas y los destacados.
@@ -239,7 +236,7 @@ export function perdidas(compras) {
 // ── Necesita tu atencion (decision 6A): una sola bandeja, por prioridad ──
 // fuentes: { compras, porAsignar (/api/ventas-por-asignar), auditoria (/api/auditoria/resumen),
 // fantasmas (/api/fantasmas), sniper (clavesSniper: lo caducado de un keko manual no avisa) }.
-// Cada aviso: { tipo, tono, titulo, detalle, dinero?, destino }.
+// Cada aviso: { tipo, tono, titulo, detalle, kekos (nombres), dinero?, destino }.
 // La vista agrega el dinero (en las dos monedas) al detalle.
 var PL = function (n, uno, varios) { return n === 1 ? uno : varios; };
 export function atencion(fuentes, keko, ahora) {
@@ -250,7 +247,7 @@ export function atencion(fuentes, keko, ahora) {
 
   var perd = perdidas(compras);
   if (perd.length) {
-    avisos.push({ tipo: 'perdida', tono: 'rojo', n: perd.length,
+    avisos.push({ tipo: 'perdida', tono: 'rojo', n: perd.length, kekos: nombresKekos([].concat.apply([], perd.map(function (g) { return g.kekos.map(function (k) { return { keko: k }; }); }))),
       titulo: perd.length + PL(perd.length, ' furni publicado deja pérdida', ' furnis publicados dejan pérdida'),
       detalle: perd[0].nombre + (perd.length > 1 ? ' y ' + (perd.length - 1) + ' más' : '') + ': ' + PL(perd.length, 'su precio no cubre', 'sus precios no cubren') + ' lo que costó',
       dinero: perd.reduce(function (s, g) { return s + g.valor; }, 0), signo: true, destino: Object.assign({ vista: 'mercadillo' }, conKeko) });
@@ -259,14 +256,15 @@ export function atencion(fuentes, keko, ahora) {
   var pa = f.porAsignar && f.porAsignar.disponible !== false && Array.isArray(f.porAsignar.ventas) ? delFiltro(f.porAsignar.ventas, keko) : [];
   if (pa.length) {
     var kpa = nombresKekos(pa);
-    avisos.push({ tipo: 'por_asignar', tono: 'azul', n: pa.length,
+    avisos.push({ tipo: 'por_asignar', tono: 'azul', n: pa.length, kekos: kpa,
       titulo: pa.length + PL(pa.length, ' venta del Sniper por asignar', ' ventas del Sniper por asignar'),
       detalle: 'No casaron con ningún lote' + (kpa.length ? ' de ' + lista(kpa) : ''), destino: Object.assign({ vista: 'inventario', filtro: 'por_asignar' }, conKeko) });
   }
 
-  var rev = bloqueCosto(compras.filter(function (l) { return l.estado === 'comprado' && l.pendiente; }));
+  var lotesRev = deEstado(compras, 'comprado', true);
+  var rev = bloqueCosto(lotesRev);
   if (rev.unidades) {
-    avisos.push({ tipo: 'por_revisar', tono: 'ambar', n: rev.unidades,
+    avisos.push({ tipo: 'por_revisar', tono: 'ambar', n: rev.unidades, kekos: nombresKekos(lotesRev),
       titulo: rev.unidades + ' und del Sniper por revisar', detalle: 'sin confirmar', dinero: rev.costo,
       destino: Object.assign({ vista: 'inventario', filtro: 'comprado' }, conKeko) });
   }
@@ -274,7 +272,7 @@ export function atencion(fuentes, keko, ahora) {
   var fz = f.fantasmas && f.fantasmas.disponible !== false && Array.isArray(f.fantasmas.fantasmas) ? delFiltro(f.fantasmas.fantasmas, keko) : [];
   var undFz = sumar(fz, function (x) { return num(x.unidades); });
   if (undFz) {
-    avisos.push({ tipo: 'fantasmas', tono: 'gris', n: undFz,
+    avisos.push({ tipo: 'fantasmas', tono: 'gris', n: undFz, kekos: nombresKekos(fz),
       titulo: undFz + PL(undFz, ' furni fantasma', ' furnis fantasma'), detalle: 'Cuentan dos veces: «Ver cómo limpiarlos» en el Mercadillo',
       destino: Object.assign({ vista: 'mercadillo' }, conKeko) });
   }
@@ -282,7 +280,7 @@ export function atencion(fuentes, keko, ahora) {
   var aud = f.auditoria && Array.isArray(f.auditoria.kekos) ? delFiltro(f.auditoria.kekos, keko).filter(function (k) { return num(k.pendientes) > 0; }) : [];
   var difs = sumar(aud, function (k) { return num(k.pendientes); });
   if (difs) {
-    avisos.push({ tipo: 'auditoria', tono: 'ambar', n: difs,
+    avisos.push({ tipo: 'auditoria', tono: 'ambar', n: difs, kekos: nombresKekos(aud),
       titulo: difs + PL(difs, ' diferencia en la Auditoría', ' diferencias en la Auditoría'), detalle: lista(nombresKekos(aud)),
       destino: Object.assign({ vista: 'auditoria' }, aud.length === 1 ? { keko: aud[0].keko } : conKeko) });
   }
@@ -290,14 +288,14 @@ export function atencion(fuentes, keko, ahora) {
   var pub = compras.filter(function (l) { return l.estado === 'publicado'; });
   var cad = unidadesCaducadasSniper(pub, ahora, f.sniper);
   if (cad) {
-    avisos.push({ tipo: 'caducadas', tono: 'ambar', n: cad,
+    avisos.push({ tipo: 'caducadas', tono: 'ambar', n: cad, kekos: nombresKekos(pub.filter(function (l) { return seSigue(l, f.sniper) && caducada(l, ahora); })),
       titulo: cad + PL(cad, ' und caducada', ' und caducadas'), detalle: 'Vuelven solas a Comprado con la próxima foto del Sniper',
       destino: Object.assign({ vista: 'inventario', filtro: 'publicado' }, conKeko) });
   }
 
   var hoy = caducanHoy(pub, ahora, f.sniper);
   if (hoy.ofertas) {
-    avisos.push({ tipo: 'caducan_hoy', tono: 'ambar', n: hoy.ofertas,
+    avisos.push({ tipo: 'caducan_hoy', tono: 'ambar', n: hoy.ofertas, kekos: nombresKekos(hoy.lotes),
       titulo: hoy.ofertas + PL(hoy.ofertas, ' oferta caduca hoy', ' ofertas caducan hoy'),
       detalle: (hoy.proxima.lote.nombre || 'Una oferta') + ' en ' + tiempoCorto(hoy.proxima.ms), proxima: hoy.proxima,
       destino: Object.assign({ vista: 'mercadillo' }, conKeko) });
@@ -352,18 +350,6 @@ export function masVendidos(filasPeriodo) {
     .sort(function (a, b) { return b.unidades - a.unidades || b.valor - a.valor || a.nombre.localeCompare(b.nombre); });
 }
 
-// ── El pie: las cuentas de «Datos rapidos» ──
-export function pieDatos(compras) {
-  var lotes = lotesDe(compras);
-  var furnis = {}, conStock = {};
-  lotes.forEach(function (l) {
-    furnis[l.furni_id] = 1;
-    if (l.estado === 'comprado' || l.estado === 'publicado') conStock[l.furni_id] = 1;
-  });
-  return { furnis: Object.keys(furnis).length, conStock: Object.keys(conStock).length,
-    compras: lotes.filter(function (l) { return l.origen_id === null || l.origen_id === undefined; }).length };
-}
-
 // ── Todo junto: lo que dibuja el Resumen ──
 // datos: { compras, filas (filasHistorial), kekos, auditoria, porAsignar, fantasmas }.
 // pref: { keko, periodo } (ya validadas con leerPreferencias / kekoVigente).
@@ -377,12 +363,10 @@ export function tablero(datos, pref, ahora) {
     porCobrar: porCobrar(compras),
     realizado: real,
     variacion: variacion(real, real.anterior),
-    ciclo: ciclo(compras, real, ahora, d.sniper || null),
-    serie: serieRendimiento(d.filas, p.periodo, p.keko, ahora),
+    curva: acumulada(serieRendimiento(d.filas, p.periodo, p.keko, ahora), real.ganancia, ahora),
     atencion: atencion({ compras: d.compras, porAsignar: d.porAsignar, auditoria: d.auditoria, fantasmas: d.fantasmas, sniper: d.sniper || null }, p.keko, ahora),
     porKeko: porKeko(d.compras, d.filas, d.kekos, d.auditoria, p.periodo, ahora),
     destacados: { cobrar: masPorCobrar(compras), vendidos: masVendidos(real.filas), dormido: dormido(compras, ahora) },
-    pie: pieDatos(compras),
   };
 }
 

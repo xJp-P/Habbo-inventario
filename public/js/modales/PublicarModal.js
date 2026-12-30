@@ -70,28 +70,28 @@ export function PublicarModal(props) {
   function publicar() {
     if (!qValida) { setError('La cantidad debe estar entre 1 y ' + total + '.'); return; }
     if (!pValido) {
-      setError(modoNeto && entradaValida ? 'Ningún precio de lista deja ese neto: el máximo que puede entrar por unidad es 192.080 cr.'
+      setError(modoNeto && entradaValida ? 'Ningún precio de lista deja ese neto: el máximo que puede entrar por unidad es 192.080 c.'
         : modoNeto ? 'Escribe cuánto quieres que te entre por unidad (en créditos).' : 'Escribe el precio de lista con que lo publicaste (en créditos).');
       return;
     }
     _submitGuard(enviando, setEnviando, function () {
       if (unLote) {
         return API.post('/api/compras/' + unLote.id + '/publicar', { cantidad: q, precio_lista: p }).then(function (r) {
-          if (r) props.onGuardado(r, q + ' und del lote Nº ' + unLote.id + ' de ' + furni.nombre + ' publicadas a ' + fmtCr(p) + ' cr'
+          if (r) props.onGuardado(r, q + ' und del lote Nº ' + unLote.id + ' de ' + furni.nombre + ' publicadas a ' + fmtCr(p) + ' c'
             + (r.dividida ? ' · el lote se dividió: quedan ' + (total - q) + ' en Comprado' : ' · el lote salió de Comprado'));
         });
       }
       return API.post('/api/furnis/' + furni.id + '/publicar', Object.assign({ cantidad: q, precio_lista: p }, props.ambito))
         .then(function (r) {
-          if (r) props.onGuardado(r, r.cantidad + ' und de ' + furni.nombre + ' publicadas a ' + fmtCr(p) + ' cr' + (r.en_mano ? ' · quedan ' + r.en_mano + ' en Comprado' + donde : ' · el furni salió de Comprado' + donde));
+          if (r) props.onGuardado(r, r.cantidad + ' und de ' + furni.nombre + ' publicadas a ' + fmtCr(p) + ' c' + (r.en_mano ? ' · quedan ' + r.en_mano + ' en Comprado' + donde : ' · el furni salió de Comprado' + donde));
         });
     });
   }
 
   return h(Modal, { titulo: unLote ? 'Publicar un lote en el mercadillo' : 'Publicar en el mercadillo', onClose: props.onClose },
     h(NombreFurni, { furni: unLote ? Object.assign({}, furni, { numero_ltd: unLote.numero_ltd }) : furni, sub: unLote
-      ? 'Lote ' + etiquetaLote(unLote) + ' · ' + total + ' und' + donde + ' · compra ' + fmtLg(unLote.precio_compra_cr) + ' cr c/u'
-      : total + ' und en mano' + donde + ' en ' + lotes.length + (lotes.length === 1 ? ' lote' : ' lotes') + ' · costo promedio ' + fmtLg(total ? costoTotal / total : 0) + ' cr' }),
+      ? 'Lote ' + etiquetaLote(unLote) + ' · ' + total + ' und' + donde + ' · compra ' + fmtLg(unLote.precio_compra_cr) + ' c por unidad'
+      : total + ' und en mano' + donde + ' en ' + lotes.length + (lotes.length === 1 ? ' lote' : ' lotes') + ' · costo promedio ' + fmtLg(total ? costoTotal / total : 0) + ' c' }),
     h('div', { className: 'aviso', style: { display: 'flex', gap: 8, alignItems: 'center', background: 'var(--purple-bg)', color: 'var(--purple)' } },
       h(Ico, { name: 'store', size: 14 }), 'Úsalo para lo que ya pusiste tú en el mercadillo de Habbo. Lo que publica el Sniper llega solo.'),
     h(Fld, { label: '¿Cuántas publicaste?' },
@@ -109,11 +109,11 @@ export function PublicarModal(props) {
     h('div', { className: 'par-precios' },
       h('div', { className: modoNeto ? 'calculado' : '' },
         h('div', { className: 'dato-l' }, 'Paga el comprador (precio de lista)', modoNeto ? h('span', { className: 'tag tag-gris', style: { marginLeft: 6 } }, 'calculado') : null),
-        h('div', { className: 'par-valor mono' }, pValido ? fmtCr(p) + ' cr' : '-')),
+        h('div', { className: 'par-valor mono' }, pValido ? fmtCr(p) + ' c' : '-')),
       h('div', { className: modoNeto ? '' : 'calculado' },
         h('div', { className: 'dato-l' }, 'Entra a tu monedero (neto)', modoNeto ? null : h('span', { className: 'tag tag-gris', style: { marginLeft: 6 } }, 'calculado')),
-        h('div', { className: 'par-valor mono pos' }, pValido ? fmtCr(netoU) + ' cr' : '-')),
-      h('div', { className: 'par-nota suave' }, pValido ? 'Comisión de Habbo: ' + fmtCr(p - netoU) + ' cr por unidad' : 'Por unidad, en créditos')),
+        h('div', { className: 'par-valor mono pos' }, pValido ? fmtCr(netoU) + ' c' : '-')),
+      h('div', { className: 'par-nota suave' }, pValido ? 'Comisión de Habbo: ' + fmtCr(p - netoU) + ' c por unidad' : 'Por unidad, en créditos')),
     qValida ? h('div', { className: 'aviso' },
       unLote
         ? (q === total
@@ -127,8 +127,8 @@ export function PublicarModal(props) {
         : h('div', null, 'Se publican ', h('b', { className: 'mono' }, q), ' und de los lotes más antiguos y quedan ', h('b', { className: 'mono' }, total - q), ' en Comprado' + donde,
             divide ? ' (el lote Nº ' + tomas[tomas.length - 1].lote.id + ' se divide).' : '.'),
       pValido ? h('div', { style: { marginTop: 6 } }, 'Si se venden las ', q, ', entran ',
-        h('b', { className: 'mono' }, fmtCr(netoU * q) + ' cr'), ' · ganancia ',
-        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' cr')) : null,
+        h('b', { className: 'mono' }, fmtCr(netoU * q) + ' c'), ' · ganancia ',
+        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c')) : null,
       pValido && netoU * q < costoTomado ? h('div', { className: 'neg', style: { marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' } }, h(Ico, { name: 'alert', size: 14 }), 'Tras la comisión no cubre lo que costaron') : null) : null,
     !unLote && furni.unidades_pendientes > 0 ? h('div', { className: 'suave', style: { fontSize: 12 } },
       'Las ' + furni.unidades_pendientes + ' und «por revisar» del Sniper no se incluyen: esas las publica el Sniper.') : null,
