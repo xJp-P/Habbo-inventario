@@ -1506,11 +1506,30 @@ async function main() {
   assert.equal(appNov.split('h(NovedadesModal').length - 1, 1, 'una sola ventana de novedades');
   assert.match(appNov, /var mostrar = novedadesAMostrar\([^\n]+\n\s+if \(mostrar\) setNovedades\(mostrar\);/, 'se abre sola');
   assert.match(appNov, /className: 'cab-version', onClick: function \(\) \{ setNovedades\(cuenta\.version\); \}[^]{0,220}'v' \+ cuenta\.version\) : null,\n\s+h\('button', \{ className: 'redondo'/, 'y desde la version, en la cabecera, junto al tema');
-  assert.ok(/e\.key === 'Escape'/.test(modalNov) && /fuera\.current && e\.target === e\.currentTarget/.test(modalNov) && /'aria-label': 'Cerrar'/.test(modalNov), 'se cierra con Esc, con un clic fuera y con su boton');
+  // Solo la cierra su boton: ni Esc ni un clic en el fondo. Se dibuja con un React minimo y se pulsa todo.
+  const codigoNov = modalNov.replace(/^\s*\/\/.*$/gm, '');
+  assert.deepEqual([...codigoNov.matchAll(/onClose/g)].length, 1, 'onClose, en un solo sitio'); assert.match(codigoNov, /ref: cerrarBoton, onClick: props\.onClose, 'aria-label': 'Cerrar'/, 'el del boton');
+  {
+    const oyentes = [], efectos = [], docAntes = global.document, winAntes = global.window; let cierres = 0;
+    const nodo = () => ({ focus() { global.document.activeElement = this; } }), cuerpoDoc = nodo();
+    global.document = { body: cuerpoDoc, activeElement: cuerpoDoc, contains: () => true, addEventListener: (t, f) => oyentes.push([t, f]), removeEventListener: (t, f) => { const i = oyentes.findIndex((x) => x[0] === t && x[1] === f); if (i >= 0) oyentes.splice(i, 1); } };
+    const h = (tipo, props, ...hijos) => ({ tipo, props: props || {}, hijos: hijos.flat(9).filter(Boolean) }), refs = [];
+    const useRef = () => { const r = { current: nodo() }; refs.push(r); return r; }, useEffect = (f) => efectos.push(f);
+    const fabrica = new Function('h', 'useEffect', 'useRef', 'historialDeNovedades', 'Ico', modalNov.replace(/^import .*$/gm, '').replace('export function', 'return function'));
+    try {
+      const arbol = fabrica(h, useEffect, useRef, nov.historialDeNovedades, 'ico')({ desde: paquete.version, onClose: () => { cierres++; } }); const quitar = efectos.map((f) => f());
+      const todos = (n) => [n, ...n.hijos.filter((x) => x && x.hijos).flatMap(todos)], piezas = todos(arbol), conClic = piezas.filter((n) => Object.keys(n.props).some((k) => /^on[A-Z]/.test(k)));
+      assert.equal(piezas.filter((n) => n.tipo === 'h3').length, histN.length, 'dibuja todas las versiones'); assert.match(arbol.props.className, /modal-overlay/);
+      assert.deepEqual(conClic.map((n) => [n.tipo, n.props['aria-label'], Object.keys(n.props).filter((k) => /^on/.test(k))]), [['button', 'Cerrar', ['onClick']]], 'lo unico que se puede pulsar es el boton de cerrar: el fondo no');
+      for (const key of ['Escape', 'Esc', 'Enter', ' ', 'Tab', 'Tab']) for (const [t, f] of oyentes) if (/^key/.test(t)) f({ key, stopPropagation() {}, preventDefault() {} });
+      assert.ok(oyentes.length && oyentes.every(([t]) => t === 'keydown'), 'fuera de la ventana solo escucha el teclado'); assert.equal(cierres, 0, 'ni Esc ni ninguna tecla la cierran');
+      conClic[0].props.onClick(); assert.equal(cierres, 1, 'su boton, si'); quitar.forEach((f) => f && f()); assert.equal(oyentes.length, 0, 'al cerrar no queda nada escuchando');
+    } finally { global.document = docAntes; global.window = winAntes; if (docAntes === undefined) delete global.document; if (winAntes === undefined) delete global.window; }
+  }
   assert.deepEqual([...modalNov.matchAll(/h\(Ico, \{ name: '(\w+)'/g)].map((m) => m[1]), ['x'], 'sin mas iconos que el de cerrar');
   // En la ventana mas angosta solo se encoge el nombre del keko que filtra; lo demas, entero.
   assert.ok(cssNov.includes('#cab-acciones,.cab-titulo,.cab-tasa{flex:none}') && /\.btn-errores\{[^}]*flex:none;white-space:nowrap/.test(cssNov) && /\.cab-version\{flex:none;/.test(cssNov) && cssNov.includes('.main-header:has(.cab-filtro) .btn-errores span{display:none}'));
-  ok(`novedades: ${histN.length} versiones, las mismas del CHANGELOG, en secciones cortas, sobrias y sin tecnicismos; la que corre arriba; salen solas una vez tras actualizar y desde la version de la cabecera, siempre en la misma ventana`);
+  ok(`novedades: ${histN.length} versiones, las mismas del CHANGELOG, en secciones cortas, sobrias y sin tecnicismos; la que corre arriba; salen solas una vez tras actualizar y desde la version de la cabecera, siempre en la misma ventana, que solo se cierra con su boton`);
 
   // ── Errores visibles (v1.6.1): registro, informe para copiar y espera maxima ──
   const errMod = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'errores.js')).href);
