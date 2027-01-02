@@ -86,7 +86,7 @@ export function CambiarPrecioModal(props) {
 
   var total = grupos.reduce(function (s, x) { return s + x.unidades; }, 0);
   var sub = unLote
-    ? 'Lote ' + etiquetaLote(unLote) + ' · ' + unLote.cantidad + (unLote.cantidad === 1 ? ' und publicada en ' : ' und publicadas en ') + props.keko + ' · compra ' + fmtLg(unLote.precio_compra_cr) + ' c por unidad'
+    ? 'Lote ' + etiquetaLote(unLote) + ' · ' + unLote.cantidad + (unLote.cantidad === 1 ? ' und publicada en ' : ' und publicadas en ') + props.keko + ' · costo c/u ' + fmtLg(unLote.precio_compra_cr) + ' c'
     : total + (total === 1 ? ' und publicada en ' : ' und publicadas en ') + props.keko + (grupos.length > 1 ? ' · ' + grupos.length + ' precios de lista' : ' a ' + textoLista(g));
 
   // Debajo del precio: su equivalente en L y lo que te entra (con «neto», el precio calculado).
@@ -112,10 +112,10 @@ export function CambiarPrecioModal(props) {
       h('table', { key: 't', className: 'cp-tabla' },
         h('thead', null, h('tr', null, h('th', null), h('th', null, 'Antes'), h('th', null), h('th', null, 'Ahora'))),
         h('tbody', null,
-          fila('Precio de lista c/u', g.moneda_lista === 'lingos' ? [h('span', { key: 'c', className: 'mono' }, textoLista(g)), h('span', { key: 'l', className: 'cp-l' }, '= ' + fmtCr(plan.antes.lista) + ' c')] : dobleCr(plan.antes.lista), dobleCr(plan.ahora.lista)),
+          fila('Lista c/u', g.moneda_lista === 'lingos' ? [h('span', { key: 'c', className: 'mono' }, textoLista(g)), h('span', { key: 'l', className: 'cp-l' }, '= ' + fmtCr(plan.antes.lista) + ' c')] : dobleCr(plan.antes.lista), dobleCr(plan.ahora.lista)),
           fila('Comisión c/u', [h('span', { key: 'c', className: 'mono' }, fmtCr(plan.antes.comision) + ' c'), g.moneda_lista === 'lingos' ? h('span', { key: 'l', className: 'cp-l' }, 'en lingos no hay') : null],
             h('span', { className: 'mono' }, fmtCr(plan.ahora.comision) + ' c')),
-          fila('Te entraría (' + q + ' und)', dobleCr(plan.entraAntes), dobleCr(plan.entraAhora)),
+          fila('Entraría total (' + q + ' und)', dobleCr(plan.entraAntes), dobleCr(plan.entraAhora)),
           fila('Ganancia esperada (' + q + ' und)', dobleCr(plan.gananciaAntes, true), dobleCr(plan.gananciaAhora, true), plan.gananciaAhora > 0 ? 'pos' : plan.gananciaAhora < 0 ? 'neg' : '',
             dif && !plan.mismo ? h('span', { className: 'cp-delta ' + (dif > 0 ? 'sube' : 'baja') }, (dif > 0 ? '▲ ' : '▼ ') + conSigno(dif) + ' c') : null))),
       plan.mismo
@@ -148,7 +148,7 @@ export function CambiarPrecioModal(props) {
           onChange: function (e) { setCant(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') guardar(); } }),
         h('button', { className: 'btn', onClick: function () { cambiarCant(1); } }, '+'),
         h('button', { className: 'btn', onClick: function () { setCant(String(g.unidades)); } }, 'Todas (' + g.unidades + ')'))) : null,
-    h(Fld, { label: modoNeto ? 'Neto que quieres recibir (créditos, por unidad)' : 'Precio de lista nuevo (créditos, por unidad)' },
+    h(Fld, { label: modoNeto ? 'Neto que quieres recibir (créditos, por unidad)' : 'Lista c/u nueva (en créditos)' },
       h('input', { className: 'inp inp-num', value: precio, placeholder: '0', inputMode: 'numeric', autoFocus: true, autoComplete: 'off',
         onFocus: function (e) { e.target.select(); },
         onChange: function (e) { setPrecio(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') guardar(); } }),

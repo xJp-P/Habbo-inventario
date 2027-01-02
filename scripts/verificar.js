@@ -448,14 +448,15 @@ async function main() {
   const ven = (o) => Object.assign({ nombre: 'Cara con Cicatrices', furni_id: 1, estado: 'vendido' }, o);
   const vendidosG = [
     ven({ id: 40, cantidad: 1, precio_compra_cr: 22, costo_total_cr: 22, precio_venta_cr: 44, ganancia_cr: 22, vendido_en: '2026-10-01T20:00:00Z', vendido_por: 'sniper' }),
-    ven({ id: 42, cantidad: 2, precio_compra_cr: 25, costo_total_cr: 50, precio_venta_cr: 40, ganancia_cr: 30, vendido_en: null, fecha_venta: '2026-09-28', vendido_por: 'manual' }),
+    ven({ id: 42, cantidad: 2, precio_compra_cr: 25, costo_total_cr: 50, precio_venta_cr: 40, comision_pagada_cr: 1, ganancia_cr: 30, vendido_en: null, fecha_venta: '2026-09-28', vendido_por: 'manual' }),
     ven({ id: 41, cantidad: 1, precio_compra_cr: 21, costo_total_cr: 21, precio_venta_cr: 44, ganancia_cr: 23, vendido_en: '2026-10-02T03:10:00Z', vendido_por: 'sniper' }),
     ven({ id: 43, furni_id: 2, nombre: 'Pato HC', cantidad: 1, precio_compra_cr: 95, costo_total_cr: 95, precio_venta_cr: 130, ganancia_cr: 35, fecha_venta: '2026-09-30' }),
   ];
   const gV = gruposJs.agruparPorFurni(vendidosG, 'vendido');
   assert.deepEqual(gV.map((g) => [g.nombre, g.lotes.map((l) => l.id)]), [['Cara con Cicatrices', [41, 40, 42]], ['Pato HC', [43]]], 'vendido: la ultima venta primero');
   assert.deepEqual([gV[0].ingreso, gV[0].ventaProm, gV[0].ultimaVenta, gV[0].todasSniper, gV[0].ganancia, Math.round(gV[0].margen * 1000) / 1000],
-    [168, 42, '2026-10-02T03:10:00Z', false, 75, 0.806], 'vendido: lo que entro, venta c/u promedio, ultima venta y si todas las registro el Sniper');
+    [168, 42.5, '2026-10-02T03:10:00Z', false, 75, 0.806], 'vendido: lo que entro, venta c/u promedio (lo que pago el comprador: neto + comision), ultima venta y si todas las registro el Sniper');
+  assert.deepEqual([gV[0].ventaMin, gV[0].ventaMax, gV[1].ventaMin, gV[1].ventaMax, gruposJs.ventaCuLote(vendidosG[1])], [41, 44, 130, 130, 41], 'si todas se vendieron igual, la fila no dice «prom.»');
   // Composicion (dona, globo y barra del encabezado C).
   const cC = gruposJs.composicionLotes(compradosG, 'comprado');
   assert.deepEqual([cC.total, cC.furnis, cC.partes.map((p) => [p.nombre, p.valor, p.indice])], [1557, 3, [['Trono', 960, 0], ['Cara con Cicatrices', 377, 1], ['Pato HC', 220, 2]]],
@@ -469,7 +470,7 @@ async function main() {
   const filasMerc = [{ f: { id: 1, nombre: 'Cara con Cicatrices' }, r: comG.resumenPublicado(publicadosG) },
     { f: { id: 2, nombre: 'Pato HC' }, r: comG.resumenPublicado([pub({ id: 50, furni_id: 2, cantidad: 4, precio_compra_cr: 92, precio_lista_cr: 140 })]) }];
   const cMerc = gruposJs.composicionMercadillo(filasMerc);
-  assert.deepEqual(cMerc.partes.map((p) => [p.nombre, p.valor]), [['Pato HC', 548], ['Cara con Cicatrices', 318]], 'Mercadillo: cada furni con su «Te entraria al venderse (neto)»');
+  assert.deepEqual(cMerc.partes.map((p) => [p.nombre, p.valor]), [['Pato HC', 548], ['Cara con Cicatrices', 318]], 'Mercadillo: cada furni con su «Entraría total»');
   assert.equal(cMerc.total, filasMerc[0].r.neto + filasMerc[1].r.neto, 'el total del globo = la suma de los netos de las filas (tambien con un lote en lingos)');
   const cortes = gruposJs.cortesDona(cMerc.partes, ['verde', 'azul'], 0.6, 'fondo');
   assert.equal(cortes, 'verde 0% 62.68%, fondo 62.68% 63.28%, azul 63.28% 99.4%, fondo 99.4% 100%', 'cortes de la dona con un hueco fino entre porciones');
@@ -564,8 +565,11 @@ async function main() {
   assert.deepEqual(claves(hist.ordenar(todoH, 'ganancia')), ['l7', 'l2', 'l3', 'l5', 'l1', 'l4', 'p9'], 'por ganancia; las por asignar (sin ganancia) al final');
   assert.deepEqual(claves(hist.ordenar(todoH, 'entro')), ['l7', 'l5', 'p9', 'l2', 'l3', 'l1', 'l4']);
   const diasH = hist.porDia(porFecha);
-  assert.deepEqual(diasH.map((d) => [d.dia, d.ventas, d.porAsignar, d.unidades, d.entro, d.ganancia]),
-    [['2026-10-03', 3, 1, 4, 542, 234], ['2026-10-02', 1, 0, 1, 15, -3], ['2026-08-24', 1, 0, 1, 650, 200], [null, 1, 0, 1, 500, 100]]);
+  assert.deepEqual(diasH.map((d) => [d.dia, d.ventas, d.porAsignar, d.unidades, d.costo, d.entro, d.ganancia]),
+    [['2026-10-03', 3, 1, 4, 308, 542, 234], ['2026-10-02', 1, 0, 1, 18, 15, -3], ['2026-08-24', 1, 0, 1, 450, 650, 200], [null, 1, 0, 1, 400, 500, 100]], 'los subtotales del dia, sin las por asignar');
+  for (const d of diasH) assert.equal(d.entro - d.costo, d.ganancia, 'cada dia cuadra: Entró total − Costo total = Ganancia (' + d.dia + ')');
+  // Lo que es por unidad, siempre en creditos: un tradeo en lingos, convertido.
+  assert.deepEqual(['l1', 'l2', 'l3', 'p9'].map((k) => [hist.costoCu(fH(k)), hist.ventaCu(fH(k))]), [[23, 45], [95, 150], [95, 200], [null, 320]]);
   // Metricas: las por asignar se cuentan aparte, sin dinero; mejor furni = la suma de sus ventas.
   const mH = hist.metricas(todoH);
   assert.deepEqual([mH.ventas, mH.unidades, mH.furnis, mH.entro, mH.comision, mH.costo, mH.ganancia, mH.porAsignar, mH.sniper, mH.manual],
@@ -600,19 +604,27 @@ async function main() {
   const csvH = hist.csv(hist.ordenar(hist.filtrar(filasH, { ...hist.FILTROS_INICIALES, rango: 'hoy' }, ahoraH), 'fecha'));
   const lineasCsv = csvH.split('\r\n');
   assert.ok(csvH.startsWith('﻿') && csvH.endsWith('\r\n'), 'BOM y fin de linea de Windows');
-  assert.equal(lineasCsv[0], '﻿Fecha;Hora;Furni;LTD;Keko;Cantidad;Precio c/u;Moneda;Comisión (c);Entró (c);Costo (c);Ganancia (c);Margen;Origen;Registrada por;Lote');
-  assert.equal(lineasCsv[1], '2026-10-03;14:10;Cara con Cicatrices;1475;Demo4.8;1;45;Créditos;3;42;23;19;82,61%;Sniper;El Sniper;1');
-  assert.equal(lineasCsv[2], '2026-10-03;11:00;Fontana Monstruo Punzante;;Demo4.8;1;320;Créditos;7;313;;;;Por asignar;El Sniper;', 'la por asignar: sin costo, ganancia ni lote');
-  assert.equal(lineasCsv[4], '2026-10-03;;Pato HC;;bodega uno;1;4;Lingos;0;200;95;105;110,53%;Manual;Tú (antes de la 1.9.0);3', 'sin hora; lingos');
+  assert.equal(lineasCsv[0], '﻿Fecha venta;Hora;Furni;LTD;Keko;Cant.;Costo c/u;Costo total;Venta c/u;Entró total;Ganancia;% ROI;Vendido por;Comisión;Lingos c/u;Registrada por;Lote');
+  assert.equal(lineasCsv[1], '2026-10-03;14:10;Cara con Cicatrices;1475;Demo4.8;1;23;23;45;42;19;82,61%;Sniper;3;;El Sniper;1');
+  assert.equal(lineasCsv[2], '2026-10-03;11:00;Fontana Monstruo Punzante;;Demo4.8;1;;;320;313;;;Por asignar;7;;El Sniper;', 'la por asignar: sin costo, ganancia ni lote');
+  assert.equal(lineasCsv[3], '2026-10-03;09:00;Pato HC;;Bodega Uno;2;95;190;150;300;110;57,89%;Manual;0;;Tú;2', 'varias unidades: lo c/u y lo total');
+  assert.equal(lineasCsv[4], '2026-10-03;;Pato HC;;bodega uno;1;95;95;200;200;105;110,53%;Manual;0;4;Tú (antes de la 1.9.0);3', 'sin hora; en lingos: los creditos en su columna y los lingos en la suya');
+  assert.ok(lineasCsv.slice(0, -1).every((l) => l.split(';').length === hist.COLUMNAS_CSV.length), 'cada fila, con todas sus columnas');
   const raroH = hist.csv([{ ...f1, nombre: 'Sofá "Rey"; edición', keko: '=HYPERLINK("x")', costo: 22.5, ganancia: -0.5, margen: null, entro: 22 }]).split('\r\n')[1];
   assert.equal(raroH.split(';')[2] + ';' + raroH.split(';')[3], '"Sofá ""Rey""; edición"', 'comillas y «;» dentro de un texto');
   assert.ok(raroH.includes(`;"'=HYPERLINK(""x"")";`), 'un keko que empieza con = no se ejecuta como formula');
-  assert.ok(raroH.includes(';22;22,5;-0,5;;'), 'coma decimal y negativos como numero');
+  assert.ok(raroH.includes(';22,5;22,5;45;22;-0,5;;'), 'coma decimal y negativos como numero');
   assert.equal(hist.nombreCsv(ahoraH), 'historial-ventas-2026-10-03.csv');
   // Los textos del libro y los chips de los filtros activos.
-  assert.deepEqual([hist.tituloDia('2026-10-03', ahoraH), hist.tituloDia('2026-10-02', ahoraH), hist.tituloDia('2026-10-01', ahoraH), hist.tituloDia('2025-12-31', ahoraH), hist.tituloDia(null, ahoraH)],
-    ['Hoy · sábado 3 de oct', 'Ayer · viernes 2 de oct', 'Jueves 1 de oct', 'Miércoles 31 de dic de 2025', 'Sin fecha']);
+  assert.deepEqual([hist.tituloDia('2026-10-03', ahoraH), hist.tituloDia('2026-10-02', ahoraH), hist.tituloDia('2026-10-01', ahoraH), hist.tituloDia('2025-12-31', ahoraH), hist.tituloDia('2025-10-31', ahoraH), hist.tituloDia(null, ahoraH)],
+    ['Hoy · sábado 3 de oct', 'Ayer · viernes 2 de oct', 'Jueves 1 de oct', 'Miércoles 31 de dic', 'Viernes 31 de oct de 2025', 'Sin fecha']);
   assert.deepEqual([hist.diaCorto('2026-09-28', ahoraH), hist.diaCorto('2025-09-28', ahoraH)], ['28 sept', '28 sept 2025']);
+  // El año, solo si hace mas de 11 meses: en enero, las fechas de noviembre no lo llevan (y caben en su columna).
+  const eneroH = new Date(2027, 0, 2, 10, 0).getTime();
+  assert.deepEqual(['2027-01-01', '2026-11-28', '2026-02-02', '2026-02-01', '2026-01-02', '2025-12-31', '2027-01-20', '2028-01-01'].map((d) => hist.diaCorto(d, eneroH)),
+    ['1 ene', '28 nov', '2 feb', '1 feb 2026', '2 ene 2026', '31 dic 2025', '20 ene', '1 ene 2028'], 'el corte son 11 meses justos; una fecha de otro año mas adelante tambien lo lleva');
+  assert.deepEqual([hist.tituloDia('2026-12-31', eneroH), hist.tituloDia('2025-12-31', eneroH)], ['Jueves 31 de dic', 'Miércoles 31 de dic de 2025'], 'el encabezado del dia, con la misma regla');
+  assert.equal(hist.diaYHora(new Date(2026, 10, 28, 14, 5).getTime(), eneroH), '28 nov 14:05');
   assert.deepEqual([30000, 25 * 60000, 5 * 3600000, 47 * 3600000, 3 * 86400000, 30 * 3600000].map(hist.duracion), ['1 min', '25 min', '5 h', '47 h', '3 días', '30 h']);
   assert.deepEqual([hist.duracion(null), hist.duracion(-5)], ['', '']);
   // «Limpiar»: solo sale si hay algo que limpiar, y deja el rango y el orden.
@@ -634,11 +646,15 @@ async function main() {
   for (let n = 1; n <= 70; n++) { const ms = hist.marcasEje(n); assert.ok(ms.length <= 7 && ms.every((x, i) => x < n && (i === 0 ? x === 0 : x > ms[i - 1])), 'marcas de ' + n); }
   // La nota de la fila, solo si es rara; el detalle, lo que la fila no dice.
   assert.deepEqual(['l1', 'l2', 'l3', 'l5', 'p9'].map((c) => hist.notaVenta(fH(c))), [null, 'Tradeo o venta directa', 'Tradeo · 4 L por unidad', 'Tradeo o venta directa', 'Sin lote todavía']);
-  const detH = (x, sn) => hist.detalleVenta(x, sn).map((d) => [d.titulo, d.cr === undefined ? d.texto : d.cr, d.nota || null]);
-  assert.deepEqual(detH(f1, 'Sniper-demo3'), [['Costo', 23, null], ['Comisión', 3, null], ['Tardó en venderse', '4 h', null], ['Lote', 'Nº 1', null], ['La registró', 'El Sniper', 'Sniper-demo3']], 'los cinco datos');
-  assert.deepEqual(detH(fH('l2')), [['Costo', 190, '95 por unidad'], ['Comisión', 'Sin comisión', null], ['Lote', 'Nº 2', null], ['La registró', 'Tú', null]], 'un tradeo: sin comision y sin «Tardó en venderse» (nunca estuvo publicado)');
-  assert.deepEqual(detH({ ...f1, cantidad: 3, costo: 70, comision: 9, publicadoMs: null, origen_id: 8 }).slice(0, 4),
-    [['Costo', 70, '23,33 por unidad'], ['Comisión', 9, '3 por unidad'], ['Tardó en venderse', 'No se sabe', null], ['Lote', 'Nº 1', 'del Nº 8']], 'varias unidades; publicada pero sin la hora de la venta; dividida de otro lote');
+  const detH = (x, sn, ocultas) => hist.detalleVenta(x, sn, ocultas).map((d) => [d.titulo, d.cr === undefined ? d.texto : d.cr, d.nota || null]);
+  assert.deepEqual(detH(f1, 'Sniper-demo3'), [['Comisión', 3, null], ['Tardó en venderse', '4 h', null], ['Lote', 'Nº 1', null], ['La registró', 'El Sniper', 'Sniper-demo3']], 'el costo ya esta en la fila');
+  const ocuH = { cu: true, venta: true };
+  assert.deepEqual([detH(f1, null, ocuH).slice(0, 2), detH(fH('l2'), null, ocuH).slice(0, 3)], [[['Venta c/u', 45, null], ['Comisión', 3, null]], [['Costo c/u', 95, null], ['Venta c/u', 150, null], ['Comisión', 'Sin comisión', null]]],
+    'con poco ancho, el detalle dice las columnas que salieron; de una sola unidad el costo c/u es el total: no se repite');
+  assert.deepEqual(hist.detalleVenta(fH('p9'), null, ocuH).filter((d) => d.clave === 'cu'), [], 'sin costo no hay costo c/u');
+  assert.deepEqual(detH(fH('l2')), [['Comisión', 'Sin comisión', null], ['Lote', 'Nº 2', null], ['La registró', 'Tú', null]], 'un tradeo: sin comision y sin «Tardó en venderse» (nunca estuvo publicado)');
+  assert.deepEqual(detH({ ...f1, cantidad: 3, costo: 70, comision: 9, publicadoMs: null, origen_id: 8 }).slice(0, 3),
+    [['Comisión', 9, '3 c/u'], ['Tardó en venderse', 'No se sabe', null], ['Lote', 'Nº 1', 'del Nº 8']], 'varias unidades; publicada pero sin la hora de la venta; dividida de otro lote');
   assert.deepEqual([detH(fH('l3')).at(-1), detH(fH('l5')).at(-1)], [['La registró', 'Tú', 'antes de la 1.9.0'], ['La registró', 'El Excel', null]]);
   // Los filtros se recuerdan en este equipo (no la busqueda ni el dia del grafico).
   const memH = { datos: {}, getItem(k) { return this.datos[k] ?? null; }, setItem(k, v) { this.datos[k] = v; } };
@@ -651,7 +667,7 @@ async function main() {
   assert.deepEqual(hist.leerFiltros(rotoG), hist.FILTROS_INICIALES, 'sin almacenamiento: los de siempre');
   hist.guardarFiltros(hist.FILTROS_INICIALES, rotoG);
   assert.deepEqual(hist.leerFiltros({ getItem: () => '[1,2]' }), hist.FILTROS_INICIALES);
-  ok('historial de ventas: una fila por venta (lo que pago el comprador, lo que entro y la ganancia de la base; el dia del reloj del usuario; quien la registro); filtros por fechas, dia del grafico, texto sin tildes, keko, origen y perdida, con «Limpiar»; la franja y cada barra dicen lo mismo; la nota de lo raro y los cinco datos del detalle; orden y subtotales por dia; metricas sin las por asignar; grafico por dia, semana o mes; CSV para Excel; filtros recordados');
+  ok('historial de ventas: una fila por venta (lo que pago el comprador, lo que entro y la ganancia de la base; el dia del reloj del usuario; quien la registro); filtros por fechas, dia del grafico, texto sin tildes, keko, origen y perdida, con «Limpiar»; la franja y cada barra dicen lo mismo; la nota de lo raro y el detalle con solo lo que la fila no dice; orden y subtotales por dia, que cuadran; el año solo en lo de hace mas de 11 meses; metricas sin las por asignar; grafico por dia, semana o mes; CSV para Excel con las columnas de la tabla; filtros recordados');
 
   // ── El Resumen nuevo (public/js/core/tablero.js, v2.0.0): la logica pura ──
   const tab = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'tablero.js')).href);
@@ -931,24 +947,72 @@ async function main() {
     'en lingos no hay comision, y 9 cr no es «el mismo» precio que 9 L');
   ok('kekos manuales (logica): manual es el keko que no es de un Sniper (sin la lista de kekos, ninguno); su caducidad no se muestra ni avisa en el Resumen (retirar sigue igual); el plan de cambiar el precio: por precio y moneda, FIFO, divide el mas antiguo, antes → ahora con la comision, perdida con el minimo, el mismo precio no se guarda');
 
-  // La interfaz de los kekos manuales (v2.1.0): el orden contable de las columnas del Mercadillo
-  // (pedido del dueño; con el % ROI desde el 30-12-2026) y los anchos que dejan alineados los numeros
-  // con los de un keko con Sniper (decision 5A revisada: el espacio de Caducidad lo toma «Publicado por»).
-  const mercJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Mercadillo.js'), 'utf8');
-  const anchosM = (nombre) => JSON.parse(mercJs.match(new RegExp('var ' + nombre + ' = (\\[[^\\]]*\\]);'))[1]);
-  const anS = anchosM('ANCHOS'), anM = anchosM('ANCHOS_MANUAL');
-  assert.deepEqual([anS.length, anM.length], [9, 8]);
-  assert.deepEqual(anM.slice(0, 6), anS.slice(0, 6), 'Furni y los cinco numeros con los mismos anchos: quedan alineados');
-  assert.ok([anS, anM].every((a) => a.reduce((s, x) => s + (x || 220), 0) <= 1167), 'caben alineadas en una ventana de 1470 px, aun con barra de desplazamiento');
-  assert.deepEqual([anM[6], anM[7]], [anS[6] + anS[7], anS[8]], 'el espacio de Caducidad lo toma «Publicado por»; las acciones, igual');
-  const theadM = mercJs.slice(mercJs.indexOf("h('thead'"), mercJs.indexOf("h('tbody'"));
-  const posM = ["'Furni'", "'Publicados'", "'Costo prom.'", "'Precio de lista'", "'Ganancia esp.'", "'% ROI'", "'Publicado por'", "'Caducidad'"].map((t) => theadM.indexOf(t));
-  assert.ok(posM.every((x, i) => x > 0 && (i === 0 || x > posM[i - 1])), 'el orden: Publicados, Costo prom., Precio de lista, Ganancia esp., % ROI, Publicado por, Caducidad');
-  // Las celdas, en el mismo orden que los titulos; el detalle y el error de una fila ocupan todas.
-  const filaM = mercJs.slice(mercJs.indexOf('var trs = [h('), mercJs.indexOf('if (abiertoEste) {'));
-  const celdasM = ['h(NombreFurni', 'r.unidades)', 'r.costoPromedio === null', 'h(PrecioLista', 'fmtCr(r.ganancia))', 'fmtRoi(roi)', 'h(PublicadoPor', 'h(CeldaCaducidad', "'Vendido'"].map((t) => filaM.indexOf(t));
-  assert.ok(celdasM.every((x, i) => x > 0 && (i === 0 || x > celdasM[i - 1])), 'cada dato bajo su titulo');
-  assert.deepEqual([(mercJs.match(/manual \? 8 : 9/g) || []).length, /manual \? 7 : 8/.test(mercJs)], [2, false], 'el detalle y la fila con error ocupan todas las columnas');
+  // ── Las tablas unificadas (enero de 2027): core/columnas.js ──
+  // Los mismos nombres y el mismo orden en las seis tablas. Es el glosario que aprobo el dueño: si una
+  // vista necesita otra columna, se cambia alli y aqui.
+  const colJs = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'columnas.js')).href);
+  const titulosDe = (...a) => colJs.columnasDe(...a).map((c) => c.titulo), clavesDe = (...a) => colJs.columnasDe(...a).map((c) => c.clave);
+  const TABLAS_U = ['mercadillo', 'comprado', 'publicado', 'vendido', 'por_asignar', 'historial'];
+  assert.deepEqual(Object.fromEntries(TABLAS_U.map((x) => [x, titulosDe(x, 0)])), {
+    mercadillo: ['Furni', 'Cant.', 'Costo c/u', 'Costo total', 'Lista c/u', 'Entraría total', 'Ganancia esp.', '% ROI', 'Publicado por', 'Caducidad', ''],
+    comprado: ['Nº', 'Furni', 'Cant.', 'Costo c/u', 'Costo total', 'Días en mano', ''],
+    publicado: ['Nº', 'Furni', 'Cant.', 'Costo c/u', 'Costo total', 'Lista c/u', 'Entraría total', 'Ganancia esp.', '% ROI', 'Caducidad', ''],
+    vendido: ['Nº', 'Furni', 'Cant.', 'Costo c/u', 'Costo total', 'Venta c/u', 'Entró total', 'Ganancia', '% ROI', 'Fecha venta', 'Vendido por', ''],
+    por_asignar: ['Fecha venta', 'Furni', 'Keko', 'Venta c/u', 'Entró total', 'Por qué no se asignó', ''],
+    historial: ['Hora', 'Furni', 'Keko', 'Cant.', 'Costo c/u', 'Costo total', 'Venta c/u', 'Entró total', 'Ganancia', '% ROI', 'Vendido por'],
+  }, 'el glosario y el orden, con sitio para todas');
+  // Lo que sale en cada escalon, de mas a menos ancho.
+  const salen = (x, e) => clavesDe(x, 0).filter((k) => !clavesDe(x, e).includes(k));
+  assert.deepEqual(TABLAS_U.map((x) => Array.from({ length: colJs.ultimoEscalon(x) }, (_, e) => salen(x, e + 1))), [
+    [['cu'], ['cu', 'roi', 'por'], ['cu', 'costo', 'entraria', 'roi', 'por']], [['cu']], [['cu'], ['cu', 'roi'], ['cu', 'costo', 'entraria', 'roi']],
+    [['cu', 'venta'], ['cu', 'venta', 'roi', 'por']], [['motivo', 'bot']], [['cu', 'venta'], ['keko', 'cu', 'venta', 'por']]], 'primero se van las c/u: su total queda al lado');
+  assert.deepEqual([titulosDe('mercadillo', 3)[3], titulosDe('publicado', 3)[4], titulosDe('vendido', 2)[5]], ['Gan. esp.', 'Gan. esp.', 'Ganancia'], 'con muy poco ancho, el titulo corto');
+  assert.deepEqual(colJs.ocultasDe('mercadillo', colJs.columnasDe('mercadillo', 2)), { cu: true, roi: true, por: true });
+  assert.deepEqual(TABLAS_U.map((x) => colJs.ocultasDe(x, colJs.columnasDe(x, 0))), TABLAS_U.map(() => ({})));
+  // Un keko manual no tiene Caducidad: su sitio lo toma «Publicado por», y los numeros siguen alineados.
+  for (let e = 0; e <= colJs.ultimoEscalon('mercadillo'); e++) {
+    const conS = colJs.columnasDe('mercadillo', e), conM = colJs.columnasDe('mercadillo', e, true), i = conM.findIndex((c) => c.clave === 'por');
+    assert.ok(!conM.some((c) => c.clave === 'cad') && conM[i].titulo === 'Publicado por', 'manual, escalon ' + e);
+    assert.deepEqual(colJs.anchosDe(conM).slice(0, i), colJs.anchosDe(conS).slice(0, i), 'los numeros, con los mismos anchos');
+    assert.equal(colJs.anchosDe(conM).reduce((s, x) => s + x, 0), colJs.anchosDe(conS).reduce((s, x) => s + x, 0), 'y la misma suma');
+  }
+  // Las cifras a la derecha; lo c/u en gris y los totales en blanco, en todas las tablas.
+  const todasU = [...new Set(TABLAS_U.flatMap((x) => clavesDe(x, 0)))];
+  assert.deepEqual(todasU.filter((k) => colJs.claseDe(k) === 'r mono cu').sort(), ['cu', 'lista', 'venta']);
+  assert.deepEqual(todasU.filter((k) => colJs.claseDe(k) === 'r mono total').sort(), ['costo', 'entraria', 'entro', 'gan']);
+  assert.deepEqual(todasU.filter((k) => colJs.aLaDerecha(k)).sort(), ['bot', 'cant', 'costo', 'cu', 'entraria', 'entro', 'gan', 'lista', 'roi', 'venta']);
+  for (const x of TABLAS_U) for (const c of colJs.columnasDe(x, 0)) if (/ c\/u$| total$|^Ganancia|ROI$/.test(c.titulo)) assert.ok(c.ayuda, x + ': la ayuda de ' + c.titulo);
+  assert.deepEqual([colJs.conFecha(colJs.columnasDe('historial', 0))[0], colJs.conFecha(colJs.columnasDe('historial', 2), true)[0]].map((c) => [c.clave, c.titulo, c.ancho]),
+    [['hora', 'Fecha venta', 112], ['hora', 'Fecha venta', 124]], 'el Historial por dinero: la primera columna dice tambien el dia');
+  // Cada vista toma de ahi sus columnas y tiene una celda por cada una.
+  const fuenteV = (v) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', v + '.js'), 'utf8').replace(/\r\n/g, '\n');
+  const mercJs = fuenteV('Mercadillo');
+  const celdasDe = (codigo, ini, fin, sangria, que) => {
+    const i = codigo.indexOf(ini); assert.ok(i >= 0, que); const cuerpo = codigo.slice(i, codigo.indexOf(fin, i));
+    return [...cuerpo.matchAll(new RegExp('\\n {' + sangria + '}([a-z]+): (?:celda\\(\'([a-z]+)\'|h\\(\'td\', \\{ key: \'([a-z]+)\')', 'g'))].map((m) => { assert.equal(m[1], m[2] || m[3], que + ': la clave de la celda'); return m[1]; }).sort();
+  };
+  const unionU = (...xs) => [...new Set(xs.flatMap((x) => clavesDe(x, 0)))].sort();
+  assert.deepEqual(celdasDe(mercJs, 'var celdas = {', '\n    };', 6, 'Mercadillo'), unionU('mercadillo'));
+  assert.deepEqual(celdasDe(fuenteV('Historial'), 'var celdas = {', '\n    };', 6, 'Historial'), unionU('historial'));
+  assert.deepEqual(celdasDe(fuenteV('Inventario'), 'function celdasLote(', '\n}\n', 4, 'un lote'), unionU('comprado', 'publicado', 'vendido'));
+  assert.deepEqual(celdasDe(fuenteV('Inventario'), 'function celdasGrupo(', '\n}\n', 4, 'un furni'), unionU('comprado', 'publicado', 'vendido').filter((k) => k !== 'num'), 'en la fila del furni, el numero es la flecha');
+  assert.deepEqual(celdasDe(fuenteV('Inventario'), "className: 'fila' + (angosta ? ' pa-arriba' : '') }, enOrden(cols, {", '\n            }));', 14, 'por asignar'), unionU('por_asignar'));
+  for (const [v, tablas] of [['Mercadillo', ["'mercadillo'"]], ['Inventario', ['pestana', "'por_asignar'"]], ['Historial', ["'historial'"]]]) {
+    for (const x of tablas) assert.ok(fuenteV(v).includes('useEscalon(minimosDe(' + x + '))') && fuenteV(v).includes('columnasDe(' + x + ', '), v + ': sus columnas salen de core/columnas.js');
+  }
+  // Ningun nombre viejo en la interfaz (las novedades de versiones anteriores cuentan lo de entonces).
+  const fuentesU = []; (function recorre(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const r = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== 'datos') recorre(r); } else if (f.name.endsWith('.js')) fuentesU.push(r); } })(path.join(__dirname, '..', 'public', 'js'));
+  for (const f of fuentesU) {
+    const visible = fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
+    for (const viejo of [/Te entraría/, /Ya ganaste/, /Compra c\/u/, /Costo prom/, /Precio c\/u/, /Precio de lista c\/u/, /Entró c\/u/, /Precio por unidad/, /'Invertido'/, /'Origen'/, /'Publicados'/, /\bmargen (?:del|de|',)/i, /'Margen'/, /'Publicado por ti'/]) assert.doesNotMatch(visible, viejo, path.basename(f) + ': nombre viejo');
+  }
+  // Las ventanas y la Auditoria, con los mismos nombres.
+  const modalU = (n) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'modales', n + 'Modal.js'), 'utf8');
+  for (const [n, textos] of [['Compra', ["label: 'Costo c/u'"]], ['Publicar', ['Lista c/u']], ['Vender', ['Venta c/u', "' · ROI '"]], ['VenderFurni', ['Venta c/u', "' · ROI '"]], ['VentaManual', ['Venta c/u', "' · ROI '"]], ['CambiarPrecio', ["fila('Lista c/u'", "fila('Entraría total ("]]]) {
+    for (const x of textos) assert.ok(modalU(n).includes(x), n + ': ' + x);
+  }
+  for (const v of ['Resumen', 'Historial']) assert.ok(fuenteV(v).includes('con un ROI del'), v + ': la frase dice ROI');
+  ok('tablas unificadas: los mismos nombres y el mismo orden en Mercadillo, Inventario e Historial, de una sola fuente; por escalones, primero salen las c/u (su total queda al lado) y el detalle dice lo que sale; en un keko manual, sin Caducidad y con los numeros alineados; lo c/u en gris y los totales en blanco; una celda por columna y ningun nombre viejo en la interfaz');
 
   // El % ROI: la ganancia esperada neta sobre lo que costo, la misma cuenta que el margen del Resumen.
   const fmtM = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'format.js')).href);
@@ -961,27 +1025,37 @@ async function main() {
     casiT(comG.roiPublicado({ costo: g.costo, ganancia: g.ganancia }), g.margen, 'el ROI del furni ' + id + ' = su margen en el Resumen');
   }
   assert.deepEqual([0.4873, -0.0316, 0, null, undefined, 9.994, 12.345, -0.975].map(fmtM.fmtRoi), ['+48,7%', '-3,2%', '0,0%', '—', '—', '+999,4%', '+1.235%', '-97,5%'], 'con signo; desde 1.000 %, sin decimales; sin dato, raya');
-  assert.match(filaM, /roi > 0 \? 'pos' : roi < 0 \? 'neg' : ''/, 'verde si deja ganancia, rojo si deja perdida');
+  assert.deepEqual([[391, 0, -42].map(fmtM.fmtSigno), [391, 0, -42].map(fmtM.tonoDe), [312.64, 5].map(fmtM.redondo1)], [['+391', '0', '−42'], ['pos', '', 'neg'], [312.6, 5]], 'una ganancia: su signo y su color');
+  // Cada fila publicada cuadra: Entraría total − Costo total = Ganancia esp.
+  for (const ls of [lotesRoi(100, 150, 2), lotesRoi(22.5, 61, 5), lotesRoi(200, 150, 1), lotesRoi(100, 150, 3, 'lingos'), lotesRoi(100, 150, 2).concat(lotesRoi(120, 105, 1))]) { const r = comG.resumenPublicado(ls); casiT(r.neto - r.costo, r.ganancia, 'cuadra'); }
 
-  // El detalle al hacer clic (30-12-2026): solo lo que la fila no dice, con las mismas cuentas de siempre.
-  const detDe = (lotes, vendidos) => comG.detallePublicado(comG.resumenPublicado(lotes), vendidos).map((d) => [d.titulo, d.valor, d.tono || '']);
+  // El detalle al hacer clic: solo lo que la fila no dice; con poco ancho, tambien las columnas que salieron.
+  const detDe = (lotes, vendidos, ocultas) => comG.detallePublicado(comG.resumenPublicado(lotes), vendidos, ocultas).map((d) => [d.titulo, d.clave === 'roi' ? d.roi : d.valor, d.tono || '']);
   const dosP = lotesRoi(100, 150, 2).concat(lotesRoi(120, 105, 1));   // comision: 4 c/u y 3
-  assert.deepEqual(detDe(dosP, []), [['Te entraría', 394, ''], ['Comisión', 11, ''], ['Invertido', 320, ''], ['Mínimo para no perder', comG.precioMinimoSinPerder(320 / 3), 'neg']],
-    'sin ventas en ese keko, cuatro datos; el minimo en rojo si algun lote esta por debajo');
-  assert.deepEqual(detDe(lotesRoi(100, 150, 2), [{ ganancia_cr: 30, comision_pagada_cr: 4, cantidad: 2 }, { ganancia_cr: -5, comision_pagada_cr: null, cantidad: 1 }]).slice(3),
-    [['Mínimo para no perder', comG.precioMinimoSinPerder(100), ''], ['Ya ganaste aquí', 25, 'pos']], 'con ventas, el quinto: lo ganado alli');
-  const quintoD = comG.detallePublicado(comG.resumenPublicado(lotesRoi(100, 150, 2)), [{ ganancia_cr: -5, comision_pagada_cr: 4, cantidad: 2 }])[4];
-  assert.deepEqual([quintoD.clave, quintoD.signo, quintoD.tono, quintoD.pagada], ['ganado', true, 'neg', 8], 'la comision ya pagada va en su globo');
-  assert.equal(detDe(lotesRoi(500000, 150, 1), [])[3][1], null, 'si ningun precio cubre el costo, raya');
+  assert.deepEqual(detDe(dosP, []), [['Comisión', 11, ''], ['Mínimo c/u para no perder', comG.precioMinimoSinPerder(320 / 3), 'neg']], 'sin ventas en ese keko, dos datos; el minimo en rojo si algun lote esta por debajo');
+  const ocultasM = (e) => colJs.ocultasDe('mercadillo', colJs.columnasDe('mercadillo', e)), titulosDet = (lotes, e) => detDe(lotes, [], ocultasM(e)).map((d) => d[0]);
+  assert.deepEqual([0, 1, 2, 3].map((e) => titulosDet(dosP, e)), [['Comisión', 'Mínimo c/u para no perder'], ['Costo c/u', 'Comisión', 'Mínimo c/u para no perder'], ['Costo c/u', 'Comisión', '% ROI', 'Mínimo c/u para no perder'],
+    ['Costo c/u', 'Entraría total', 'Comisión', '% ROI', 'Mínimo c/u para no perder']], 'lo que sale de la fila, en el detalle');
+  assert.deepEqual(titulosDet(lotesRoi(100, 150, 1), 1), ['Comisión', 'Mínimo c/u para no perder'], 'de una sola unidad, el costo c/u es el total: no se repite');
+  const ancD = comG.detallePublicado(comG.resumenPublicado(dosP), [], ocultasM(3));
+  assert.deepEqual([ancD[0].valor, ancD[1].valor, ancD[1].cu, ancD[3].roi], [320 / 3, 394, { valor: 394 / 3, prom: true }, 74 / 320], 'los totales, con su c/u al lado («prom.» si los precios son distintos)');
+  assert.deepEqual([comG.detallePublicado(comG.resumenPublicado(lotesRoi(100, 150, 2)), [])[0].cu, comG.detallePublicado(comG.resumenPublicado(lotesRoi(100, 150, 1)), [])[0].cu], [{ valor: 4, prom: false }, null]);
+  // «Ganancia realizada»: de lo ya vendido de ese furni en ese keko, no de lo publicado; por eso dice cuantas son.
+  const realizadaDe = (...vendidos) => { const d = comG.detallePublicado(comG.resumenPublicado(lotesRoi(100, 150, 2)), vendidos).at(-1); return [d.clave, d.titulo, d.valor, d.nota, d.signo, d.tono, d.pagada]; };
+  assert.deepEqual(realizadaDe({ ganancia_cr: 30, comision_pagada_cr: 4, cantidad: 2 }, { ganancia_cr: -5, comision_pagada_cr: null, cantidad: 1 }), ['ganado', 'Ganancia realizada', 25, '3 ya vendidas', true, 'pos', 8]);
+  assert.deepEqual(realizadaDe({ ganancia_cr: 108, comision_pagada_cr: 7, cantidad: 1 }), ['ganado', 'Ganancia realizada', 108, '1 ya vendida', true, 'pos', 7]);
+  assert.deepEqual(realizadaDe({ ganancia_cr: -5, comision_pagada_cr: 4, cantidad: 2 }), ['ganado', 'Ganancia realizada', -5, '2 ya vendidas', true, 'neg', 8], 'si perdiste, en rojo');
+  assert.deepEqual(realizadaDe({ ganancia_cr: 0, comision_pagada_cr: null, cantidad: 1234 }), ['ganado', 'Ganancia realizada', 0, '1.234 ya vendidas', true, '', 0], 'ni ganaste ni perdiste: sin color');
+  assert.equal(detDe(lotesRoi(500000, 150, 1), [])[1][1], null, 'si ningun precio cubre el costo, raya');
   const detM = mercJs.slice(mercJs.indexOf('if (abiertoEste) {'), mercJs.indexOf('return trs;'));
-  assert.ok(detM.includes('detallePublicado(r, x.vendidos)') && !/Unidades publicadas|Precio de lista|Costo promedio|Publicado por/.test(detM), 'nada de la fila se repite en el detalle');
+  assert.ok(detM.includes('detallePublicado(r, x.vendidos, ocultas)'));
   assert.ok(/'Ver lotes'\)/.test(detM) && /manual \? h\('button'.*'Cambiar precio'\)/.test(detM), 'los enlaces: los lotes y, en un keko manual, el precio');
-  assert.match(theadM, /manual \? null : h\('th'.*'Caducidad'\)/, 'en un keko manual no hay Caducidad');
+  assert.match(mercJs, /d\.signo \? fmtSigno\(d\.valor\) : fmtLg\(d\.valor\)/, 'la ganancia realizada, con su signo');
   const appJsM = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
   assert.ok(appJsM.includes("modal.tipo === 'cambiar-precio' ? h(CambiarPrecioModal") && /onCambiarPrecio: function \(f, keko\)/.test(appJsM) && /onCambiarPrecioFurni:/.test(appJsM),
     'el lapiz abre la ventana desde el Mercadillo y desde Inventario › Publicado');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', 'Resumen.js'), 'utf8'), /sniper: sniper/, 'el Resumen pasa los kekos de Sniper al tablero');
-  ok('Mercadillo (interfaz): las columnas en orden contable con el % ROI (la misma cuenta que el margen del Resumen, con signo; sin costo, raya); el detalle, solo con lo que la fila no dice; en un keko manual sin Caducidad, con los cinco numeros alineados; la ventana del precio conectada al Mercadillo, a Publicado y al Resumen');
+  ok('Mercadillo (interfaz): cada fila cuadra (Entraría total − Costo total = Ganancia esp.); el % ROI, la misma cuenta que el del Resumen (con signo; sin costo, raya); el detalle, solo con lo que la fila no dice a ese ancho; «Ganancia realizada» con cuantas ya vendiste; la ventana del precio conectada al Mercadillo, a Publicado y al Resumen');
 
   // ── El ancho en pantallas grandes (v2.2.0, opcion A de la maqueta) ──
   // Lo que calcularia el navegador con el estilo de cada <col>, para una lista de `ancho` px.
@@ -991,55 +1065,50 @@ async function main() {
     if (typeof e.width === 'number') return e.width;
     const m = e.width.match(/^calc\((\d+)px \+ min\(var\(--extra, 0px\), (\d+)px\) \* ([\d.]+)\)$/);
     assert.ok(m, 'un ancho que el navegador entiende: ' + e.width);
-    return Number(m[1]) + Math.min(anchosJs.sobraDe(ancho), Number(m[2])) * Number(m[3]);
+    return Number(m[1]) + Math.min(ancho.extra, Number(m[2])) * Number(m[3]);
   };
   const medidas = (cols, fijar, ancho) => {   // la del furni (null) se queda con el resto
-    const px = anchosJs.estiloColumnas(cols, fijar).map((e) => (e ? pxCol(e, ancho) : null));
+    const extra = anchosJs.sobraDe(ancho, anchosJs.anchoMinimo(cols));
+    const px = anchosJs.estiloColumnas(cols, fijar).map((e) => (e ? pxCol(e, { extra }) : null));
     const resto = ancho - px.reduce((s, x) => s + (x || 0), 0);
     return px.map((x) => (x === null ? resto : x));
   };
   assert.deepEqual([1000, 1180, 1180.4, 1422, 1720].map(anchosJs.sobraDe), [0, 0, 0, 242, 540], 'hasta 1180 px no sobra nada');
+  assert.deepEqual([[1310, 1260], [1320, 1260], [1400, 1260], [1400, 900]].map((x) => anchosJs.sobraDe(...x)), [0, 0, 80, 220], 'si las columnas piden mas de 1180 px, sobra lo que pasa de ellas y de un furni comodo (260 px)');
+  assert.deepEqual([1300, 1260, 1259.9, 1156, 1155, 300].map((a) => anchosJs.escalonDe(a, [1260, 1156])), [0, 0, 1, 1, 2, 2]);
   const invJs = leerFuente('js', 'vistas', 'Inventario.js'), histJs = leerFuente('js', 'vistas', 'Historial.js');
   const invT = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'inventario.js')).href);
-  const anchosInv = Object.fromEntries(Object.entries(invT.COLUMNAS).map(([k, cs]) => [k, cs.map((c) => c[2])]));
-  const anchosHist = new Function('return ' + histJs.match(/var COLUMNAS = (\[\[[\s\S]*?\]\]);/)[1])().map((c) => c[2]);
   // El Historial pulido: el total del dia cae bajo «Entró» y «Ganancia» tambien sin Keko ni Precio c/u,
   // y al furni le queda sitio (190 px completo; 220 con la ventana de 1000 px, 712 de lista).
   assert.deepEqual([...histJs.slice(histJs.indexOf("className: 'h-cuentas'"), histJs.indexOf('export function HistorialView')).matchAll(/cuenta\('([^']+)'|'dt', null, '([^']+)'/g)].map((x) => x[1] || x[2]),
     ['Vendiste', 'Costó', 'Entró', 'Comisión', 'Ganancia', 'Sniper', 'Manual', 'Mejor furni'], 'las cuentas de la franja, en el orden que pidio el dueño');
-  const colsH = new Function('return ' + histJs.match(/var COLUMNAS = (\[\[[\s\S]*?\]\]);/)[1])(), angH = new Function('return ' + histJs.match(/var ANGOSTAS = (\{.*?\});/)[1])();
-  assert.deepEqual(colsH.map((c) => c[1]), ['Hora', 'Furni', 'Keko', 'Cant.', 'Precio c/u', 'Entró', 'Ganancia', '% ROI', 'Origen']);
-  assert.deepEqual(colsH.slice(-4).map((c) => c[0]), ['entro', 'ganancia', 'roi', 'origen']);
-  assert.match(histJs, /h\('td', \{ colSpan: nCol - 4 \}[\s\S]*?fmtCr\(d\.entro\)\),[\s\S]*?signo\(d\.ganancia\)\),\s*h\('td', \{ colSpan: 2 \}\)/, 'el encabezado del dia: titulo, entro, ganancia y el resto');
-  assert.ok(Number(histJs.match(/var MINIMO_COMPLETO = (\d+);/)[1]) - anchosHist.reduce((t, x) => t + (x || 0), 0) >= 190);
-  assert.deepEqual(Object.keys(angH).sort(), colsH.map((c) => c[0]).filter((c) => !['furni', 'keko', 'precio'].includes(c)).sort());
-  assert.ok(712 - Object.values(angH).reduce((t, x) => t + x, 0) >= 220);
+  // El encabezado del dia: su titulo ocupa hasta «Cant.» y, desde ahi, cada subtotal va bajo su columna; las c/u, vacias.
+  const diaV = histJs.slice(histJs.indexOf('function encabezadoDia(d)'), histJs.indexOf('var visibles = '));
+  assert.match(diaV, /var desde = columnas\.findIndex\(function \(c\) \{ return c\.clave === 'cant'; \}\)/);
+  assert.deepEqual([...diaV.matchAll(/[\s{]([a-z]+): \[/g)].map((m) => m[1]), ['cant', 'costo', 'entro', 'gan', 'roi'], 'los cinco subtotales, sin las c/u');
+  assert.ok(/columnas\.slice\(desde\)\.map/.test(diaV) && /d\.costo > 0 \? d\.ganancia \/ d\.costo : null/.test(diaV));
+  for (const e of [0, 1, 2]) { const k = clavesDe('historial', e); assert.deepEqual(['cant', 'costo', 'entro', 'gan', 'roi'].filter((x) => !k.includes(x)), [], 'los subtotales se ven en cualquier ancho'); assert.ok(k.indexOf('cant') > k.indexOf('furni')); }
   assert.match(leerFuente('js', 'app.js'), /h\(HistorialView, \{[^}]*?tasa: tasa/, 'los globos en lingos usan la tasa de la cuenta');
   // ── El Inventario pulido (30-12-2026): core/inventario.js ──
-  const titInv = (p, ang) => invT.columnasDe(p, ang).map((c) => c[1]), sumaInv = (p, ang) => invT.columnasDe(p, ang).reduce((t, c) => t + (c[2] || 0), 0);
-  assert.deepEqual(titInv('comprado'), ['Nº', 'Furni', 'Cant.', 'Compra c/u', 'Costo', 'En mano', '']);
-  assert.deepEqual(titInv('publicado'), ['Nº', 'Furni', 'Cant.', 'Compra c/u', 'Costo', 'Precio de lista', 'Ganancia', '% ROI', 'Caducidad', '']);
-  assert.deepEqual(titInv('vendido'), ['Nº', 'Furni', 'Cant.', 'Compra c/u', 'Costo', 'Entró c/u', 'Ganancia', '% ROI', 'Vendida', 'Origen', '']);
-  assert.deepEqual([titInv('comprado', true), titInv('publicado', true), titInv('vendido', true)], [['Nº', 'Furni', 'Cant.', 'Compra c/u', 'Costo', 'En mano', ''],
-    ['Nº', 'Furni', 'Cant.', 'Precio lista', 'Ganancia', 'Caducidad', ''], ['Nº', 'Furni', 'Cant.', 'Entró c/u', 'Ganancia', '% ROI', 'Vendida', '']], 'con poco ancho, las que caben');
-  for (const p of Object.keys(invT.COLUMNAS)) {
-    assert.ok(sumaInv(p) + 220 <= 1167, p + ': todas las columnas caben en la ventana de su MacBook');
-    assert.ok(712 - sumaInv(p, true) >= 160, p + ': en la ventana mas angosta (1000 px) no hay que deslizar de lado');
-    assert.deepEqual([invT.columnasDe(p, false)[0][0], invT.columnasDe(p, true)[0][0], invT.columnasDe(p, true).slice(-1)[0][0]], ['num', 'num', 'bot'], 'la flecha y los botones, siempre');
-  }
   const loteI = (x) => ({ id: 1, furni_id: 5, nombre: 'Trono', cantidad: 1, origen_id: null, numero_ltd: null, pendiente: false, fuente: 'manual', instancia: null, fecha_compra: '2026-10-02', precio_lista: null, moneda_precio: null,
     publicado_en: null, publicado_por: null, vendido_en: null, vendido_por: null, comision_cr: null, comision_venta: null, comision_pagada_cr: null, ...x });
-  const detI = (l, sniper) => invT.detalleLote(l, sniper).map((d) => [d.titulo, d.cr !== undefined && d.cr !== null ? d.cr : d.texto, d.nota || null]);
+  const detI = (l, sniper, ocultas) => invT.detalleLote(l, sniper, ocultas).map((d) => [d.titulo, d.cr !== undefined && d.cr !== null ? d.cr : d.texto, d.nota || null]);
   assert.deepEqual(detI(loteI({ estado: 'comprado', fuente: 'sniper', instancia: 'Sniper-demo2' })), [['Comprado', '2 oct', 'del Sniper · Sniper-demo2']], 'en mano: solo de donde salio (lo demas esta en la fila)');
   assert.deepEqual(detI(loteI({ estado: 'comprado', fuente: 'excel', fecha_compra: null, origen_id: 7 })), [['Comprado', 'sin fecha', 'del Excel'], ['Viene del lote', 'Nº 7', null]]);
   const pubI = loteI({ estado: 'publicado', cantidad: 3, precio_lista: 150, precio_venta_cr: 150, moneda_precio: 'creditos', comision_cr: comH.calcularComision(150), publicado_en: new Date(2026, 9, 5, 9, 7).toISOString(), publicado_por: 'manual' });
-  assert.deepEqual(detI(pubI), [['Te entraría', 438, '146 por unidad'], ['Comisión', 12, '4 por unidad'], ['Publicado', '5 oct 09:07', 'por ti'], ['Comprado', '2 oct', 'a mano']], 'publicado: lo de todas sus unidades y, al lado, cada una');
+  assert.deepEqual(detI(pubI), [['Comisión', 12, '4 c/u'], ['Publicado', '5 oct 09:07', 'por ti'], ['Comprado', '2 oct', 'a mano']], 'publicado: lo que entraria ya esta en la fila');
+  const ocultasI = (p, e) => colJs.ocultasDe(p, colJs.columnasDe(p, e));
+  assert.deepEqual([1, 2, 3].map((e) => detI({ ...pubI, precio_compra_cr: 100, margen: 0.46 }, null, ocultasI('publicado', e)).slice(0, -2)),
+    [[['Costo c/u', 100, null], ['Comisión', 12, '4 c/u']], [['Costo c/u', 100, null], ['Comisión', 12, '4 c/u'], ['% ROI', '+46,0%', null]], [['Costo c/u', 100, null], ['Entraría total', 438, '146 c/u'], ['Comisión', 12, '4 c/u'], ['% ROI', '+46,0%', null]]],
+    'con poco ancho, lo que salio de la fila (lo de todas sus unidades y, al lado, cada una)');
   assert.equal(438 + 12, 3 * 150, 'lo que te entraria mas la comision es el precio de lista');
-  assert.deepEqual(detI({ ...pubI, cantidad: 1, precio_venta_cr: 450, moneda_precio: 'lingos', comision_cr: null, publicado_en: null, publicado_por: 'sniper' }).slice(0, 3),
-    [['Te entraría', 450, null], ['Comisión', 'Sin comisión', null], ['Publicado', 'sin fecha', 'por el Sniper']], 'en lingos no hay comision');
+  assert.deepEqual(detI({ ...pubI, cantidad: 1, precio_venta_cr: 450, moneda_precio: 'lingos', comision_cr: null, publicado_en: null, publicado_por: 'sniper' }, null, ocultasI('publicado', 3)).slice(0, 2),
+    [['Entraría total', 450, null], ['Comisión', 'Sin comisión', null]], 'en lingos no hay comision');
+  assert.deepEqual(detI({ ...pubI, publicado_en: null, publicado_por: 'sniper' })[1], ['Publicado', 'sin fecha', 'por el Sniper']);
   const venI = loteI({ estado: 'vendido', cantidad: 2, fuente: 'sniper', instancia: 'Sniper-demo2', costo_total_cr: 200, ganancia_cr: 92, precio_venta_cr: 146, precio_venta_real: 146, moneda_venta_real: 'creditos', comision_venta: 4, comision_pagada_cr: 4,
     publicado_en: new Date(2026, 9, 5, 9, 0).toISOString(), vendido_en: new Date(2026, 9, 7, 12, 0).toISOString(), fecha_venta: '2026-10-07', vendido_por: 'sniper' });
-  assert.deepEqual(detI(venI, 'Sniper-demo2'), [['Comisión', 8, 'el comprador pagó 150 c/u'], ['Tardó en venderse', '2 días', null], ['La registró', 'El Sniper', 'Sniper-demo2'], ['Comprado', '2 oct', 'del Sniper']], 'vendido: los datos del Historial, sin el costo ni el numero de lote');
+  assert.deepEqual(detI(venI, 'Sniper-demo2'), [['Comisión', 8, '4 c/u'], ['Tardó en venderse', '2 días', null], ['La registró', 'El Sniper', 'Sniper-demo2'], ['Comprado', '2 oct', 'del Sniper']], 'vendido: los datos del Historial, sin el numero de lote');
+  assert.deepEqual(detI({ ...venI, precio_compra_cr: 100, margen: 0.46 }, null, ocultasI('vendido', 2)).map((d) => d.slice(0, 2)), [['Costo c/u', 100], ['Venta c/u', 150], ['Comisión', 8], ['Tardó en venderse', '2 días'], ['% ROI', '+46,0%'], ['La registró', 'El Sniper'], ['Comprado', '2 oct']]);
   assert.deepEqual(detI({ ...venI, cantidad: 1, comision_venta: null, comision_pagada_cr: null, publicado_en: null, vendido_por: 'manual' })[0], ['Comisión', 'Sin comisión', null], 'un tradeo');
   const cadI = (keko, cantidad) => ({ keko, cantidad });
   assert.deepEqual([null, []].map(invT.avisoCaducadas), [null, null]);
@@ -1053,23 +1122,41 @@ async function main() {
   assert.deepEqual([0, 1, 2, 1200].map(invT.textoDias), ['hoy', '1 día', '2 días', '1.200 días']);
   const totI = [{ estado: 'comprado', cantidad: 2, costo_total_cr: '30' }, { estado: 'comprado', cantidad: 1, costo_total_cr: 12 }, { ...pubI, ganancia_cr: 38 }, venI];
   assert.deepEqual(['comprado', 'publicado', 'vendido'].map((p) => invT.totalPestana(totI, p)), [{ unidades: 3, dinero: 42, verbo: 'te costaron' }, { unidades: 3, dinero: 38, verbo: 'ganarías' }, { unidades: 2, dinero: 92, verbo: 'ganaste' }]);
-  // La vista: cada columna tiene su celda, en un lote y en un furni; la barra fija y la cabecera.
-  for (const fn of ['celdasLote', 'celdasGrupo']) {
-    const cuerpo = invJs.slice(invJs.indexOf('function ' + fn + '('), invJs.indexOf('\n}\n', invJs.indexOf('function ' + fn + '(')));
-    const claves = [...cuerpo.matchAll(/\n {4}([a-z]+): (?:celda\('([a-z]+)'|h\('td', \{ key: '([a-z]+)')/g)].map((m) => { assert.equal(m[1], m[2] || m[3], fn + ': la clave de la celda'); return m[1]; });
-    const todas = [...new Set(Object.values(invT.COLUMNAS).flat().map((c) => c[0]))].filter((c) => fn === 'celdasLote' || c !== 'num');
-    assert.deepEqual(claves.sort(), todas.sort(), fn + ': una celda por columna');
-  }
+  // La vista: la barra fija y la cabecera.
   assert.match(invJs, /createPortal\(h\('div', \{ className: 'iv-cab' \}[\s\S]*?'Venta'\)[\s\S]*?'Compra'\)\), hueco\)/, '«Venta» y «+ Compra», en la cabecera de la app');
   assert.doesNotMatch(invJs, /'Estado'|'Margen'|\/ 50\b/, 'sin la columna «Estado», «Margen» es «% ROI» y los lingos usan la tasa de la cuenta');
   const cssI = leerFuente('css', 'styles.css');
   assert.match(cssI, /\.iv-barra\{position:sticky;top:-24px/);
   assert.match(cssI, /\.iv \.bk-cab\{top:calc\(var\(--alto-barra\) - 24px\)\}/, 'la cabecera del keko se fija debajo de la barra');
-  assert.match(cssI, /\.iv \.bk-lista\.alineado \.bk-cuerpo \.tabla:not\(\.sub\) thead th\{top:calc\(var\(--alto-barra\) \+ 38px\)\}/, 'y los titulos, debajo de ella');
-  ok('Inventario pulido: las columnas de cada pestaña (sin «Estado»; con poco ancho, las que caben sin deslizar), el detalle con solo lo que la fila no dice, el aviso de lo caducado (lo que esta sin keko no vuelve solo), los dias en mano y los totales de cada pestaña; una celda por columna y la barra fija');
-  const tablasA = [['Mercadillo', anS, false], ['Mercadillo manual', anM, false], ['Historial', anchosHist, false]]
-    .concat(Object.keys(anchosInv).map((k) => ['Inventario ' + k, anchosInv[k], true]));
-  assert.equal(tablasA.length, 6);
+  assert.match(cssI, /\.iv \.bk-lista \.bk-cuerpo \.tabla:not\(\.sub\) thead th\{top:calc\(var\(--alto-barra\) \+ 38px\)\}/, 'y los titulos, debajo de ella');
+  ok('Inventario pulido: el detalle con solo lo que la fila no dice a ese ancho, el aviso de lo caducado (lo que esta sin keko no vuelve solo), los dias en mano y los totales de cada pestaña; la barra fija; en el Historial, los subtotales del dia bajo su columna');
+  // Ventana por ventana, de 1000 a 1920 px (con y sin barra de desplazamiento): ninguna tabla se desliza
+  // de lado, ninguna columna se encoge y al furni le queda sitio.
+  const conNumero = (x) => ['comprado', 'publicado', 'vendido'].includes(x);
+  const listaDe = (ventana, barra) => Math.min(1720, ventana - 240 - 48 - 2 - (barra ? 13 : 0));
+  const escalonesU = {};
+  for (const x of TABLAS_U) {
+    const minimos = colJs.minimosDe(x); escalonesU[x] = {};
+    assert.deepEqual([minimos.length, [...minimos].sort((a, b) => b - a)], [colJs.ultimoEscalon(x), minimos], x + ': cada escalon pide menos que el anterior');
+    for (let ventana = 1000; ventana <= 1920; ventana += 5) for (const barra of [false, true]) {
+      const lista = listaDe(ventana, barra), e = anchosJs.escalonDe(lista, minimos), donde = `${x} a ${ventana} px${barra ? ' con barra' : ''}`;
+      escalonesU[x][ventana + (barra ? 'b' : '')] = e;
+      for (const manual of x === 'mercadillo' ? [false, true] : [false]) {
+        const cols = colJs.columnasDe(x, e, manual), m = medidas(colJs.anchosDe(cols), conNumero(x), lista), f = cols.findIndex((c) => c.clave === 'furni');
+        assert.ok(Math.abs(m.reduce((s, y) => s + y, 0) - lista) < 0.01, donde + ': llena la lista, sin deslizar');
+        assert.ok(m[f] >= (e === minimos.length ? 145 : 200), `${donde}: al furni le quedan ${m[f]} px`);
+        cols.forEach((c, i) => { if (c.ancho) assert.ok(m[i] >= c.ancho, donde + ': ' + c.titulo + ' no se encoge'); });
+      }
+    }
+  }
+  // Los cortes que aprobo el dueño: todas las columnas desde ~1.560 px; en su MacBook (1.470) sale Costo c/u de lo publicado; a 1.350, tambien % ROI; a 1.000, las justas.
+  const cortesU = (x) => ['1565b', '1470', '1470b', '1350', '1350b', '1000', '1000b'].map((v) => escalonesU[x][v]);
+  assert.deepEqual(Object.fromEntries(TABLAS_U.map((x) => [x, cortesU(x)])), { mercadillo: [0, 1, 1, 2, 2, 3, 3], comprado: [0, 0, 0, 0, 0, 1, 1], publicado: [0, 1, 1, 2, 2, 3, 3], vendido: [0, 0, 0, 1, 1, 2, 2],
+    por_asignar: [0, 0, 0, 1, 1, 1, 1], historial: [0, 0, 0, 1, 1, 2, 2] });
+  // El reparto de lo que sobra, con todas las columnas que caben a partir de 1180 px.
+  const tablasA = TABLAS_U.map((x) => [x, colJs.anchosDe(colJs.columnasDe(x, colJs.minimosDe(x)[0] > 1180 ? 1 : 0)), conNumero(x)])
+    .concat([['mercadillo manual', colJs.anchosDe(colJs.columnasDe('mercadillo', 1, true)), false]]);
+  const anS = tablasA[0][1], anM = tablasA[6][1];
   for (const [nombre, cols, fijar] of tablasA) {
     const furniI = cols.indexOf(null), ult = cols.length - 1;
     const base = medidas(cols, fijar, 1180);
@@ -1084,10 +1171,11 @@ async function main() {
       antes = m;
     }
     const m = medidas(cols, fijar, 1422);
-    assert.ok(Math.abs((m[furniI] - base[furniI]) - 242 * 0.28) < 0.2, nombre + ': de lo que sobra, el 28 % para el furni y el resto para los numeros');
+    const sobra = anchosJs.sobraDe(1422, anchosJs.anchoMinimo(cols));
+    assert.ok(sobra > 0 && Math.abs((m[furniI] - base[furniI]) - (242 - sobra * 0.72)) < 0.2, nombre + ': de lo que sobra, el 72 % para los numeros y el resto para el furni');
   }
   // Los bloques manuales y los de Sniper, alineados tambien al crecer (los mismos bordes).
-  const bordes = (m) => m.slice(0, 5).map(((t) => (x) => (t += x))(0));
+  const bordes = (m) => m.slice(0, 7).map(((t) => (x) => (t += x))(0));
   for (const ancho of [1180, 1300, 1422, 1777, 1960]) {
     const a = bordes(medidas(anS, false, ancho)), b = bordes(medidas(anM, false, ancho));
     a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < 0.05, 'Mercadillo: manual y Sniper con el mismo borde en la columna ' + i + ' a ' + ancho + ' px'));
@@ -1115,10 +1203,12 @@ async function main() {
   assert.match(ajA, /h\('div', \{ className: 'aj-par' \},\n\s+h\(TarjetaWidget, [^\n]+\n\s+h\(Notificaciones, [^\n]+\),\n/, 'Ajustes: Widget y Notificaciones, lado a lado, sin condiciones');
   assert.deepEqual([(ajA.match(/className: 'aj-par'/g) || []).length, (ajA.match(/h\(Notificaciones,/g) || []).length], [2, 1]);
   assert.equal((invJs.match(/h\(Columnas, \{ anchos: [^}]*, fijarPrimera: true \}\)/g) || []).length, 2, 'la tabla de los lotes de un furni reparte igual que la de afuera');
-  assert.equal((invJs.match(/h\(Columnas,/g) || []).length, 2);
+  assert.equal((invJs.match(/h\(Columnas,/g) || []).length, 3, 'las dos del furni y la de «Por asignar»');
   assert.match(bkA, /new ResizeObserver\(function \(\) \{ if \(!cuadro\) cuadro = requestAnimationFrame\(medir\); \}\)/, 'medir en el cuadro siguiente: si no, «ResizeObserver loop» enciende el boton rojo');
-  assert.match(bkA, /setProperty\('--extra', sobraDe\(medido\) \+ 'px'\)/);
-  ok('ancho de la pantalla: hasta 1180 px todo igual que siempre; con mas, lo que sobra se reparte entre las columnas (los botones y el numero de lote no crecen, manual y Sniper siguen alineados); Auditoria y Ajustes de a dos desde 1360 px');
+  assert.match(bkA, /setProperty\('--extra', sobraDe\(medido, minimos\[escalonDe\(medido, minimos\)\]\) \+ 'px'\)/);
+  assert.ok(!/overflow-x:auto/.test(cssA.match(/\.bk-cuerpo\{[^}]*\}/)[0]) && /\.bk-lista \.tabla,\.pa-tabla\{table-layout:fixed\}/.test(cssA), 'los anchos son fijos: los bloques quedan alineados y nada se desliza de lado');
+  assert.ok(/\.tabla td\.cu\{color:var\(--text2\)\}/.test(cssA) && /\.tabla td\.total\{font-weight:600\}/.test(cssA), 'lo c/u en gris y los totales con mas peso');
+  ok('ancho de la pantalla: de 1000 a 1920 px ninguna tabla se desliza de lado, las columnas salen donde se acordo y al furni le queda sitio; con mas de 1180 px, lo que sobra se reparte entre las columnas (los botones y el numero de lote no crecen, manual y Sniper siguen alineados); Auditoria y Ajustes de a dos desde 1360 px');
 
   // ── El widget del iPhone (v2.3.1: para todos) ──
   const RAIZ_WID = path.join(__dirname, '..');
@@ -1240,7 +1330,10 @@ async function main() {
   }
   assert.deepEqual(marcadoWid(await veWid({ ahora: '2026-12-25T00:45:00Z' })), ['periodo:todo'], 'el siguiente refresco conserva el elegido'); assert.deepEqual(marcadoWid(await veWid({ toque: 'periodo:otro' })), ['periodo:todo'], 'un boton que no existe no cambia nada');
   assert.equal((await veWid({ toque: 'periodo:hoy', ahora: '2026-12-25T01:30:00Z' })).supa, 1, 'con datos de hace rato, tocar un boton los vuelve a pedir');
-  // Las frases son las del Resumen de la app, en cada caso y periodo.
+  // La app dice «ROI» desde enero de 2027; el script del widget (va tal cual, lo hace el Claude de la Mac) sigue diciendo
+  // «con un margen del» hasta su proxima version. Al cambiarlo, estas comparaciones avisan.
+  assert.ok(textoWid.includes('con un margen del') && !textoWid.includes('con un ROI del'), 'el widget ya dice ROI: quitar esta excepcion y poner «ROI» en las dos pruebas de arriba');
+  // Las demas frases son las del Resumen de la app, en cada caso y periodo.
   const tabWid = await import(pathToFileURL(path.join(RAIZ_WID, 'public', 'js', 'core', 'tablero.js')).href);
   for (const [id, per] of [['d7', '7'], ['d30', '30']]) for (const v of [{ tipo: 'sube', valor: 0.442 }, { tipo: 'sube', valor: 12.3456 }, { tipo: 'baja', valor: -0.12 }, { tipo: 'baja', valor: null }, { tipo: 'igual', valor: 0.0001 }, { tipo: 'nuevo', valor: null }]) {
     const json = { ...resumenWid, realizado: { ...resumenWid.realizado, [id]: cifraWid(500, 4, v) } }; v3 = await veWid({ archivos: new Map(), toque: 'periodo:' + id, supa: { estado: 200, json } });
@@ -2847,6 +2940,11 @@ async function main() {
     const vfHb = await negHb.venderFurni(tHb.furni_id, { cantidad: 2, keko: 'Bodega' });
     const vlHb = await negHb.venderEnMano(tHb.furni_id, { cantidad: 2, precio: 3, moneda: 'lingos', keko: 'Bodega' });
     const voHb = await negHb.venderEnMano(tHb.furni_id, { cantidad: 1, precio: 40, keko: 'Bodega', fecha: '2026-09-20' });
+    // Publicado a mano a dos precios y con costos distintos (el segundo, con decimales): cada fila tiene que cuadrar.
+    const sHb = await negHb.crearCompra({ nombre: 'Silla HC', cantidad: 3, precio_compra: 30, keko: 'Bodega' });
+    await negHb.crearCompra({ nombre: 'Silla HC', cantidad: 2, precio_compra: 22.5, keko: 'Bodega' });
+    await negHb.publicarFurni(sHb.furni_id, { cantidad: 4, precio_lista: 45, keko: 'Bodega' });
+    await negHb.publicarFurni(sHb.furni_id, { cantidad: 1, precio_lista: 19, keko: 'Bodega' });
     // Lo del Excel: vendido, sin dia ni marca.
     const exHb = (await hb.pg.query("insert into public.compras (propietario, furni_id, estado, cantidad, moneda_compra, precio_compra, moneda_venta, precio_venta, fuente) select propietario, furni_id, 'vendido', 1, 'creditos', 22.5, 'creditos', 70, 'excel' from public.compras where id = $1 returning id", [tHb.id])).rows[0].id;
     const historialHb = async () => {
@@ -2859,6 +2957,15 @@ async function main() {
       for (const x of filas.filter((y) => y.tipo === 'lote')) {
         casi(x.ganancia, compras.find((l) => l.id === x.id).ganancia_cr, `la ganancia del lote ${x.id} es la del Inventario`);
         casi(x.entro - x.costo, x.ganancia, `entro - costo = ganancia en el lote ${x.id}`);
+      }
+      // Lo publicado tambien cuadra, lote por lote y furni por furni: Entraría total − Costo total = Ganancia esp.
+      const pubHb = compras.filter((l) => l.estado === 'publicado');
+      assert.ok(pubHb.length >= 2, cuando + ': hay publicados que comprobar');
+      for (const l of pubHb) casi(l.precio_neto_cr * l.cantidad - l.costo_total_cr, l.ganancia_cr, `entraria - costo = ganancia esperada en el lote ${l.id}`);
+      for (const id of new Set(pubHb.map((l) => l.furni_id))) {
+        const ls = pubHb.filter((l) => l.furni_id === id), r = comH.resumenPublicado(ls);
+        casi(r.neto, ls.reduce((s, l) => s + l.precio_neto_cr * l.cantidad, 0), `Entraría total del furni ${id}: la fila del Mercadillo = la base`);
+        casi(r.neto - r.costo, r.ganancia, `entraria - costo = ganancia esperada del furni ${id}`);
       }
       for (const f of furnis) casi(filas.filter((x) => x.furni_id === f.id && x.tipo === 'lote').reduce((s, x) => s + x.ganancia, 0), f.ganancia_realizada_cr, `la ganancia de ${f.nombre} es la del Mercadillo`);
       const m = hist.metricas(hist.filtrar(filas, { ...hist.FILTROS_INICIALES, rango: 'todo' }));

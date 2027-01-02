@@ -193,13 +193,14 @@ export function porDia(filasOrdenadas) {
   var actual = null;
   (filasOrdenadas || []).forEach(function (x) {
     if (!actual || actual.dia !== x.dia) {
-      actual = { dia: x.dia, filas: [], ventas: 0, unidades: 0, entro: 0, ganancia: 0, porAsignar: 0 };
+      actual = { dia: x.dia, filas: [], ventas: 0, unidades: 0, costo: 0, entro: 0, ganancia: 0, porAsignar: 0 };
       grupos.push(actual);
     }
     actual.filas.push(x);
     if (x.tipo === 'por_asignar') { actual.porAsignar++; return; }
     actual.ventas++;
     actual.unidades += x.cantidad;
+    actual.costo += num(x.costo);
     actual.entro += x.entro;
     actual.ganancia += num(x.ganancia);
   });
@@ -324,17 +325,24 @@ export function notaVenta(x) {
   if (x.moneda === 'lingos') return 'Tradeo · ' + fmtLg(x.precio) + ' L por unidad';
   return x.mercadillo ? null : 'Tradeo o venta directa';
 }
-// El detalle de una venta (30-12-2026): los cinco datos que la fila no dice. Un dato con `cr` es
-// dinero; si no, `texto`. «Tardó en venderse» no sale si nunca estuvo publicada. sniper: el
-// nombre del Sniper de ese keko, si se sabe.
-export function detalleVenta(x, sniper) {
-  var l = x.lote || {};
+// Lo que pago el comprador por unidad, en creditos (un tradeo en lingos, convertido).
+export function ventaCu(x) {
+  if (x.precio === null) return null;
+  return x.moneda === 'lingos' ? (x.cantidad ? x.entro / x.cantidad : 0) : x.precio;
+}
+export function costoCu(x) { return x.costo === null || !x.cantidad ? null : x.costo / x.cantidad; }
+
+// El detalle de una venta: solo lo que la fila no dice. `ocultas`: las columnas que no caben a este
+// ancho (clave -> true), que entonces se dicen aqui. Un dato con `cr` es dinero (un total; si son
+// varias unidades, su c/u va al lado) y si no, `texto`. sniper: el nombre del Sniper de ese keko.
+export function detalleVenta(x, sniper, ocultas) {
+  var l = x.lote || {}, fuera = ocultas || {};
   var varias = x.cantidad > 1;
-  var datos = [
-    { clave: 'costo', titulo: 'Costo', cr: x.costo, nota: varias && x.costo !== null ? fmtLg(x.costo / x.cantidad) + ' por unidad' : null },
-    x.mercadillo ? { clave: 'comision', titulo: 'Comisión', cr: x.comision, nota: varias ? fmtCr(x.comision / x.cantidad) + ' por unidad' : null }
-      : { clave: 'comision', titulo: 'Comisión', texto: 'Sin comisión', ayuda: 'Un tradeo no paga comisión' },
-  ];
+  var datos = [];
+  if (fuera.cu && varias && x.costo !== null) datos.push({ clave: 'cu', titulo: 'Costo c/u', cr: costoCu(x) });
+  if (fuera.venta) datos.push({ clave: 'venta', titulo: 'Venta c/u', cr: ventaCu(x), ayuda2: x.mercadillo ? 'lo que pagó el comprador' : null });
+  datos.push(x.mercadillo ? { clave: 'comision', titulo: 'Comisión', cr: x.comision, nota: varias ? fmtCr(x.comision / x.cantidad) + ' c/u' : null }
+    : { clave: 'comision', titulo: 'Comisión', texto: 'Sin comisión', ayuda: 'Un tradeo no paga comisión' });
   if (x.publicadoMs !== null) datos.push({ clave: 'tardo', titulo: 'Tardó en venderse', texto: duracion(x.publicadoMs), ayuda: 'Desde que se publicó en el mercadillo' });
   else if (l.publicado_en) datos.push({ clave: 'tardo', titulo: 'Tardó en venderse', texto: 'No se sabe', ayuda: 'Se publicó, pero la venta no guardó la hora' });
   datos.push({ clave: 'lote', titulo: 'Lote', texto: 'Nº ' + x.id, nota: x.origen_id ? 'del Nº ' + x.origen_id : null, ayuda: x.origen_id ? 'Se separó del lote Nº ' + x.origen_id : null });
@@ -344,18 +352,27 @@ export function detalleVenta(x, sniper) {
 }
 var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
 var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-// «3 oct» (con el año si no es el actual).
+// El año solo hace falta si la fecha es de hace mas de 11 meses (o de mas adelante): «28 nov» en
+// enero no se confunde con otra, y con el año no cabria en su columna.
+export function llevaAnio(clave, ahora) {
+  var hoy = hoyDe(ahora), d = fechaDe(hoy);
+  d.setMonth(d.getMonth() - 11);
+  return clave > hoy ? clave.slice(0, 4) !== hoy.slice(0, 4) : clave < claveDe(d);
+}
+// «3 oct»; «28 nov 2025» si hace mas de 11 meses.
 export function diaCorto(clave, ahora) {
   if (!esDia(clave)) return '';
   var d = fechaDe(clave);
-  return d.getDate() + ' ' + MESES[d.getMonth()] + (clave.slice(0, 4) !== hoyDe(ahora).slice(0, 4) ? ' ' + clave.slice(0, 4) : '');
+  return d.getDate() + ' ' + MESES[d.getMonth()] + (llevaAnio(clave, ahora) ? ' ' + clave.slice(0, 4) : '');
 }
+// «3 oct 14:05»: el dia y la hora (de tu reloj) de un instante en ms.
+export function diaYHora(ms, ahora) { var iso = new Date(ms).toISOString(); return diaCorto(diaDe(iso), ahora) + ' ' + horaDe(iso); }
 // El encabezado de un dia: «Hoy · sábado 3 de oct», «Ayer · viernes 2 de oct», «Jueves 1 de oct».
 export function tituloDia(clave, ahora) {
   if (!esDia(clave)) return 'Sin fecha';
   var hoy = hoyDe(ahora);
   var d = fechaDe(clave);
-  var largo = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + (clave.slice(0, 4) !== hoy.slice(0, 4) ? ' de ' + clave.slice(0, 4) : '');
+  var largo = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + (llevaAnio(clave, ahora) ? ' de ' + clave.slice(0, 4) : '');
   if (clave === hoy) return 'Hoy · ' + largo;
   if (clave === sumarDias(hoy, -1)) return 'Ayer · ' + largo;
   return largo.charAt(0).toUpperCase() + largo.slice(1);
@@ -388,7 +405,9 @@ export function limpiarFiltros(filtros) {
 // ejecuta como formula (un keko de Habbo puede llamarse «=algo»).
 var TEXTO_REGISTRO = { sniper: 'El Sniper', manual: 'Tú', antigua: 'Tú (antes de la 1.9.0)', excel: 'Importada del Excel' };
 var TEXTO_ORIGEN = { sniper: 'Sniper', manual: 'Manual', por_asignar: 'Por asignar' };
-export var COLUMNAS_CSV = ['Fecha', 'Hora', 'Furni', 'LTD', 'Keko', 'Cantidad', 'Precio c/u', 'Moneda', 'Comisión (c)', 'Entró (c)', 'Costo (c)', 'Ganancia (c)', 'Margen', 'Origen', 'Registrada por', 'Lote'];
+// Primero las columnas de la tabla, con su nombre y en su orden; despues, lo que solo va aqui.
+export var COLUMNAS_CSV = ['Fecha venta', 'Hora', 'Furni', 'LTD', 'Keko', 'Cant.', 'Costo c/u', 'Costo total', 'Venta c/u', 'Entró total', 'Ganancia', '% ROI', 'Vendido por',
+  'Comisión', 'Lingos c/u', 'Registrada por', 'Lote'];
 
 function numeroCsv(n) {
   if (n === null || n === undefined || !isFinite(n)) return '';
@@ -407,9 +426,9 @@ export function csv(filas) {
   (filas || []).forEach(function (x) {
     lineas.push([
       x.dia || '', x.conHora ? horaDe(x.momento) : '', textoCsv(x.nombre), x.numero_ltd || '', textoCsv(x.keko || 'Sin keko'),
-      x.cantidad, numeroCsv(x.precio), x.moneda === 'lingos' ? 'Lingos' : 'Créditos', numeroCsv(x.comision), numeroCsv(x.entro),
-      numeroCsv(x.costo), numeroCsv(x.ganancia), x.margen === null ? '' : numeroCsv(x.margen * 100) + '%',
-      TEXTO_ORIGEN[x.origen], TEXTO_REGISTRO[x.registro], x.tipo === 'lote' ? x.id : '',
+      x.cantidad, numeroCsv(costoCu(x)), numeroCsv(x.costo), numeroCsv(ventaCu(x)), numeroCsv(x.entro), numeroCsv(x.ganancia),
+      x.margen === null ? '' : numeroCsv(x.margen * 100) + '%', TEXTO_ORIGEN[x.origen],
+      numeroCsv(x.comision), x.moneda === 'lingos' ? numeroCsv(x.precio) : '', TEXTO_REGISTRO[x.registro], x.tipo === 'lote' ? x.id : '',
     ]);
   });
   return '﻿' + lineas.map(function (l) { return l.map(celda).join(';'); }).join('\r\n') + '\r\n';

@@ -60,7 +60,7 @@ export function CompraModal(props) {
     if (usaKekos && !keko) { setError('Elige en qué keko está esta compra.'); return; }
     if (usaKekos && keko === NUEVO_KEKO && !kekoNuevo.trim()) { setError('Escribe el nombre del keko nuevo.'); return; }
     if (!q || isNaN(q) || q < 1 || Math.floor(q) !== q) { setError('La cantidad debe ser un número entero mayor que 0.'); return; }
-    if (p === null || isNaN(p) || p < 0) { setError('Escribe el precio que pagaste por unidad.'); return; }
+    if (p === null || isNaN(p) || p < 0) { setError('Escribe el costo c/u: lo que pagaste por cada una.'); return; }
     var numLtd = ltd.trim().replace(/^#\s*/, '');
     if (numLtd && (!/^[0-9]{1,9}$/.test(numLtd) || Number(numLtd) < 1)) { setError('El número LTD debe ser un entero mayor que 0 (p. ej. 45).'); return; }
     if (numLtd && q !== 1) { setError('Un LTD es una sola unidad: registra cada número como una compra de 1.'); return; }
@@ -93,7 +93,7 @@ export function CompraModal(props) {
     h('div', { className: 'fila-2' },
       h(Fld, { label: 'Cantidad' }, h('input', { className: 'inp inp-num', value: cantidad, inputMode: 'numeric', disabled: !!ltd.trim(), title: ltd.trim() ? 'Un LTD es una sola unidad' : '',
         onChange: function (e) { setCantidad(e.target.value); }, onKeyDown: alEnter })),
-      h(Fld, { label: 'Precio por unidad' }, h('input', { className: 'inp inp-num', value: precio, placeholder: '0', inputMode: 'decimal', autoFocus: !!fijo, onChange: function (e) { setPrecio(e.target.value); }, onKeyDown: alEnter }))),
+      h(Fld, { label: 'Costo c/u' }, h('input', { className: 'inp inp-num', value: precio, placeholder: '0', inputMode: 'decimal', autoFocus: !!fijo, onChange: function (e) { setPrecio(e.target.value); }, onKeyDown: alEnter }))),
     h(Fld, { label: 'Moneda de compra' }, h(SelectorMoneda, { valor: moneda, onChange: setMoneda })),
     h(Fld, { label: 'Número LTD (opcional)', ayuda: 'Solo para rares LTD: su número de serie define su valor. Un LTD es una unidad, así que la cantidad queda en 1.' },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },

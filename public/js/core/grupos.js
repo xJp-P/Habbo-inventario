@@ -59,6 +59,9 @@ export function valorComposicion(l, estado) {
   return l.costo_total_cr !== undefined && l.costo_total_cr !== null ? num(l.costo_total_cr) : num(l.precio_compra_cr) * cant;
 }
 
+// Lo que pago el comprador por unidad de un lote vendido, en creditos: lo que entro mas la comision.
+export function ventaCuLote(l) { return num(l.precio_venta_cr) + num(l.comision_pagada_cr); }
+
 // El lote que «Publicar todo» toma primero: el mas antiguo que no esta por revisar
 // (publicar_furni no toca lo por revisar). Solo en Comprado.
 export function primeroEnSalir(lotesOrdenados) {
@@ -101,7 +104,7 @@ function resumirGrupo(clave, ls, estado) {
     ltds: [], porRevisar: 0, unidadesPorRevisar: 0, primero: estado === 'comprado' ? primeroEnSalir(ls) : null,
     actividad: [-Infinity, -Infinity],
   };
-  var ganancia = 0, valor = 0, conGanancia = false, sniper = 0, listas = {};
+  var ganancia = 0, valor = 0, bruto = 0, conGanancia = false, sniper = 0, listas = {};
   ls.forEach(function (l) {
     var cant = num(l.cantidad);
     var cu = num(l.precio_compra_cr);
@@ -113,6 +116,12 @@ function resumirGrupo(clave, ls, estado) {
     if (l.pendiente) { g.porRevisar++; g.unidadesPorRevisar += cant; }
     if (l.ganancia_cr !== null && l.ganancia_cr !== undefined) { ganancia += num(l.ganancia_cr); conGanancia = true; }
     valor += valorComposicion(l, estado);
+    if (estado === 'vendido') {
+      var vu = ventaCuLote(l);
+      bruto += vu * cant;
+      g.ventaMin = g.ventaMin === undefined ? vu : Math.min(g.ventaMin, vu);
+      g.ventaMax = g.ventaMax === undefined ? vu : Math.max(g.ventaMax, vu);
+    }
     if (estado === 'publicado') listas[num(l.precio_lista_cr)] = true;
     if (l.vendido_por === 'sniper') sniper++;
     var act = actividad(l, estado);
@@ -129,7 +138,7 @@ function resumirGrupo(clave, ls, estado) {
   }
   if (estado === 'vendido') {
     g.ingreso = valor;
-    g.ventaProm = g.unidades ? valor / g.unidades : null;
+    g.ventaProm = g.unidades ? bruto / g.unidades : null;
     g.ultimaVenta = ls[0].vendido_en || ls[0].fecha_venta || null;
     g.todasSniper = sniper === ls.length;
   }

@@ -64,7 +64,7 @@ function Titular(props) {
   var frase;
   if (real.ventas) {
     frase = [h('b', { key: 'v' }, entero(real.ventas)), pl(real.ventas, ' venta', ' ventas'),
-      real.margen === null ? null : [' con un margen del ', h('b', { key: 'm' }, fmtPct(real.margen))],
+      real.margen === null ? null : [' con un ROI del ', h('b', { key: 'm' }, fmtPct(real.margen))],
       '. Te entraron ', h(Monto, { key: 'e', valor: real.entro, mon: mon }), '. ', props.comparacion];
   } else if (props.periodo === 'todo') frase = 'Cuando el Sniper o tú vendan algo, aquí verás crecer tu ganancia.';
   else frase = 'Sin ventas en este período. ' + props.comparacion;

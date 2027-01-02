@@ -13,13 +13,13 @@
 //     largos; verde Sniper, azul manual, roja si perdio) y las cuentas. Al pasar por una barra,
 //     toda la franja habla de ese dia; con un clic se queda fijo y el libro muestra solo ese dia.
 //     Nada se mueve de sitio al recorrerlas.
-//   - El libro, agrupado por dia: una linea por venta y, en el encabezado del dia, sus totales
-//     bajo «Entró» y «Ganancia». La fila solo lleva nota si es rara (tradeo, sin lote). % ROI =
-//     ganancia / costo, como en Mercadillo. Orden por hora, por lo que entró o por ganancia (clic
-//     en el titulo; en esos dos, la primera columna dice tambien el dia). Los titulos y el dia se
-//     quedan fijos bajo los filtros. Con la ventana angosta se ocultan Keko y Precio c/u (el keko
-//     pasa bajo el nombre del furni). «Ver 60 más».
-//   - Clic en una venta: los cinco datos que la fila no dice (core/historial.js, detalleVenta), con
+//   - El libro, agrupado por dia: una linea por venta y, en el encabezado del dia, su subtotal bajo
+//     cada columna que se puede sumar (las «c/u» quedan vacias). Cada fila cuadra: Entró total −
+//     Costo total = Ganancia. Solo lleva nota si es rara (tradeo, sin lote). Orden por hora, por lo
+//     que entró o por ganancia (clic en el titulo; en esos dos, la primera columna dice tambien el
+//     dia). Los titulos y el dia se quedan fijos bajo los filtros. Las columnas, su orden y cuales
+//     se van con poco ancho: core/columnas.js. «Ver 60 más».
+//   - Clic en una venta: solo lo que la fila no dice (core/historial.js, detalleVenta), con
 //     «Ver en el Inventario» (Vendido, en el bloque de su keko y con el lote abierto) y «Deshacer
 //     venta».
 //   - El dinero, en creditos; en lingos, en el globo de cada cifra (data-tip).
@@ -34,46 +34,37 @@
 
 import { h, useState, useMemo, useEffect, useRef, createPortal } from '../core/react.js';
 import { API } from '../core/api.js';
-import { fmtCr, fmtLg, fmtPct, fmtRoi } from '../core/format.js';
+import { fmtCr, fmtLg, fmtPct, fmtRoi, fmtSigno, tonoDe } from '../core/format.js';
 import { _submitGuard } from '../core/ui.js';
 import { Ico } from '../componentes/iconos.js';
 import { IconoFurni, EtiquetaLtd, Confirmar } from '../componentes/base.js';
-import { AvatarKeko, Columnas, useAlineado } from '../componentes/BloquesKeko.js';
+import { AvatarKeko, Columnas, useEscalon } from '../componentes/BloquesKeko.js';
 import { Barrera, Dibujar } from '../componentes/Barrera.js';
 import { claveKeko } from '../core/kekos.js';
-import { cifraDoble } from '../core/tablero.js';
+import { enLingos } from '../core/tablero.js';
+import { columnasDe, conFecha, anchosDe, minimosDe, ocultasDe, ultimoEscalon, claseDe, aLaDerecha } from '../core/columnas.js';
 import { horaDe } from '../core/ventas.js';
 import {
   filasHistorial, filtrar, ordenar, porDia, metricas, kekosDe, leerFiltros, guardarFiltros, hayFiltros, limpiarFiltros,
-  tituloDia, diaCorto, notaVenta, detalleVenta, hoyDe, sumarDias, serieDiaria, filasDePunto, marcasEje, csv, nombreCsv,
+  tituloDia, diaCorto, llevaAnio, costoCu, ventaCu, notaVenta, detalleVenta, hoyDe, sumarDias, serieDiaria, filasDePunto, marcasEje, csv, nombreCsv,
 } from '../core/historial.js';
 
 var RANGOS = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['mes', 'Este mes'], ['todo', 'Todo'], ['propio', 'Fechas…']];
 var ORIGENES = [['todas', 'Todas'], ['sniper', 'Sniper'], ['manual', 'Manual']];
 var TEXTO_ORDEN = { fecha: 'las más recientes primero', ganancia: 'por ganancia, de mayor a menor', entro: 'por lo que entró, de mayor a menor' };
 var PAGINA = 60;
-// Columnas del libro: [clave, titulo, ancho (null = Furni), orden al hacer clic]. Con poco ancho
-// se quitan Keko y Precio c/u y las demas se ajustan (ANGOSTAS). Si el libro no va por fecha, la
-// primera dice el dia y la hora (ANCHO_FECHA).
-var COLUMNAS = [['hora', 'Hora', 70, 'fecha'], ['furni', 'Furni', null], ['keko', 'Keko', 146], ['cant', 'Cant.', 58],
-  ['precio', 'Precio c/u', 100], ['entro', 'Entró', 92, 'entro'], ['ganancia', 'Ganancia', 104, 'ganancia'], ['roi', '% ROI', 84], ['origen', 'Origen', 116]];
-var ANGOSTAS = { hora: 62, cant: 52, entro: 80, ganancia: 88, roi: 74, origen: 102 };
-var ANCHO_FECHA = { completo: 112, angosto: 104 };
-var DERECHA = { cant: true, precio: true, entro: true, ganancia: true, roi: true };
-var MINIMO_COMPLETO = 960;
+// Las columnas son las de toda la app (core/columnas.js). Con poco ancho, el keko va bajo el nombre
+// del furni y quien la vendio es el color del punto.
+var ORDEN_DE = { hora: 'fecha', entro: 'entro', gan: 'ganancia' };   // columna -> orden al hacer clic
 var SIN_VENTAS = [];
 
-function signo(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + fmtCr(Math.abs(n)); }
-function claseSigno(n) { return n > 0 ? 'pos' : n < 0 ? 'neg' : ''; }
 function plu(n, uno, varios) { return fmtCr(n) + ' ' + (n === 1 ? uno : varios); }
-// Un dinero en lingos, para su globo: «19,54 L», «+10,22 L».
-function enL(cr, tasa, conSigno) { return cifraDoble(cr, { tasa: tasa, signo: conSigno }).secundaria.texto + ' L'; }
 
 // Un dinero en creditos; en lingos, en su globo.
 function Monto(props) {
   var v = props.valor;
-  return h('span', { className: 'rz-n ' + (props.tono ? claseSigno(v) : ''), 'data-tip': enL(v, props.tasa, props.signo) },
-    props.signo ? signo(v) : fmtCr(v), h('i', null, 'c'));
+  return h('span', { className: 'rz-n ' + (props.tono ? tonoDe(v) : ''), 'data-tip': enLingos(v, props.tasa, props.signo) },
+    props.signo ? fmtSigno(v) : fmtCr(v), h('i', null, 'c'));
 }
 
 // ── El resumen: la ganancia, sus barras y las cuentas ──
@@ -118,7 +109,7 @@ function Franja(props) {
     var hn = g < 0 ? -g * escala : 0;
     return h('button', { key: q.clave, type: 'button', className: 'h-barra' + (vacio ? ' vacia' : '') + ((p ? p === q : elegido(q)) ? ' foco' : ''), disabled: vacio,
         style: { paddingBottom: base, '--base': base + 'px' }, 'aria-pressed': elegido(q),
-        'aria-label': tituloPunto(q, por, ahora) + ': ' + (vacio ? 'sin ventas' : signo(g) + ' c en ' + plu(q.ventas, 'venta', 'ventas')),
+        'aria-label': tituloPunto(q, por, ahora) + ': ' + (vacio ? 'sin ventas' : fmtSigno(g) + ' c en ' + plu(q.ventas, 'venta', 'ventas')),
         onClick: function () { props.onElegir(elegido(q) ? null : { desde: q.desde, hasta: q.hasta }); },
         onMouseEnter: function () { setActivo(vacio ? null : i); },
         onFocus: function (e) { if (e.currentTarget.matches(':focus-visible')) setActivo(i); }, onBlur: function () { setActivo(null); } },
@@ -136,7 +127,7 @@ function Franja(props) {
         !p && periodo ? h('button', { type: 'button', onClick: function () { props.onElegir(null); }, 'aria-label': VOLVER[props.rango], 'data-tip': VOLVER[props.rango] }, h(Ico, { name: 'x', size: 12, sw: 2.4 })) : null),
       h('div', { className: 'h-cifra' }, h(Monto, { valor: m.ganancia, signo: true, tono: true, tasa: tasa })),
       h('p', { className: 'h-frase' }, m.ventas ? [h('b', { key: 'v' }, fmtCr(m.ventas)), m.ventas === 1 ? ' venta' : ' ventas'] : 'Sin ventas',
-        m.margen === null ? null : [' con un margen del ', h('b', { key: 'm' }, fmtPct(m.margen))],
+        m.margen === null ? null : [' con un ROI del ', h('b', { key: 'm' }, fmtPct(m.margen))],
         m.porAsignar ? h('span', { className: 'txt-azul', 'data-tip': 'Ventas del Sniper que aún no tienen lote: no suman en los totales' }, ' · ' + m.porAsignar + ' por asignar') : null)),
     h('div', { onMouseLeave: function () { setActivo(null); } },
       h('div', { className: 'h-barras' }, h('div', { className: 'h-base', style: { bottom: base } }), s.puntos.map(barra)),
@@ -178,8 +169,8 @@ export function HistorialView(props) {
   // En vivo: las ventas que aparecen mientras miras se iluminan un momento.
   var vistas = useRef(null);
   var sN = useState(null); var nuevas = sN[0]; var setNuevas = sN[1];
-  var ancho = useAlineado(MINIMO_COMPLETO);
-  var compacto = !ancho.alineado;
+  var ancho = useEscalon(minimosDe('historial'));
+  var compacto = ancho.escalon === ultimoEscalon('historial');
   var ahora = Date.now();
 
   // Desde el Resumen (v2.0.0): su periodo y su keko; con `periodo`, el dia (o la semana) de una
@@ -310,11 +301,15 @@ export function HistorialView(props) {
     _submitGuard(enviando, setEnviando, function () { return accion().then(function () { setConfirmacion(null); }); });
   }
 
-  var columnas = COLUMNAS.filter(function (c) { return !compacto || (c[0] !== 'keko' && c[0] !== 'precio'); }).map(function (c) {
-    if (c[0] === 'hora' && !porFecha) return ['hora', 'Fecha', compacto ? ANCHO_FECHA.angosto : ANCHO_FECHA.completo, 'fecha'];
-    return compacto && ANGOSTAS[c[0]] ? [c[0], c[1], ANGOSTAS[c[0]], c[3]] : c;
-  });
+  var columnas = columnasDe('historial', ancho.escalon);
+  var ocultas = ocultasDe('historial', columnas);
+  if (!porFecha) columnas = conFecha(columnas, compacto);
   var nCol = columnas.length;
+
+  function celda(clave, contenido, tip, clase) {
+    return h('td', { key: clave, className: claseDe(clave) + (clase ? ' ' + clase : ''), 'data-tip': tip || null }, contenido);
+  }
+  var guion = h('span', { className: 'tenue' }, '—');
 
   // ── Una venta (y su detalle, si esta abierta), dentro de su barrera ──
   function filasVenta(x) {
@@ -323,31 +318,36 @@ export function HistorialView(props) {
     var asignar = x.tipo === 'por_asignar';
     var nota = [compacto ? nombreKeko(k) : null, notaVenta(x)].filter(Boolean).join(' · ');
     // Lo que pago el comprador por unidad, siempre en creditos (un tradeo en lingos lo dice su nota).
-    var precio = x.precio === null ? null : x.moneda === 'lingos' ? (x.cantidad ? x.entro / x.cantidad : 0) : x.precio;
+    var precio = ventaCu(x), cu = costoCu(x);
+    var punto = h('i', { className: asignar ? 'a-asignar' : x.origen === 'sniper' ? 's' : 'm' });
+    var vieja = !porFecha && x.dia && llevaAnio(x.dia, ahora);
+    var cuando = [!porFecha && x.dia ? h('span', { key: 'd', className: 'h-dia-corto' }, diaCorto(x.dia, ahora)) : null,
+      // Con el año (de hace mas de 11 meses), la hora pasa al globo: las dos no caben.
+      vieja ? null : x.conHora ? h('span', { key: 'h', className: 'h-hora' }, horaDe(x.momento))
+        : h('span', { key: 'h', className: 'h-hora sin', 'data-tip': x.registro === 'excel' ? 'Importada del Excel: sin fecha ni hora' : 'Registrada a mano antes de la 1.9.0: solo se sabe el día' }, x.dia ? 'sin hora' : 'sin fecha')];
     var celdas = {
-      hora: h('td', { key: 'hora' }, !porFecha && x.dia ? h('span', { className: 'h-dia-corto' }, diaCorto(x.dia, ahora)) : null,
-        x.conHora ? h('span', { className: 'h-hora' }, horaDe(x.momento))
-          : h('span', { className: 'h-hora sin', 'data-tip': x.registro === 'excel' ? 'Importada del Excel: sin fecha ni hora' : 'Registrada a mano antes de la 1.9.0: solo se sabe el día' }, x.dia ? 'sin hora' : 'sin fecha')),
+      hora: h('td', { key: 'hora', style: { whiteSpace: 'nowrap' }, 'data-tip': vieja && x.conHora ? 'A las ' + horaDe(x.momento) : compacto ? (asignar ? 'Por asignar' : 'Vendido por: ' + (x.origen === 'sniper' ? 'Sniper' : 'Manual')) : null },
+        compacto ? h('span', { className: 'h-origen' }, punto, h('span', null, cuando)) : cuando),
       furni: h('td', { key: 'furni' }, h('div', { className: 'furni' },
         h(IconoFurni, { classname: x.classname, revision: x.revision, size: 32 }),
         h('div', { style: { minWidth: 0 } },
           h('div', { className: 'furni-linea' }, h('span', { className: 'furni-nombre', title: x.nombre }, x.nombre), x.numero_ltd ? h(EtiquetaLtd, { numero: x.numero_ltd }) : null),
           nota ? h('div', { className: 'furni-sub' }, nota) : null))),
       keko: h('td', { key: 'keko' }, h('span', { className: 'h-keko' }, h(AvatarKeko, { keko: k, tam: 20 }), h('span', null, nombreKeko(k)))),
-      cant: h('td', { key: 'cant', className: 'r mono ' + (x.cantidad === 1 ? 'tenue' : 'h-varias') }, x.cantidad),
-      precio: h('td', { key: 'precio', className: 'r mono', 'data-tip': precio === null ? null : enL(precio, tasa) }, precio === null ? '—' : fmtLg(precio)),
-      entro: h('td', { key: 'entro', className: 'r mono' + (asignar ? ' tenue' : ''),
-        'data-tip': enL(x.entro, tasa) + ' · ' + (asignar ? 'sin lote todavía: no suma en los totales' : x.mercadillo ? 'ya sin ' + fmtCr(x.comision) + ' c de comisión' : 'sin comisión') }, fmtCr(x.entro)),
-      ganancia: h('td', { key: 'ganancia', className: 'r mono ' + claseSigno(x.ganancia), 'data-tip': x.ganancia === null ? null : enL(x.ganancia, tasa, true) },
-        x.ganancia === null ? h('span', { className: 'tenue' }, '—') : signo(x.ganancia)),
-      roi: h('td', { key: 'roi', className: 'r mono ' + claseSigno(x.ganancia) }, x.margen === null ? h('span', { className: 'tenue' }, '—') : fmtRoi(x.margen)),
-      origen: h('td', { key: 'origen' }, asignar
+      cant: celda('cant', x.cantidad, null, x.cantidad === 1 ? 'tenue' : 'h-varias'),
+      cu: celda('cu', cu === null ? guion : fmtLg(cu), cu === null ? null : enLingos(cu, tasa)),
+      costo: celda('costo', x.costo === null ? guion : fmtCr(x.costo), x.costo === null ? null : enLingos(x.costo, tasa)),
+      venta: celda('venta', precio === null ? guion : fmtLg(precio), precio === null ? null : enLingos(precio, tasa) + (x.mercadillo ? ' · lo que pagó el comprador' : '')),
+      entro: celda('entro', fmtCr(x.entro), enLingos(x.entro, tasa) + ' · ' + (asignar ? 'sin lote todavía: no suma en los totales' : x.mercadillo ? 'ya sin ' + fmtCr(x.comision) + ' c de comisión' : 'sin comisión'), asignar ? 'tenue' : ''),
+      gan: celda('gan', x.ganancia === null ? guion : fmtSigno(x.ganancia), x.ganancia === null ? null : enLingos(x.ganancia, tasa, true), tonoDe(x.ganancia)),
+      roi: celda('roi', x.margen === null ? guion : fmtRoi(x.margen), null, tonoDe(x.ganancia)),
+      por: h('td', { key: 'por' }, asignar
         ? h('span', { className: 'tag tag-asignar', title: 'Venta del Sniper que aún no tiene lote' }, h(Ico, { name: 'radar', size: 11 }), 'Por asignar')
-        : h('span', { className: 'h-origen' }, h('i', { className: x.origen === 'sniper' ? 's' : 'm' }), x.origen === 'sniper' ? 'Sniper' : 'Manual')),
+        : h('span', { className: 'h-origen' }, punto, x.origen === 'sniper' ? 'Sniper' : 'Manual')),
     };
     var tr = [h('tr', { key: x.clave, className: 'fila venta' + (asignar ? ' asignar' : '') + (abiertaEsta ? ' abierta' : '') + (nuevas && nuevas.has(x.clave) ? ' nueva' : ''),
         onClick: function () { setAbierta(abiertaEsta ? null : x.clave); } },
-      columnas.map(function (c) { return celdas[c[0]]; }))];
+      columnas.map(function (c) { return celdas[c.clave]; }))];
     // El detalle: una celda vacia bajo la hora y el resto, justo bajo el nombre del furni.
     if (abiertaEsta) tr.push(h('tr', { key: x.clave + '-d', className: 'h-det' + (asignar ? ' asignar' : '') }, h('td', null),
       h('td', { colSpan: nCol - 1 }, h('div', { className: 'md h-md' }, asignar ? detallePorAsignar(x) : detalleDe(x)))));
@@ -355,13 +355,13 @@ export function HistorialView(props) {
   }
 
   function dato(d) {
-    return h('dl', { key: d.clave, 'data-tip': d.cr !== undefined && d.cr !== null ? enL(d.cr, tasa) : d.ayuda || null }, h('dt', null, d.titulo),
+    return h('dl', { key: d.clave, 'data-tip': d.cr !== undefined && d.cr !== null ? enLingos(d.cr, tasa) + (d.ayuda2 ? ' · ' + d.ayuda2 : '') : d.ayuda || null }, h('dt', null, d.titulo),
       h('dd', null, d.cr === undefined ? d.texto : d.cr === null ? '—' : [fmtLg(d.cr), h('i', { key: 'c' }, 'c')], d.nota ? h('small', null, d.nota) : null));
   }
   function detalleDe(x) {
     var l = x.lote;
     return [
-      detalleVenta(x, sniperDe(x.keko)).map(dato),
+      detalleVenta(x, sniperDe(x.keko), ocultas).map(dato),
       h('div', { key: 'enlaces', className: 'md-enl' },
         h('button', { type: 'button', onClick: function (e) { e.stopPropagation(); props.onVerEnInventario(l); }, 'data-tip': 'Abre Inventario › Vendido con este lote abierto' }, 'Ver en el Inventario'),
         h('button', { type: 'button', className: 'neg', onClick: function (e) { e.stopPropagation(); deshacer(x); }, disabled: enviando }, 'Deshacer venta')),
@@ -373,6 +373,7 @@ export function HistorialView(props) {
   function detallePorAsignar(x) {
     return [
       h('dl', { key: 'motivo', className: 'h-motivo' }, h('dt', null, 'Por qué no se asignó'), h('dd', null, x.motivo || 'No se encontró un lote publicado con el que casar.')),
+      ocultas.venta ? dato({ clave: 'venta', titulo: 'Venta c/u', cr: ventaCu(x) }) : null,
       dato({ clave: 'comision', titulo: 'Comisión', cr: x.comision }),
       dato({ clave: 'registro', titulo: 'La registró', texto: 'El Sniper', nota: sniperDe(x.keko) }),
       h('button', { key: 'asignar', className: 'btn btn-chico btn-verde', onClick: function (e) { e.stopPropagation(); props.onAsignarVenta(x.venta); } }, 'Asignar a un lote…'),
@@ -385,13 +386,22 @@ export function HistorialView(props) {
     return h(Barrera, { key: x.clave, tipo: 'fila', columnas: nCol, etiqueta: (asignar ? 'La venta por asignar Nº ' : 'La venta del lote Nº ') + x.id, donde: 'Historial › ' + (asignar ? 'por asignar' : 'venta') + ' Nº ' + x.id, onVerErrores: props.onVerErrores },
       h(Dibujar, { dibujar: function () { return filasVenta(x); } }));
   }
+  // El subtotal del dia: bajo cada columna que se puede sumar (las c/u quedan vacias).
   function encabezadoDia(d) {
+    var desde = columnas.findIndex(function (c) { return c.clave === 'cant'; });
+    var roi = d.costo > 0 ? d.ganancia / d.costo : null;
+    var sub = {
+      cant: [fmtCr(d.unidades), 'Unidades vendidas ese día', ''], costo: [fmtCr(d.costo), 'Lo que costó lo vendido ese día · ' + enLingos(d.costo, tasa), ''],
+      entro: [fmtCr(d.entro), 'Lo que entró ese día · ' + enLingos(d.entro, tasa), ''], gan: [fmtSigno(d.ganancia), 'La ganancia de ese día · ' + enLingos(d.ganancia, tasa, true), tonoDe(d.ganancia)],
+      roi: [fmtRoi(roi), 'El ROI de ese día', tonoDe(d.ganancia)],
+    };
     return h('tr', { key: 'cab', className: 'h-dia' },
-      h('td', { colSpan: nCol - 4 }, h('div', { className: 'h-dia-in' }, h('b', null, d.dia ? tituloDia(d.dia, ahora) : 'Sin fecha · importadas del Excel'),
+      h('td', { colSpan: desde }, h('div', { className: 'h-dia-in' }, h('b', null, d.dia ? tituloDia(d.dia, ahora) : 'Sin fecha · importadas del Excel'),
         h('span', { className: 'tenue' }, plu(d.ventas, 'venta', 'ventas')), d.porAsignar ? h('span', { className: 'txt-azul' }, d.porAsignar + ' por asignar') : null)),
-      h('td', { className: 'r mono', 'data-tip': 'Lo que entró ese día · ' + enL(d.entro, tasa) }, fmtCr(d.entro)),
-      h('td', { className: 'r mono ' + claseSigno(d.ganancia), 'data-tip': 'La ganancia de ese día · ' + enL(d.ganancia, tasa, true) }, signo(d.ganancia)),
-      h('td', { colSpan: 2 }));
+      columnas.slice(desde).map(function (c) {
+        var x = d.ventas ? sub[c.clave] : null;
+        return h('td', { key: c.clave, className: x ? 'r mono ' + x[2] : null, 'data-tip': x ? x[1] : null }, x ? x[0] : null);
+      }));
   }
   var visibles = ordenadas.slice(0, mostrar);
   var faltan = ordenadas.length - visibles.length;
@@ -443,7 +453,7 @@ export function HistorialView(props) {
       h('div', { className: 'rz-tabs', role: 'group', 'aria-label': 'Período' }, RANGOS.map(function (r) { return pestana(r[0], filtros.rango === r[0], r[1], function () { elegirRango(r[0]); }); })),
       filtros.rango === 'propio' ? h('span', { className: 'h-propio' }, fecha('desde', 'Desde', { max: filtros.hasta || undefined }), 'a', fecha('hasta', 'Hasta', { min: filtros.desde || undefined })) : null,
       raya, menuDeKekos(), raya,
-      h('div', { className: 'rz-tabs', role: 'group', 'aria-label': 'Origen' }, ORIGENES.map(function (o) { return pestana(o[0], filtros.origen === o[0], o[1], function () { cambiar({ origen: o[0] }); }); })),
+      h('div', { className: 'rz-tabs', role: 'group', 'aria-label': 'Vendido por' }, ORIGENES.map(function (o) { return pestana(o[0], filtros.origen === o[0], o[1], function () { cambiar({ origen: o[0] }); }); })),
       raya,
       h('div', { className: 'rz-tabs h-perdida' }, pestana('perdida', !!filtros.perdida, ['Con pérdida', h('small', { key: 'n' }, fmtCr(conPerdida))], function () { cambiar({ perdida: !filtros.perdida }); },
         { disabled: !conPerdida && !filtros.perdida, 'data-tip': conPerdida ? null : 'Ninguna venta de este filtro dejó pérdida' })),
@@ -464,13 +474,13 @@ export function HistorialView(props) {
             h('div', { style: { marginTop: 6 } }, hayVentas ? 'Ninguna venta con estos filtros.' : 'Aún no hay ventas. Cuando vendas algo (o lo registre el Sniper), aparecerá aquí.'),
             limpiable ? h('button', { className: 'btn btn-chico', style: { marginTop: 10 }, onClick: limpiar }, 'Limpiar filtros') : null)
         : h('table', { className: 'tabla h-tabla' + (compacto ? ' h-ang' : '') },
-            h(Columnas, { anchos: columnas.map(function (c) { return c[2]; }) }),
+            h(Columnas, { anchos: anchosDe(columnas) }),
             h('thead', null, h('tr', null, columnas.map(function (c) {
-              var r = !!DERECHA[c[0]];
-              if (!c[3]) return h('th', { key: c[0], className: r ? 'r' : null }, c[1]);
-              var on = filtros.orden === c[3];
-              return h('th', { key: c[0], className: 'h-orden' + (on ? ' on' : '') + (r ? ' r' : ''), onClick: function () { cambiar({ orden: c[3] }); },
-                title: on ? null : 'Ordenar ' + TEXTO_ORDEN[c[3]], 'aria-sort': on ? 'descending' : 'none' }, c[1] + (on ? ' ↓' : ''));
+              var r = aLaDerecha(c.clave), orden = ORDEN_DE[c.clave];
+              if (!orden) return h('th', { key: c.clave, className: r ? 'r' : null, 'data-tip': c.ayuda }, c.titulo);
+              var on = filtros.orden === orden;
+              return h('th', { key: c.clave, className: 'h-orden' + (on ? ' on' : '') + (r ? ' r' : ''), onClick: function () { cambiar({ orden: orden }); },
+                'data-tip': [c.ayuda, on ? null : 'Clic: ordenar ' + TEXTO_ORDEN[orden]].filter(Boolean).join('. ') || null, 'aria-sort': on ? 'descending' : 'none' }, c.titulo + (on ? ' ↓' : ''));
             }))),
             h('tbody', null, cuerpo)),
       ordenadas.length ? h('div', { className: 'h-mas' }, 'Mostrando ' + fmtCr(visibles.length) + ' de ' + fmtCr(ordenadas.length),

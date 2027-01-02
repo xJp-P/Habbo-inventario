@@ -23,6 +23,12 @@ export function fmtRoi(n) {
   return (n > 0 ? '+' : '') + new Intl.NumberFormat('es-CO', { style: 'percent', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
 }
 
+// Una ganancia, con su signo («+1.061», «−42», «0»), y su color: verde si gana, rojo si pierde.
+export function fmtSigno(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + fmtCr(Math.abs(n)); }
+export function tonoDe(n) { return n > 0 ? 'pos' : n < 0 ? 'neg' : ''; }
+// Un promedio, con un decimal como mucho.
+export function redondo1(x) { return Math.round(x * 10) / 10; }
+
 export function fmtMoneda(n, moneda) { return moneda==='lingos' ? fmtLg(n) : fmtCr(n); }
 
 export var MONEDA_LABEL = { creditos: 'Créditos', lingos: 'Lingos' };

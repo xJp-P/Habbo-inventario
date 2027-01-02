@@ -4,8 +4,8 @@
 // Diseño aprobado por el dueño (maqueta del 29-sep-2026, diseño A): una tarjeta por keko,
 // SIEMPRE abierta (nada se pliega ni se recorta: todo se ve haciendo scroll). Su cabecera
 // y la fila de titulos se quedan arriba mientras recorres sus filas; la del siguiente keko
-// la empuja. Con sitio para todas las columnas, anchos fijos: todos los bloques quedan
-// alineados (useAlineado). El orden y el reparto viven en core/kekos.js.
+// la empuja. Los anchos de las columnas son fijos: todos los bloques quedan alineados y, si no
+// caben todas, se van las mismas en todos (useEscalon). El orden y el reparto viven en core/kekos.js.
 //
 // Encabezado C (v1.8.0, maqueta del 02-10-2026, en el Inventario y el Mercadillo): a la
 // derecha, una dona con los furnis del keko, una capsula «lotes · und · dinero» y, al pasar
@@ -18,7 +18,8 @@ import { fmtD, fmtCr } from '../core/format.js';
 import { Ico } from './iconos.js';
 import { IconoFurni } from './base.js';
 import { cortesDona } from '../core/grupos.js';
-import { estiloColumnas, sobraDe } from '../core/anchos.js';
+import { estiloColumnas, sobraDe, escalonDe } from '../core/anchos.js';
+import { aLaDerecha } from '../core/columnas.js';
 
 // Cabeza del keko desde el generador de avatares oficial de Habbo.es (solo Habbo.es), en
 // su tamaño grande: se reduce sin suavizar y queda muy nitida (styles.css, .av-keko).
@@ -190,30 +191,37 @@ export function KekosVacios(props) {
   return h('div', { className: 'bk-vacios' }, props.texto + props.nombres.join(', ') + '.');
 }
 
-// Anchos de columna (null = la del furni, se queda con el resto: al menos 220px).
-export function anchoMinimo(anchos) {
-  return anchos.reduce(function (s, x) { return s + (x || 220); }, 0);
-}
+// Los anchos de las columnas de una tabla (null = la del furni, que se queda con el resto).
 export function Columnas(props) {
   return h('colgroup', null, estiloColumnas(props.anchos, props.fijarPrimera).map(function (e, i) { return h('col', { key: i, style: e }); }));
 }
 
-// ¿Caben las columnas con sus anchos fijos? Mide el contenedor de los bloques (ref) y
-// decide: sí = todos los bloques alineados y la fila de titulos fija; no = anchos
-// automaticos, como antes. Y deja en --extra lo que sobra de ancho, para repartirlo entre las
-// columnas (core/anchos.js) sin volver a dibujar las filas.
-export function useAlineado(minimo) {
+// La fila de titulos de una tabla (core/columnas.js), con su ayuda en el globo. `otros`: clave ->
+// { titulo, ayuda } de una columna que en este bloque dice otra cosa.
+export function Titulos(props) {
+  return h('thead', null, h('tr', null, props.cols.map(function (c) {
+    var x = Object.assign({}, c, (props.otros || {})[c.clave]);
+    return h('th', { key: c.clave, className: aLaDerecha(c.clave) ? 'r' : null, 'data-tip': x.ayuda }, x.titulo);
+  })));
+}
+
+// Que columnas caben: mide la lista (ref) y dice el escalon (core/anchos.js, escalonDe) con lo que
+// pide cada uno (core/columnas.js, minimosDe). Y deja en --extra lo que sobra de ancho, para
+// repartirlo entre las columnas sin volver a dibujar las filas. Hasta medir, el ultimo. Al cambiar
+// de tabla (las pestañas del Inventario) el escalon sale del ancho ya medido, sin parpadeo.
+export function useEscalon(minimos) {
   var sN = useState(null); var nodo = sN[0]; var setNodo = sN[1];
-  var sA = useState(false); var alineado = sA[0]; var setAlineado = sA[1];
+  var setEscalon = useState(minimos.length)[1];
+  var ancho = useRef(0);
   useEffect(function () {
     if (!nodo || !window.ResizeObserver) return undefined;
     var medido = -1; var cuadro = 0;
     function medir() {
       cuadro = 0;
       if (nodo.clientWidth === medido) return;
-      medido = nodo.clientWidth;
-      nodo.style.setProperty('--extra', sobraDe(medido) + 'px');
-      setAlineado(medido >= minimo);
+      medido = ancho.current = nodo.clientWidth;
+      nodo.style.setProperty('--extra', sobraDe(medido, minimos[escalonDe(medido, minimos)]) + 'px');
+      setEscalon(escalonDe(medido, minimos));
     }
     // En el cuadro siguiente: cambiar los anchos aqui mismo cambia el alto de la lista, y el
     // navegador lo cuenta como un error («ResizeObserver loop») que encenderia el boton rojo.
@@ -221,6 +229,6 @@ export function useAlineado(minimo) {
     ro.observe(nodo);
     medir();
     return function () { ro.disconnect(); cancelAnimationFrame(cuadro); };
-  }, [nodo, minimo]);
-  return { ref: setNodo, alineado: alineado };
+  }, [nodo, minimos.join()]);
+  return { ref: setNodo, escalon: ancho.current ? escalonDe(ancho.current, minimos) : minimos.length };
 }

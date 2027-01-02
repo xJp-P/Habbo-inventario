@@ -144,7 +144,7 @@ function FormVendida(props) {
       setId(l.lote_id); setCant(String(l.cantidad)); setPrecio(precioDe(l));
     } }, c.lotes.map(function (l) { return h('option', { key: l.lote_id, value: String(l.lote_id) }, 'Nº ' + l.lote_id + ' · ' + l.cantidad + ' und · ' + lista(l)); }))) : null,
     h(Campo, { l: 'Cantidad' }, h(Numero, { valor: cant, ancho: 70, onChange: setCant })),
-    h(Campo, { l: 'Pagó el comprador c/u' }, h(Numero, { valor: precio, ancho: 130, foco: true, onChange: setPrecio })),
+    h(Campo, { l: 'Venta c/u' }, h(Numero, { valor: precio, ancho: 130, foco: true, onChange: setPrecio })),
     p > 0 ? h('span', { className: 'am-neto' }, 'Te entran ', B(cr(ingresoNeto(p, 'creditos'))), pl(leerNumero(cant), '', ' c/u') + ' (comisión ' + fmtLg(calcularComision(p)) + ')') : null,
     h('div', { className: 'am-resto', style: { flexBasis: '100%' } }, 'Si el Sniper manda esa venta más tarde, quedará en Inventario › Por asignar: descártala ahí.'));
 }

@@ -67,6 +67,9 @@ export function cifraDoble(cr, opciones) {
   };
 }
 
+// Lo mismo en lingos, para el globo de una cifra en creditos: «21,22 L».
+export function enLingos(cr, tasa, conSigno) { return cifraDoble(cr, { tasa: tasa, signo: conSigno }).secundaria.texto + ' L'; }
+
 // ── Kekos ──
 // ¿Entra este lote (o fila) en el filtro de keko? Ojo: '' es «Sin keko», no «todos».
 export function deKeko(item, keko) {

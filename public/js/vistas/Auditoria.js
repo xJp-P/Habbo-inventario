@@ -136,11 +136,11 @@ function FormVenta(props) {
   }
   return h(Formulario, { onCancelar: props.onCerrar, onGuardar: guardar, enviando: props.enviando, textoGuardar: 'Registrar venta' },
     h(Campo, { l: 'Cantidad' }, h('input', { className: 'inp inp-num', style: { width: 80 }, value: cant, inputMode: 'numeric', onChange: function (e) { setCant(e.target.value); } })),
-    h(Campo, { l: mercadillo ? 'Pagó el comprador c/u' : 'Precio c/u' }, h('input', { className: 'inp inp-num', style: { width: 110 }, value: precio, autoFocus: true, inputMode: 'decimal', onChange: function (e) { setPrecio(e.target.value); } })),
+    h(Campo, { l: 'Venta c/u' }, h('input', { className: 'inp inp-num', style: { width: 110 }, value: precio, autoFocus: true, inputMode: 'decimal', onChange: function (e) { setPrecio(e.target.value); } })),
     mercadillo ? null : h(Campo, { l: 'Moneda' }, h(SelectorMoneda, { valor: moneda, onChange: setMoneda })),
     h('label', { className: 'check', style: { alignSelf: 'center' } },
       h('input', { type: 'checkbox', checked: mercadillo, onChange: function (e) { setMercadillo(e.target.checked); } }),
-      h('span', null, 'En el mercadillo (se guarda el neto)')));
+      h('span', null, mercadillo ? 'En el mercadillo: pon lo que pagó el comprador (se guarda el neto)' : 'En el mercadillo (se guarda el neto)')));
 }
 
 // «Vinieron de otro keko…»: trae a este keko unidades que la app tiene en otro. Tu eliges

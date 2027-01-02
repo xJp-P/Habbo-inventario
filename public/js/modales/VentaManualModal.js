@@ -192,7 +192,7 @@ export function VentaManualModal(props) {
             h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 5 } }, h(Ico, { name: 'store', size: 14 }), 'Mercadillo (keko sin Sniper)')))),
       mercado ? null : h(SelectorMoneda, { key: 'moneda', valor: moneda, onChange: setMoneda }),
       h('div', { key: 'precio', className: 'fila-2' },
-        h(Fld, { label: mercado ? 'Precio en el mercadillo (lo que pagó el comprador)' : 'Precio por unidad (lo que recibiste)' },
+        h(Fld, { label: mercado ? 'Venta c/u (lo que pagó el comprador)' : 'Venta c/u (lo que recibiste)' },
           h('input', { className: 'inp inp-num', value: precio, placeholder: '0', inputMode: 'decimal',
             onChange: function (e) { setPrecio(e.target.value); setError(''); }, onKeyDown: function (e) { if (e.key === 'Enter') registrar(); } })),
         h(Fld, { label: 'Fecha de venta' }, h('input', { className: 'inp', type: 'date', value: fecha, onChange: function (e) { setFecha(e.target.value); } }))),
@@ -203,7 +203,7 @@ export function VentaManualModal(props) {
           : h('div', null, 'Sin comisión: se guarda ', h('b', { className: 'mono' }, fmtM(p)), ' por unidad · total ', h('b', { className: 'mono' }, fmtM(p * q)), '.'),
         h('div', { style: { marginTop: 6 } }, tomas.length === 1 ? 'Sale del lote ' + etiquetaLote(tomas[0].lote) : 'Salen de ' + tomas.length + ' lotes (' + tomas.map(function (t) { return etiquetaLote(t.lote); }).join(', ') + ')',
           ' · ganancia real ', h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
-          ' · margen ', fmtPct(costo ? ganancia / costo : 0)),
+          ' · ROI ', fmtPct(costo ? ganancia / costo : 0)),
         ganancia < 0 ? h('div', { className: 'neg', style: { marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' } }, h(Ico, { name: 'alert', size: 14 }), 'Por debajo de lo que costaron') : null) : null,
     ] : null,
 

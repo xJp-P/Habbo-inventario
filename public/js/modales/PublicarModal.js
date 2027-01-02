@@ -90,8 +90,8 @@ export function PublicarModal(props) {
 
   return h(Modal, { titulo: unLote ? 'Publicar un lote en el mercadillo' : 'Publicar en el mercadillo', onClose: props.onClose },
     h(NombreFurni, { furni: unLote ? Object.assign({}, furni, { numero_ltd: unLote.numero_ltd }) : furni, sub: unLote
-      ? 'Lote ' + etiquetaLote(unLote) + ' · ' + total + ' und' + donde + ' · compra ' + fmtLg(unLote.precio_compra_cr) + ' c por unidad'
-      : total + ' und en mano' + donde + ' en ' + lotes.length + (lotes.length === 1 ? ' lote' : ' lotes') + ' · costo promedio ' + fmtLg(total ? costoTotal / total : 0) + ' c' }),
+      ? 'Lote ' + etiquetaLote(unLote) + ' · ' + total + ' und' + donde + ' · costo c/u ' + fmtLg(unLote.precio_compra_cr) + ' c'
+      : total + ' und en mano' + donde + ' en ' + lotes.length + (lotes.length === 1 ? ' lote' : ' lotes') + ' · costo c/u promedio ' + fmtLg(total ? costoTotal / total : 0) + ' c' }),
     h('div', { className: 'aviso', style: { display: 'flex', gap: 8, alignItems: 'center', background: 'var(--purple-bg)', color: 'var(--purple)' } },
       h(Ico, { name: 'store', size: 14 }), 'Úsalo para lo que ya pusiste tú en el mercadillo de Habbo. Lo que publica el Sniper llega solo.'),
     h(Fld, { label: '¿Cuántas publicaste?' },
@@ -100,7 +100,7 @@ export function PublicarModal(props) {
         h('input', { className: 'inp inp-num', style: { width: 80, textAlign: 'center' }, value: cant, inputMode: 'numeric', onChange: function (e) { setCant(e.target.value); setError(''); } }),
         h('button', { className: 'btn', onClick: function () { cambiarCant(1); } }, '+'),
         h('button', { className: 'btn', onClick: function () { setCant(String(total)); } }, 'Todas'))),
-    h(Fld, { label: modoNeto ? 'Neto que quieres recibir (créditos, por unidad)' : 'Precio de lista en el mercadillo (créditos, por unidad)' },
+    h(Fld, { label: modoNeto ? 'Neto que quieres recibir (créditos, por unidad)' : 'Lista c/u: el precio de lista en el mercadillo (en créditos)' },
       h('input', { className: 'inp inp-num', value: precio, placeholder: '0', inputMode: 'decimal', autoFocus: true,
         onChange: function (e) { setPrecio(e.target.value); setError(''); }, onKeyDown: function (e) { if (e.key === 'Enter') publicar(); } }),
       h('label', { className: 'check', style: { marginTop: 8 } },

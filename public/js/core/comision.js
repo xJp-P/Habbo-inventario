@@ -13,6 +13,8 @@
 // Este archivo también lo cargan las pruebas en Node (public/js/package.json lo marca
 // como módulo ES).
 
+import { fmtCr } from './format.js';
+
 export function calcularComision(precioLista) {
   var p = Number(precioLista);
   return Math.floor((p * (p + 16000) + 799999) / 800000);
@@ -86,26 +88,30 @@ export function resumenPublicado(lotes) {
 }
 
 // El % ROI de lo publicado (columna del Mercadillo): la ganancia esperada neta sobre lo que
-// costo, la misma cuenta que el margen del Resumen (core/tablero.js, porCobrar). null si no
+// costo, la misma cuenta que el ROI del Resumen (core/tablero.js, porCobrar). null si no
 // costo nada: no hay con que comparar.
 export function roiPublicado(r) { return r && r.costo > 0 ? r.ganancia / r.costo : null; }
 
-// El detalle de una fila del Mercadillo (30-12-2026, pedido del dueño): SOLO lo que no esta ya
-// en la fila. `r` es el resumenPublicado del furni en ese keko y `vendidos`, sus lotes ya
-// vendidos alli: sin ninguno, «Ya ganaste aquí» no sale. El minimo va en rojo si algun lote
+// El detalle de una fila del Mercadillo: SOLO lo que no esta ya en la fila. `r` es el
+// resumenPublicado del furni en ese keko; `ocultas`, las columnas que no caben a este ancho (clave
+// -> true, core/columnas.js), que se dicen aqui. Una cifra es la de todas las unidades y `cu`, la de
+// cada una. `vendidos`: TODOS sus lotes ya vendidos en ese keko, no lo publicado; de ahi sale la
+// «Ganancia realizada», con cuantas son (sin ninguno, no sale). El minimo va en rojo si algun lote
 // esta publicado por debajo.
-export function detallePublicado(r, vendidos) {
-  var minimo = precioMinimoSinPerder(r.costoPromedio);
-  var datos = [
-    { clave: 'neto', titulo: 'Te entraría', valor: r.neto },
-    { clave: 'comision', titulo: 'Comisión', valor: r.comision },
-    { clave: 'invertido', titulo: 'Invertido', valor: r.costo },
-    { clave: 'minimo', titulo: 'Mínimo para no perder', valor: minimo, tono: minimo !== null && r.listaMin !== null && r.listaMin < minimo ? 'neg' : '' },
-  ];
+export function detallePublicado(r, vendidos, ocultas) {
+  var minimo = precioMinimoSinPerder(r.costoPromedio), fuera = ocultas || {};
+  var iguales = r.listaMin === r.listaMax;
+  function cu(total) { return r.unidades > 1 ? { valor: total / r.unidades, prom: !iguales } : null; }
+  var datos = [];
+  if (fuera.cu && r.unidades > 1) datos.push({ clave: 'cu', titulo: 'Costo c/u', valor: r.costoPromedio });
+  if (fuera.entraria) datos.push({ clave: 'entraria', titulo: 'Entraría total', valor: r.neto, cu: cu(r.neto) });
+  datos.push({ clave: 'comision', titulo: 'Comisión', valor: r.comision, cu: cu(r.comision) });
+  if (fuera.roi) datos.push({ clave: 'roi', titulo: '% ROI', roi: roiPublicado(r) });
+  datos.push({ clave: 'minimo', titulo: 'Mínimo c/u para no perder', valor: minimo, tono: minimo !== null && r.listaMin !== null && r.listaMin < minimo ? 'neg' : '' });
   if (vendidos && vendidos.length) {
-    var ganado = 0, pagada = 0;
-    vendidos.forEach(function (l) { ganado += l.ganancia_cr || 0; pagada += (l.comision_pagada_cr || 0) * l.cantidad; });
-    datos.push({ clave: 'ganado', titulo: 'Ya ganaste aquí', valor: ganado, signo: true, tono: ganado > 0 ? 'pos' : ganado < 0 ? 'neg' : '', pagada: pagada });
+    var ganado = 0, pagada = 0, n = 0;
+    vendidos.forEach(function (l) { n += l.cantidad; ganado += l.ganancia_cr || 0; pagada += (l.comision_pagada_cr || 0) * l.cantidad; });
+    datos.push({ clave: 'ganado', titulo: 'Ganancia realizada', nota: fmtCr(n) + (n === 1 ? ' ya vendida' : ' ya vendidas'), valor: ganado, signo: true, tono: ganado > 0 ? 'pos' : ganado < 0 ? 'neg' : '', pagada: pagada });
   }
   return datos;
 }

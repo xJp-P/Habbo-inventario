@@ -18,7 +18,7 @@ export function Curva(props) {
     if (!nodo) return undefined;
     function medir() { cuadro = 0; setW(nodo.clientWidth); }
     medir();
-    // En el cuadro siguiente, como useAlineado: si no, «ResizeObserver loop» enciende el boton rojo.
+    // En el cuadro siguiente, como useEscalon: si no, «ResizeObserver loop» enciende el boton rojo.
     var ro = window.ResizeObserver ? new ResizeObserver(function () { if (!cuadro) cuadro = requestAnimationFrame(medir); }) : null;
     if (ro) ro.observe(nodo);
     return function () { if (ro) ro.disconnect(); cancelAnimationFrame(cuadro); };

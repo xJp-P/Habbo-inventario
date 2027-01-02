@@ -1,42 +1,16 @@
 // public/js/core/inventario.js — lo que dice cada pestaña del Inventario (30-12-2026).
 //
-// Las columnas de cada pestaña y lo que cuenta cada parte de la vista: el detalle de un lote, el
+// Lo que cuenta cada parte de la vista (sus columnas, en core/columnas.js): el detalle de un lote, el
 // aviso de lo caducado, cuanto llevan contigo los lotes de un furni y los totales que salen al
 // pasar por una pestaña. Puro (sin React ni pagina): lo carga npm run verificar.
 //
 // La regla del detalle es la del Mercadillo y la del Historial: solo lo que la fila no dice.
 
-import { fmtCr, fmtLg } from './format.js';
+import { fmtCr, fmtLg, fmtRoi } from './format.js';
 import { claveKeko } from './kekos.js';
 import { ingresoNeto } from './comision.js';
 import { diasEnMano } from './tablero.js';
-import { horaDe, diaDe } from './ventas.js';
-import { filasHistorial, detalleVenta, diaCorto } from './historial.js';
-
-// [clave, titulo, ancho (null = Furni), ayuda]. En vez de «Estado», que repetia el nombre de la
-// pestaña en cada fila, un dato util: los dias en mano, la caducidad o cuando se vendio.
-export var COLUMNAS = {
-  comprado: [['num', 'Nº', 62], ['furni', 'Furni', null], ['cant', 'Cant.', 58], ['compra', 'Compra c/u', 112], ['costo', 'Costo', 100],
-    ['mano', 'En mano', 124, 'Cuánto lleva contigo desde que lo compraste'], ['bot', '', 206]],
-  publicado: [['num', 'Nº', 62], ['furni', 'Furni', null], ['cant', 'Cant.', 56], ['compra', 'Compra c/u', 108], ['costo', 'Costo', 86], ['precio', 'Precio de lista', 128],
-    ['gan', 'Ganancia', 94, 'Ya sin la comisión del mercadillo'], ['roi', '% ROI', 80, 'La ganancia sobre lo que costó'], ['cad', 'Caducidad', 116], ['bot', '', 196]],
-  vendido: [['num', 'Nº', 62], ['furni', 'Furni', null], ['cant', 'Cant.', 56], ['compra', 'Compra c/u', 108], ['costo', 'Costo', 86], ['precio', 'Entró c/u', 104, 'Lo que te entró por unidad, ya sin la comisión'],
-    ['gan', 'Ganancia', 94], ['roi', '% ROI', 80, 'La ganancia sobre lo que costó'], ['vendida', 'Vendida', 124], ['origen', 'Origen', 94], ['bot', '', 58]],
-};
-// Con poco ancho, solo las que caben sin deslizar de lado. Lo que se va sigue a mano: en
-// Publicado, el costo bajo el nombre y el % ROI en el globo de «Ganancia»; en Vendido, el costo
-// en ese globo y quien la registro en el color del punto.
-export var ANGOSTAS = {
-  comprado: { num: 60, cant: 44, compra: 90, costo: 72, mano: 106, bot: 166 },
-  publicado: { num: 62, cant: 46, precio: 110, gan: 80, cad: 104, bot: 142 },
-  vendido: { num: 62, cant: 46, precio: 88, gan: 80, roi: 76, vendida: 116, bot: 44 },
-};
-export function columnasDe(pestana, angosta) {
-  if (!angosta) return COLUMNAS[pestana];
-  var a = ANGOSTAS[pestana];
-  return COLUMNAS[pestana].filter(function (c) { return c[0] === 'furni' || a[c[0]]; })
-    .map(function (c) { return [c[0], c[1] === 'Precio de lista' ? 'Precio lista' : c[1], c[2] === null ? null : a[c[0]], c[3]]; });
-}
+import { filasHistorial, detalleVenta, diaCorto, diaYHora } from './historial.js';
 
 function num(x) { var n = Number(x); return isFinite(n) ? n : 0; }
 function sumar(lotes, campo) { return lotes.reduce(function (s, l) { return s + num(l[campo]); }, 0); }
@@ -44,25 +18,25 @@ function sumar(lotes, campo) { return lotes.reduce(function (s, l) { return s + 
 export var ORIGEN_LOTE = { excel: 'del Excel', manual: 'a mano', sniper: 'del Sniper' };
 
 // El detalle de un lote: una lista de { clave, titulo, cr | texto, nota, ayuda }. El numero LTD y
-// los enlaces los pone la vista. sniper: el nombre del Sniper de su keko, si tiene.
-export function detalleLote(l, sniper) {
-  var varias = l.cantidad > 1;
+// los enlaces los pone la vista. sniper: el nombre del Sniper de su keko, si tiene. ocultas: las
+// columnas que no caben a este ancho.
+export function detalleLote(l, sniper, ocultas) {
+  var varias = l.cantidad > 1, fuera = ocultas || {};
   var datos = [];
+  if (fuera.cu && varias) datos.push({ clave: 'cu', titulo: 'Costo c/u', cr: l.precio_compra_cr });
   if (l.estado === 'publicado') {
     var neto = ingresoNeto(l.precio_venta_cr, l.moneda_precio);
-    datos.push({ clave: 'entraria', titulo: 'Te entraría', cr: neto * l.cantidad, nota: varias ? fmtLg(neto) + ' por unidad' : null });
-    datos.push(l.comision_cr ? { clave: 'comision', titulo: 'Comisión', cr: l.comision_cr * l.cantidad, nota: varias ? fmtCr(l.comision_cr) + ' por unidad' : null }
+    if (fuera.entraria) datos.push({ clave: 'entraria', titulo: 'Entraría total', cr: neto * l.cantidad, nota: varias ? fmtLg(neto) + ' c/u' : null });
+    datos.push(l.comision_cr ? { clave: 'comision', titulo: 'Comisión', cr: l.comision_cr * l.cantidad, nota: varias ? fmtCr(l.comision_cr) + ' c/u' : null }
       : { clave: 'comision', titulo: 'Comisión', texto: 'Sin comisión' });
-    datos.push({ clave: 'publicado', titulo: 'Publicado', texto: l.publicado_en ? diaCorto(diaDe(l.publicado_en)) + ' ' + horaDe(l.publicado_en) : 'sin fecha',
+    if (fuera.roi) datos.push({ clave: 'roi', titulo: '% ROI', texto: fmtRoi(l.margen) });
+    datos.push({ clave: 'publicado', titulo: 'Publicado', texto: l.publicado_en ? diaYHora(Date.parse(l.publicado_en)) : 'sin fecha',
       nota: l.publicado_por === 'manual' ? 'por ti' : 'por el Sniper' });
   }
   if (l.estado === 'vendido') {
-    // Los mismos datos que el Historial, sin el costo ni el numero de lote (estan en la fila).
-    var fila = filasHistorial([l], [], [])[0];
-    detalleVenta(fila, sniper).forEach(function (d) {
-      if (d.clave === 'costo' || d.clave === 'lote') return;
-      datos.push(d.clave === 'comision' && d.cr !== undefined ? Object.assign({}, d, { nota: 'el comprador pagó ' + fmtLg(fila.precio) + (varias ? ' c/u' : '') }) : d);
-    });
+    // Los mismos datos que el Historial, sin el numero de lote (esta en la fila).
+    detalleVenta(filasHistorial([l], [], [])[0], sniper, { venta: fuera.venta }).forEach(function (d) { if (d.clave !== 'lote') datos.push(d); });
+    if (fuera.roi) datos.splice(datos.length - 1, 0, { clave: 'roi', titulo: '% ROI', texto: fmtRoi(l.margen) });
   }
   datos.push({ clave: 'comprado', titulo: 'Comprado', texto: l.fecha_compra ? diaCorto(l.fecha_compra) : 'sin fecha',
     nota: (ORIGEN_LOTE[l.fuente] || l.fuente || '') + (l.instancia && l.estado !== 'vendido' ? ' · ' + l.instancia : '') });
