@@ -65,9 +65,9 @@ export function AsignarVentaModal(props) {
                 : x.cantidad + ' und publicadas a ' + fmtCr(x.precio_lista) + ' c · ' + (x.keko || 'sin keko')
                   + (x.publicado_en ? ' · publicado ' + fmtHace(x.publicado_en) + ' (' + cuandoVenta(x.publicado_en) + ')' : ''))));
         }))),
-    l ? h('div', { className: 'aviso' }, 'Se registra la venta de 1 und a ', h('b', { className: 'mono' }, fmtCr(v.precio) + ' c'), ': entran ',
-      h('b', { className: 'mono' }, fmtCr(neto) + ' c'), ' (comisión ' + fmtCr(comision) + ')',
-      ganancia !== null && !isNaN(ganancia) ? h('span', null, ' · ganancia ', h('b', { className: 'mono ' + (ganancia >= 0 ? 'pos' : 'neg') }, (ganancia >= 0 ? '+' : '') + fmtCr(ganancia) + ' c')) : null,
+    l ? h('div', { className: 'aviso' }, 'Se registra la venta de 1 und a ', h('b', null, fmtCr(v.precio) + ' c'), ': entran ',
+      h('b', null, fmtCr(neto) + ' c'), ' (comisión ' + fmtCr(comision) + ')',
+      ganancia !== null && !isNaN(ganancia) ? h('span', null, ' · ganancia ', h('b', { className: ganancia >= 0 ? 'pos' : 'neg' }, (ganancia >= 0 ? '+' : '') + fmtCr(ganancia) + ' c')) : null,
       v.numero_ltd && !l.numero_ltd ? ' · la unidad queda con el número #' + v.numero_ltd : null) : null,
     h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 } },
       h('button', { className: 'btn', onClick: props.onClose }, 'Cancelar'),

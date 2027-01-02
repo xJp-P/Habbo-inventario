@@ -242,7 +242,7 @@ function Entrar(props) {
 
   return [
     h(Titulo, { key: 't', icono: props.guiado ? 'user' : 'key', titulo: props.guiado ? 'Crea tu usuario y entra' : 'Iniciar sesión' }),
-    h('div', { key: 'u', className: 'card-sub mono', style: { wordBreak: 'break-all', marginTop: -8 } }, cuenta.url),
+    h('div', { key: 'u', className: 'card-sub', style: { wordBreak: 'break-all', marginTop: -8 } }, cuenta.url),
     faltan ? h('div', { key: 'f', className: 'aviso aviso-ambar', style: { display: 'flex', gap: 8, alignItems: 'center' } },
       h('span', { style: { flex: 1 } }, 'A tu base de datos ' + (faltan === 1 ? 'le falta 1 migración' : 'le faltan ' + faltan + ' migraciones') + ' de esta versión.'),
       h('button', { className: 'btn btn-chico', onClick: props.onInstalar }, 'Instalar lo que falta')) : null,

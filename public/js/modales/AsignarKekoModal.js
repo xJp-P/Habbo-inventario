@@ -106,8 +106,8 @@ export function AsignarKekoModal(props) {
                 ? h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } },
                     h('input', { className: 'inp inp-num', style: { width: 64, textAlign: 'center' }, value: marcados[g.furni_id], inputMode: 'numeric',
                       onChange: function (e) { cambiarCantidad(g, e.target.value); } }),
-                    h('span', { className: 'mono suave', style: { fontSize: 12 } }, 'de ' + g.unidades))
-                : h('span', { className: 'mono suave', style: { fontSize: 12 } }, g.unidades + ' und'));
+                    h('span', { className: 'suave', style: { fontSize: 12 } }, 'de ' + g.unidades))
+                : h('span', { className: 'suave', style: { fontSize: 12 } }, g.unidades + ' und'));
           })),
           h(Fld, { key: 'hacia', label: 'Asignar lo marcado a' },
             h(SelectorKeko, { kekos: props.kekos, valor: hacia, conNuevo: true, nuevo: nuevo, error: !!error && !destino,

@@ -58,7 +58,7 @@ export function IconoFurni(props) {
 
 // Numero de serie de un LTD ("#45"), destacado.
 export function EtiquetaLtd(props) {
-  return h('span', { className: 'tag-ltd mono', title: 'LTD número ' + props.numero }, '#' + props.numero);
+  return h('span', { className: 'tag-ltd', title: 'LTD número ' + props.numero }, '#' + props.numero);
 }
 
 // Icono + nombre del furni. Si es un lote con numero LTD (furni.numero_ltd) o se pasan
@@ -72,7 +72,7 @@ export function NombreFurni(props) {
       h('div', { className: 'furni-linea' },
         h('div', { className: 'furni-nombre', title: f.nombre }, f.nombre),
         ltds.slice(0, 4).map(function (n) { return h(EtiquetaLtd, { key: n, numero: n }); }),
-        ltds.length > 4 ? h('span', { className: 'tenue mono', style: { fontSize: 11 } }, '+' + (ltds.length - 4)) : null),
+        ltds.length > 4 ? h('span', { className: 'tenue', style: { fontSize: 11 } }, '+' + (ltds.length - 4)) : null),
       props.sub ? h('div', { className: 'tenue', style: { fontSize: 11 } }, props.sub) : null));
 }
 

@@ -126,7 +126,7 @@ export function FantasmasModal(props) {
             + (f.numero_ltd ? ' · el #' + f.numero_ltd + ' ya está en otro lote' : ' · registrado otra vez el ' + (f.entradas_dias || []).map(fecha).join(', '));
           return h('div', { key: ids.join('-') || f.furni, className: 'fz-fila' },
             h(NombreFurni, { furni: furni, ltds: f.numero_ltd ? [f.numero_ltd] : [], size: 30, sub: sub }),
-            h('span', { className: 'mono' }, h('b', null, f.unidades), ' und'));
+            h('span', null, h('b', null, f.unidades), ' und'));
         }));
     })),
     h('div', { className: 'fz-pasos' },

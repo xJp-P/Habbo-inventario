@@ -59,7 +59,7 @@ export function RetirarFurniModal(props) {
     grupos.length > 1 ? h(Fld, { label: '¿Las de qué precio de lista?' },
       h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, grupos.map(function (x, i) {
         return h('button', { key: i, className: 'chip' + (i === iGrupo ? ' activo morado' : ''), onClick: function () { elegirGrupo(i); } },
-          fmtLista(x), h('span', { className: 'mono' }, x.unidades + ' und'));
+          fmtLista(x), h('span', null, x.unidades + ' und'));
       }))) : null,
     h(Fld, { label: '¿Cuántas quitaste del mercadillo?' },
       h('div', { style: { display: 'flex', gap: 6 } },
@@ -69,7 +69,7 @@ export function RetirarFurniModal(props) {
         h('button', { className: 'btn', onClick: function () { cambiarCant(1); } }, '+'),
         h('button', { className: 'btn', onClick: function () { setCant(String(g.unidades)); } }, 'Todas (' + g.unidades + ')'))),
     qValida ? h('div', { className: 'aviso' },
-      h('div', null, h('b', { className: 'mono' }, q), q === 1 ? ' und publicada a ' : ' und publicadas a ', fmtLista(g), q === 1 ? ' vuelve a ' : ' vuelven a ', h('span', { className: 'tag tag-azul' }, 'Comprado'), ' (en mano)',
+      h('div', null, h('b', null, q), q === 1 ? ' und publicada a ' : ' und publicadas a ', fmtLista(g), q === 1 ? ' vuelve a ' : ' vuelven a ', h('span', { className: 'tag tag-azul' }, 'Comprado'), ' (en mano)',
         q < g.unidades ? ' y quedan ' + (g.unidades - q) + ' publicadas a ese precio' : '', '.'),
       h('div', { className: 'suave', style: { marginTop: 6, fontSize: 12 } },
         tuyas && caducadas ? 'Salen primero las que publicaste tú; después, las del Sniper con la oferta caducada (' : 'Salen primero las publicadas hace más tiempo (',

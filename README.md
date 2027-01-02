@@ -337,3 +337,5 @@ La base de datos está en Supabase; en tu PC solo queda la carpeta de datos de l
 ## Licencia
 
 MIT. Ver [LICENSE](LICENSE).
+
+La app incluye la tipografía [Inter](https://github.com/rsms/inter), de The Inter Project Authors, con su propia licencia, SIL Open Font License 1.1: [Inter-LICENSE.txt](public/fuentes/Inter-LICENSE.txt).

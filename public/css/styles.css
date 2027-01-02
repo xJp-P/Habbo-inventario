@@ -1,16 +1,24 @@
 /* public/css/styles.css — hoja de estilos de Habbo Inventario.
  *
  * BASE HEREDADA de Proyecto_Cartera (public/css/styles.css): los mismos nombres de los
- * tokens (tema oscuro por defecto + tema claro via [data-theme]), tipografia del
- * sistema, numeros en Cascadia Code/Consolas, sidebar, tarjetas KPI, inputs, botones,
+ * tokens (tema oscuro por defecto + tema claro via [data-theme]), sidebar, inputs, botones,
  * modales, toast y spinner. Debajo, los componentes propios: tablas con detalle al
  * clic, etiquetas de estado, lotes huerfanos del Sniper, buscador de furnis y acceso.
+ *
+ * LA LETRA (enero de 2027): Inter en toda la app, dentro de ella (public/fuentes, licencia OFL al
+ * lado): igual en Windows y en Mac, y sin internet. Las cifras, con la misma letra y todas del
+ * mismo ancho (tabular-nums): se alinean en columna sin otra fuente. La monoespaciada (.mono,
+ * .codigo) es solo para SQL, claves, tokens, nombres de archivo y el informe de errores.
+ * electron/inicio.html repite el @font-face: se abre sin el servidor.
  *
  * Colores aprobados por el dueño el 30-12-2026: «Grafito» de noche (gris neutro, sin azul) y
  * «Plomo» de claro (gris descansado, sin blanco). El acento sigue siendo VERDE y el ambar, lo
  * que esta "por revisar". --lado: el menu; --mano: lo que esta en mano; --boton: el texto de un
  * boton verde. El texto llega a 4,5:1 de contraste sobre los fondos y las tarjetas.
  */
+
+@font-face{font-family:'Inter';src:url('/fuentes/InterVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block}
+:root{--letra:'Inter',system-ui,sans-serif;--letra-codigo:'Cascadia Code',Consolas,Menlo,monospace}
 
 :root,[data-theme="dark"]{
   --bg:#1f1f1f;--lado:#1a1a1a;--bg2:#282828;--bg3:#343434;--bg4:#454545;
@@ -37,8 +45,13 @@
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body,#root{height:100%;width:100%;overflow:hidden}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+body{font-family:var(--letra);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
 button,input,select,textarea{font-family:inherit}
+/* Las cifras. Solo ellas, no toda la pagina: en Inter, tabular-nums ensancha tambien los guiones y
+   un nombre como «-Keko» se veria separado. */
+.tabla td.r,.tabla td.num,.cp-tabla td,.inp-num,.par-valor,.tag-ltd,.md dd,.h-hora,.h-dia-corto,.h-cifra,.h-cuentas dd,.h-drop-n,.h-ejes,.caducidad,.iv-dias,.iv-vendida,
+.rz-n,.rz-frase b,.h-frase b,.rz-ley small,.rz-fila>span:not(:first-child),.rz-fila.ff>span,.rz-graf text,.rz-tabs small,.cab-version,.cap b,.dona,.comp,.g-n,.ind-chip>span:last-child,.globo-t span,.globo-fila>span,.franja,
+.aud-cant b,.aud-dif,.am-cuentas b,.am-neto b,.modal-cuerpo :is(.chip,.cp-eco,.pos,.neg,.aviso b),.barra .chip,.nv h3{font-variant-numeric:tabular-nums}
 
 /* ── Estructura (heredada de Cartera) ── */
 .app-layout{display:flex;height:100vh}
@@ -60,12 +73,6 @@ button,input,select,textarea{font-family:inherit}
    menu escondido, el contenido toma tambien su sitio (240 px). */
 .sidebar.collapsed~.main-area .contenedor{max-width:1960px}
 
-.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
-.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;transition:all .2s ease}
-.kpi-card:hover{border-color:var(--border2)}
-.kpi-label{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
-.kpi-value{font-size:24px;font-weight:700;font-family:'Cascadia Code','Consolas',monospace}
-.kpi-sub{font-size:12px;color:var(--text2);margin-top:3px}
 .seccion-titulo{font-size:15px;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 
 .card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
@@ -81,7 +88,7 @@ input[type=number]{-moz-appearance:textfield}
 .inp:focus{border-color:var(--green)}
 .inp.error{border-color:var(--red)}
 .inp option{background:var(--bg3);color:var(--text)}
-.inp-num{font-family:'Cascadia Code','Consolas',monospace;text-align:right}
+.inp-num{text-align:right}
 .btn-primary{width:100%;background:var(--green2);color:var(--boton);border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
 .btn-primary:hover{background:var(--green3)}
 .btn-primary:disabled{background:var(--bg3);color:var(--text3);cursor:not-allowed}
@@ -107,7 +114,7 @@ input[type=number]{-moz-appearance:textfield}
 .par-valor{font-size:20px;font-weight:700;margin-top:2px}
 .par-nota{grid-column:1/-1;font-size:12px;margin-top:-4px}
 .btn-icono{background:var(--bg3);color:var(--text2);border:1px solid var(--border);border-radius:99px;padding:6px 8px;cursor:pointer;display:flex;align-items:center}
-.mono{font-family:'Cascadia Code','Consolas',monospace}
+.mono{font-family:var(--letra-codigo)}
 .tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
 .tag-verde{background:var(--green-bg);color:var(--green)}
 .tag-ambar{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-bd)}
@@ -127,7 +134,7 @@ input[type=number]{-moz-appearance:textfield}
 .chip.ambar.activo{background:var(--yellow-bg);border-color:var(--yellow-bd);color:var(--yellow)}
 .tabla-caja{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .tabla{width:100%;border-collapse:collapse;font-size:13px}
-.tabla th{color:var(--text3);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.tabla th{color:var(--text3);font-weight:500;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);font-size:12px;white-space:nowrap}
 .tabla td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
 .tabla tr:last-child td{border-bottom:none}
 .tabla .r{text-align:right}
@@ -143,7 +150,9 @@ input[type=number]{-moz-appearance:textfield}
 .furni{display:flex;align-items:center;gap:10px;min-width:0}
 .furni-ico{width:36px;height:36px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
 .furni-ico img{max-width:34px;max-height:34px;image-rendering:pixelated}
-.furni-nombre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Inter es un 4 % mas ancha que la letra de antes: el nombre baja lo mismo (14 px -> 13,5) y ocupa
+   lo de siempre. */
+.furni-nombre{font-size:.964em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .furni-linea{display:flex;align-items:center;gap:6px;min-width:0}
 .tag-ltd{flex-shrink:0;display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;color:var(--gold);background:var(--yellow-bg);border:1px solid var(--yellow-bd);white-space:nowrap}
 
@@ -151,8 +160,8 @@ input[type=number]{-moz-appearance:textfield}
 .aud-fila{border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--bg2);display:flex;flex-direction:column;gap:8px}
 .aud-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .aud-cant{font-size:12px;color:var(--text2);white-space:nowrap}
-.aud-cant b{color:var(--text);font-family:'Cascadia Code','Consolas',monospace}
-.aud-dif{font-family:'Cascadia Code','Consolas',monospace;font-weight:700;font-size:13px;padding:2px 9px;border-radius:99px}
+.aud-cant b{color:var(--text)}
+.aud-dif{font-weight:700;font-size:13px;padding:2px 9px;border-radius:99px}
 .aud-dif.mas{background:var(--blue-bg);color:var(--blue)}
 .aud-dif.menos{background:var(--red-bg);color:var(--red)}
 .aud-acc{display:flex;gap:6px;flex-wrap:wrap}
@@ -164,7 +173,7 @@ input[type=number]{-moz-appearance:textfield}
 .aud-tramos-t{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
 .aud-tramo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:var(--bg3);font-size:13px}
 .aud-tramo-txt{flex:1;min-width:160px}
-.aud-tramo-txt b.mono{color:var(--green)}
+.aud-tramo-txt b+b{color:var(--green)}
 .aud-tramo.sin-costo{background:none;border:1px dashed var(--border);color:var(--text2)}
 .aud-tramo .btn.activo{border-color:var(--green);color:var(--green)}
 /* «Quitar de la auditoria»: secundario (tenue) y siempre a nivel del furni entero */
@@ -293,7 +302,7 @@ input[type=number]{-moz-appearance:textfield}
 .mig.siguiente{background:var(--yellow-bg);border-radius:8px;border-bottom-color:transparent}
 .btn-enlace{background:none;border:none;padding:0;color:var(--text2);font:inherit;font-size:12px;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .btn-enlace:hover{color:var(--green)}
-.codigo{font-family:'Cascadia Code','Consolas',monospace;font-size:12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre;color:var(--text)}
+.codigo{font-family:var(--letra-codigo);font-size:12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre;color:var(--text)}
 .token-nuevo{background:var(--green-bg);border:1px solid var(--green-bd);border-radius:10px;padding:12px}
 .fade-in{animation:fadeIn .2s ease}
 .chip.morado.activo{background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple)}
@@ -323,7 +332,9 @@ input[type=number]{-moz-appearance:textfield}
 .bk-cab.manual::after{box-shadow:inset 3px 0 0 var(--blue)}
 .bk-titulo{min-width:0}
 .bk-nombre{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bk-sub{font-size:12px;color:var(--text3);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+/* Una linea: si la fecha no cabe, no sale (a medias, nunca) */
+.bk-sub{font-size:12px;color:var(--text3);display:flex;flex-wrap:wrap;align-items:center;gap:8px 6px;height:21px;overflow:hidden}
+.bk-sub>*{white-space:nowrap}
 .bk-datos{display:flex;gap:8px;margin-left:auto;align-items:center;flex-shrink:0}
 /* Encabezado C (v1.8.0, maqueta del 02-10-2026): dona + capsula + globo + barra de colores.
    Al pasar el raton (o con el foco) la cabecera sube de capa: el globo queda sobre el
@@ -350,7 +361,7 @@ input[type=number]{-moz-appearance:textfield}
 .comp{position:absolute;left:1px;right:1px;bottom:0;height:3px;display:flex;gap:2px;transition:height .18s}
 .bk-cab:hover .comp{height:5px}
 .comp i{display:block;flex-basis:0;min-width:3px}
-.globo{position:absolute;right:0;top:calc(100% + 10px);width:310px;background:var(--bg2);border:1px solid var(--border2);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:12px 14px;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top right;pointer-events:none;z-index:30;text-align:left;cursor:default;transition:opacity .18s,transform .22s cubic-bezier(.32,.72,0,1),visibility 0s linear .22s}
+.globo{position:absolute;right:0;top:calc(100% + 10px);width:336px;background:var(--bg2);border:1px solid var(--border2);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:12px 14px;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top right;pointer-events:none;z-index:30;text-align:left;cursor:default;transition:opacity .18s,transform .22s cubic-bezier(.32,.72,0,1),visibility 0s linear .22s}
 .zona:hover .globo,.zona:focus .globo{opacity:1;visibility:visible;transform:none;transition:opacity .18s,transform .22s cubic-bezier(.32,.72,0,1),visibility 0s}
 [data-theme="light"] .globo{box-shadow:0 10px 30px rgba(31,35,40,.18)}
 .globo-t{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
@@ -366,7 +377,7 @@ input[type=number]{-moz-appearance:textfield}
 .globo-pc{text-align:right;color:var(--text3)}
 .globo-pie{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text3)}
 /* Ventana angosta: la capsula deja solo los numeros (la palabra queda en el title). */
-@media (max-width:1240px){.cap-txt{display:none}.cap>span{padding:0 10px}}
+@media (max-width:1240px){.cap-txt{display:none}.cap>span{padding:0 8px}.bk-cab{gap:9px}.bk-datos{gap:6px}}
 /* Inventario agrupado por furni (v1.8.0, maqueta del 02-10-2026): la fila del furni, el
    desplegable con la curva del acordeon de «Llegaron del Sniper», los lotes en cascada
    colgando de una rama y la franja de precios. La tabla interna repite las columnas. */
@@ -400,6 +411,8 @@ input[type=number]{-moz-appearance:textfield}
 .fila-lotes.animar .tabla.sub tr.lote{animation:entra-lote .42s cubic-bezier(.32,.72,0,1) both;animation-delay:calc(var(--i,0) * 32ms + 60ms)}
 @keyframes entra-lote{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .tabla.sub td.rama{position:relative;padding-left:40px}
+/* Un numero de lote de 4 cifras, sin tocar lo de al lado */
+.tabla.sub td.rama+td{padding-left:20px}
 .tabla.sub td.rama::before{content:'';position:absolute;left:22px;top:0;bottom:0;border-left:1.5px solid var(--border2)}
 .tabla.sub tr.ultimo td.rama::before{bottom:50%}
 .tabla.sub td.rama::after{content:'';position:absolute;left:22px;top:50%;width:11px;border-top:1.5px solid var(--border2)}
@@ -439,13 +452,17 @@ input[type=number]{-moz-appearance:textfield}
 .tabla td.cu .precio-fijo,.tabla td.cu .precio-ed{color:inherit}
 .tabla td.cu .precio-fijo svg{color:var(--purple)}
 .tabla td.cu .precio-ed:hover,.tabla td.cu .precio-ed:focus-visible{color:var(--purple)}
+/* En las tablas, un nombre que no cabe sigue en otra linea: se lee entero */
+:is(.tabla-merc,.iv-tabla,.pa-tabla,.h-tabla) .furni-nombre{white-space:normal;overflow-wrap:break-word;line-height:1.3}
+/* «Vendido» y «Retirar», con aire a los lados */
+:is(.tabla-merc,.iv-tabla) .btn-chico{padding:3px 8px;gap:5px}
 /* Un rango largo de precios («128.500–129.900») cabe en su columna tambien con poco ancho */
 :is(.tabla-merc,.iv-tabla) .largo{font-size:11.5px;letter-spacing:-.3px;gap:3px}
 :is(.tabla-merc,.iv-tabla) .precio-ed.largo{padding:3px 2px;margin-right:-3px}
 :is(.merc-ang,.iv-tabla.iv-ang) .precio-ed.largo{padding:3px 0;margin-right:-1px}
 /* Con poco ancho, los botones y los rangos de precios, sin icono */
-:is(.merc-ang,.iv-tabla.iv-ang) .btn-chico{padding:3px 8px}
-:is(.merc-ang,.iv-tabla.iv-ang) :is(.btn-chico,.largo) svg{display:none}
+:is(.merc-ang,.iv-tabla.iv-ang) .btn-chico{padding:3px 6px}
+:is(.merc-ang,.iv-tabla.iv-ang) :is(.btn-chico,.rango) svg{display:none}
 .tabla-merc .caducidad-sub{white-space:nowrap}
 /* Su detalle (30-12-2026): solo lo que la fila no dice, en una linea que empieza bajo el nombre
    del furni y sin raya que lo separe de su fila. */
@@ -454,7 +471,7 @@ input[type=number]{-moz-appearance:textfield}
 .md{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 38px;font-size:14px}
 .md dl{margin:0}
 .md dt{font-size:12.5px;color:var(--text2)}
-.md dd{margin:1px 0 0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.md dd{margin:1px 0 0;font-weight:600;white-space:nowrap}
 .md dd i{font-style:normal;font-weight:500;color:var(--text2);margin-left:.26em;font-size:.84em}
 .md-enl{margin-left:auto;display:flex;gap:20px}
 .md-enl button{font:inherit;font-size:13px;color:var(--text2);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--text3);text-underline-offset:4px}
@@ -468,7 +485,7 @@ input[type=number]{-moz-appearance:textfield}
 .ind-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:99px;font-size:12px;font-weight:600;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer}
 .ind-chip:hover{border-color:var(--border2);color:var(--text)}
 .ind-chip.activo{border-color:var(--green-bd);color:var(--text);background:var(--green-bg)}
-.ind-chip .mono{color:var(--text3);font-weight:400}
+.ind-chip>span:last-child{color:var(--text3);font-weight:400}
 
 /* ── Errores visibles (v1.6.1): nada de spinners eternos ni avisos que se escapan ── */
 .toast.con-accion{pointer-events:auto;display:flex;align-items:center;gap:12px;text-align:left}
@@ -540,7 +557,7 @@ input[type=number]{-moz-appearance:textfield}
 .h-rotulo{display:flex;align-items:center;gap:7px;height:22px;font-size:14px;font-weight:600;color:var(--text2);white-space:nowrap}
 .h-rotulo button{display:inline-flex;padding:4px;border:none;border-radius:99px;background:var(--bg3);color:var(--text2);cursor:pointer}
 .h-rotulo button:hover{color:var(--text)}
-.h-cifra{margin-left:-.04em;font-size:clamp(40px,4.7cqw,64px);line-height:1.12;font-weight:600;letter-spacing:-.032em;font-variant-numeric:tabular-nums}
+.h-cifra{margin-left:-.04em;font-size:clamp(40px,4.7cqw,64px);line-height:1.12;font-weight:600;letter-spacing:-.032em}
 .h-cifra .rz-n i{font-size:.38em}
 .h-frase{font-size:14px;color:var(--text2);white-space:nowrap}
 .h-frase b{color:var(--text);font-weight:600}
@@ -563,7 +580,7 @@ input[type=number]{-moz-appearance:textfield}
 .h-cuentas{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,2.2fr);gap:14px 16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 .h-cuentas dl{min-width:0}
 .h-cuentas dt{font-size:12.5px;color:var(--text2)}
-.h-cuentas dd{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-cuentas dd{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .h-cuentas small{display:block;font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .h-cuentas small .rz-n{font-weight:600;color:var(--text2)}
 /* Sniper y Manual: el mismo color de sus barras (es su leyenda) */
@@ -584,14 +601,15 @@ input[type=number]{-moz-appearance:textfield}
 .h-tabla th.h-orden:hover{color:var(--text)}
 .h-tabla th.h-orden.on{color:var(--green)}
 .h-tabla tr.h-dia td{position:sticky;top:calc(var(--alto-filtros,60px) + 14px);z-index:2;background:color-mix(in srgb,var(--bg3) 55%,var(--bg2));border-bottom:1px solid var(--border);padding-top:8px;padding-bottom:8px;font-size:13px}
-.h-tabla tr.h-dia .mono{font-weight:700}
-.h-dia-in{display:flex;align-items:center;gap:10px;min-width:0}
-.h-dia-in b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-tabla tr.h-dia td.r{font-weight:700}
+.h-dia-in{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;white-space:nowrap}
+.h-dia-in b{font-size:13px;font-weight:600}
 .h-tabla tr.venta td{height:46px}
 .h-tabla .furni-nombre{font-weight:500}
+.h-tabla.h-ang .furni-sub{white-space:normal;line-height:1.35}
 .h-tabla td.h-varias{font-weight:700}
-.h-hora{font-family:'Cascadia Code','Consolas',monospace;font-size:12.5px;color:var(--text2)}
-.h-hora.sin{color:var(--text3);font-style:italic;font-family:inherit;font-size:11.5px}
+.h-hora{font-size:12.5px;color:var(--text2)}
+.h-hora.sin{color:var(--text3);font-style:italic;font-size:11.5px}
 .h-dia-corto{margin-right:8px;font-size:13px}
 .h-keko{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;vertical-align:middle}
 .h-keko>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -628,6 +646,7 @@ input[type=number]{-moz-appearance:textfield}
 /* ── Lo que vuelve del Mercadillo (v1.10.0; maqueta del 08-10-2026) ── */
 /* «Caducada»: ámbar, como lo «por revisar»: algo que pide tu atención */
 .tag-caducada{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-bd)}
+.tabla-merc .tag-caducada{padding-left:7px;padding-right:7px}
 .caduco{color:var(--yellow)}
 /* Mercadillo: la columna «Caducidad» (solo lo que publicó el Sniper) */
 .caducidad{white-space:nowrap;font-size:12.5px}
@@ -638,7 +657,7 @@ input[type=number]{-moz-appearance:textfield}
 .aud-regreso-t{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--purple)}
 .aud-regreso-txt{font-size:12px;color:var(--text2)}
 .aud-regreso-lote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;padding:5px 9px;border-radius:8px;background:var(--bg2);border:1px solid var(--border)}
-.aud-regreso-lote .mono{color:var(--text3)}
+.aud-regreso-lote>:is(span:first-child,b){color:var(--text3)}
 .aud-regreso-pie{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
 /* ── Auditoría con el Mercadillo (v2.2.0; maqueta aprobada el 21-12-2026) ── */
@@ -667,7 +686,7 @@ input[type=number]{-moz-appearance:textfield}
 /* Las dos cuentas de un furni */
 .am-cuentas{display:grid;grid-template-columns:auto auto minmax(66px,auto);gap:3px 10px;align-items:center;font-size:12px;color:var(--text2);white-space:nowrap}
 .am-cuentas .q{display:inline-flex;align-items:center;gap:5px}
-.am-cuentas b{color:var(--text);font-family:'Cascadia Code','Consolas',monospace}
+.am-cuentas b{color:var(--text)}
 .am-cuentas .ok{color:var(--green);display:inline-flex;align-items:center;gap:3px;font-size:11.5px}
 /* Una diferencia del Mercadillo: dentro de la tarjeta (morado) o suelta en su sección */
 .am-caja{display:flex;flex-direction:column;gap:7px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--purple-bg) 70%,var(--bg2));border:1px solid var(--purple-bd)}
@@ -687,7 +706,7 @@ input[type=number]{-moz-appearance:textfield}
 .am-cambio{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;padding:6px 10px;border-radius:9px;background:var(--bg3)}
 .am-cambio .de{color:var(--text3);text-decoration:line-through}
 .am-neto{font-size:12px;color:var(--text2);align-self:center}
-.am-neto b{color:var(--green);font-family:'Cascadia Code','Consolas',monospace}
+.am-neto b{color:var(--green)}
 .aud-fila{transition:border-color .2s ease}
 /* Las tarjetas, en dos columnas cuando caben (desde 1360 px de contenido); una sola, a lo ancho.
    Sin container queries: contendrian las ventanas (position:fixed) que se abren desde la vista. */
@@ -752,8 +771,7 @@ input[type=number]{-moz-appearance:textfield}
 .fz-pasos a.btn{text-decoration:none}
 
 /* ═══ El Resumen: «El titular» (maqueta aprobada el 30-12-2026) ═══ */
-/* Sin tarjetas: una cifra que manda, su curva, y las cuentas como listas. Numeros con la letra de
-   la app (en columnas, tabulares), no con la de codigo. */
+/* Sin tarjetas: una cifra que manda, su curva, y las cuentas como listas. */
 .rz{container-type:inline-size}
 .rz-n{white-space:nowrap}
 .rz-n i{font-style:normal;font-weight:500;color:var(--text3);margin-left:.26em;font-size:.84em;letter-spacing:0}
@@ -805,7 +823,7 @@ input[type=number]{-moz-appearance:textfield}
 .rz-ley button:hover{background:var(--bg2)}
 .rz-ley i:first-child{width:9px;height:9px;border-radius:3px}
 .rz-ley small{color:var(--text3);font-size:12.5px;margin-left:5px}
-.rz-ley b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.rz-ley b{color:var(--text);font-weight:600}
 .rz-enlace{background:none;border:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .rz-enlace:hover{color:var(--text);text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:4px}
 /* Por keko y destacados: dos listas iguales (las 4 pestañas de Destacados caben al lado de su titulo) */
@@ -813,7 +831,7 @@ input[type=number]{-moz-appearance:textfield}
 .rz-tit{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-bottom:12px}
 .rz-tit h2{color:var(--text);font-size:15px}
 .rz-fila{position:relative;display:grid;align-items:center;width:calc(100% + 24px);margin:0 -12px;padding:10px 12px;border:none;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;transition:background .12s,opacity .2s}
-.rz-fila>span:not(:first-child),.rz-fila.ff>span{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.rz-fila>span:not(:first-child),.rz-fila.ff>span{text-align:right;font-weight:600}
 button.rz-fila{cursor:pointer}
 button.rz-fila:hover,.rz-fila.on{background:var(--bg2)}
 button.rz-fila:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
@@ -834,7 +852,7 @@ button.rz-fila:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 .rz .furni-ico{background:none}
 .rz .furni-nombre{font-weight:600}
 .rz .furni .tenue{font-size:12.5px!important}
-.rz .tag-ltd{background:none;border:none;padding:0;font-family:inherit;font-weight:600;color:var(--yellow)}
+.rz .tag-ltd{background:none;border:none;padding:0;font-weight:600;color:var(--yellow)}
 .rz-nada{color:var(--text3);font-size:13.5px;padding:14px 0}
 /* La cabecera de la app con el Resumen: el keko que miras, lo pendiente y la moneda */
 .cab-hueco{display:flex;align-items:center;min-width:0}
@@ -855,7 +873,7 @@ button.rz-fila:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 .redondo:hover{background:var(--bg3);color:var(--text)}
 .redondo:focus-visible,.cab-version:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 /* La version que corre: abre «Novedades» */
-.cab-version{flex:none;padding:4px 11px;border:none;border-radius:99px;background:var(--bg3);color:var(--text2);font:inherit;font-size:12.5px;line-height:1.4;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.cab-version{flex:none;padding:4px 11px;border:none;border-radius:99px;background:var(--bg3);color:var(--text2);font:inherit;font-size:12.5px;line-height:1.4;cursor:pointer;white-space:nowrap}
 .cab-version:hover{background:var(--bg4);color:var(--text)}
 /* El globo pequeño (componentes/Globo.js): del color del tema, nunca un bloque blanco */
 .tip{position:fixed;left:0;top:0;z-index:210;pointer-events:none;max-width:300px;padding:6px 10px;border-radius:8px;background:var(--bg3);color:var(--text);font-size:12.5px;line-height:1.4;box-shadow:0 0 0 1px var(--border2),var(--shadow2);opacity:0;transition:opacity .1s}
@@ -886,7 +904,7 @@ tr:hover>td>.precio-ed{border-color:var(--purple-bd)}
 .cp-eco .cp-lg{color:var(--purple);font-weight:600}
 .cp-nota{font-size:12px;color:var(--text3);margin-top:6px;display:flex;gap:6px;align-items:center}
 .cp-tabla{width:100%;border-collapse:collapse;font-size:13px}
-.cp-tabla th{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.4px;text-align:right;padding:0 0 6px}
+.cp-tabla th{font-size:12px;color:var(--text3);font-weight:500;text-align:right;padding:0 0 6px}
 .cp-tabla th:first-child{text-align:left}
 .cp-tabla td{padding:7px 0;border-top:1px solid var(--border);text-align:right;vertical-align:top}
 .cp-tabla td:first-child{text-align:left;color:var(--text2);padding-right:10px}
@@ -906,7 +924,7 @@ tr:hover>td>.precio-ed{border-color:var(--purple-bd)}
 .iv-barra .rz-tabs{gap:20px;font-size:14px}
 .iv-barra .rz-tabs button{color:var(--text2)}
 .iv-barra .rz-tabs button:hover,.iv-barra .rz-tabs button[aria-pressed=true]{color:var(--text)}
-.iv-barra .rz-tabs small{margin-left:6px;font-size:12.5px;font-weight:400;color:var(--text3);font-variant-numeric:tabular-nums}
+.iv-barra .rz-tabs small{margin-left:6px;font-size:12.5px;font-weight:400;color:var(--text3)}
 .iv-barra .rz-tabs .azul,.iv-barra .rz-tabs .azul small{color:var(--blue)}
 .iv-barra .rz-tabs .azul small{font-weight:600}
 .iv-barra .rz-tabs .azul[aria-pressed=true]{border-color:var(--blue)}
@@ -939,7 +957,7 @@ tr:hover>td>.precio-ed{border-color:var(--purple-bd)}
 .iv-tabla td.iv-dias,.iv-tabla .caducidad{font-size:13px;color:var(--text2);white-space:nowrap}
 .iv-tabla .caducidad.pronto{color:var(--yellow);font-weight:600}
 .iv-caduca{color:var(--yellow);font-weight:600;white-space:nowrap}
-.iv-prom{font-size:10.5px;color:var(--text3);margin-right:5px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+.iv-prom{font-size:10.5px;color:var(--text3);margin-right:5px}
 .iv-lote{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;font-size:13px}
 .iv-lote b{font-weight:500}
 .iv-con-tag{display:flex;align-items:center;gap:8px}

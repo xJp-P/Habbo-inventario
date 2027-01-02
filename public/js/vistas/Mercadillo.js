@@ -33,7 +33,7 @@
 // precio lo lleva el Sniper.
 
 import { h, useState, useMemo, useEffect } from '../core/react.js';
-import { fmtCr, fmtLg, fmtRoi, fmtSigno, tonoDe, redondo1 } from '../core/format.js';
+import { fmtCr, fmtLg, fmtRoi, fmtSigno, tonoDe, redondo1, claseRango } from '../core/format.js';
 import { normalizar } from '../core/ui.js';
 import { Ico } from '../componentes/iconos.js';
 import { NombreFurni, EtiquetaCaducada, AYUDA_CADUCADA } from '../componentes/base.js';
@@ -78,13 +78,12 @@ function PublicadoPor(props) {
 // El precio de lista de una fila. En un keko manual se cambia con un clic (lapiz; la celda se
 // resalta al pasar el raton). En uno con Sniper, el candado: el precio lo lleva el Sniper.
 export function PrecioLista(props) {
-  var largo = props.texto.length > 11 ? ' largo' : '';   // «12.990–13.450»
   if (props.manual) {
-    return h('button', { type: 'button', className: 'precio-ed mono' + largo, title: 'Cambiar el precio de lista (en ' + props.keko.nombre + ' lo llevas tú)',
+    return h('button', { type: 'button', className: 'precio-ed' + claseRango(props.texto), title: 'Cambiar el precio de lista (en ' + props.keko.nombre + ' lo llevas tú)',
         onClick: function (e) { e.stopPropagation(); props.onCambiar(); } },
       h('span', { className: 'lapiz' }, h(Ico, { name: 'edit', size: 12, sw: 2.2 })), props.texto);
   }
-  return h('span', { className: 'precio-fijo' + largo, title: props.keko && props.keko.origen === 'sniper'
+  return h('span', { className: 'precio-fijo' + claseRango(props.texto), title: props.keko && props.keko.origen === 'sniper'
       ? 'En ' + props.keko.nombre + ' el precio lo controla el Sniper: si lo cambias en Habbo (retirar y volver a publicar), el Sniper lo registra solo.'
       : props.keko && props.keko.origen === 'sin' ? 'Lo que está sin keko no cambia de precio aquí: el precio solo se cambia en un keko manual.' : undefined },
     h(Ico, { name: 'lock', size: 11, sw: 2.2 }), props.texto);
@@ -235,7 +234,7 @@ export function MercadilloView(props) {
         h('span', { style: { position: 'absolute', left: 11, top: 10, color: 'var(--text3)' } }, h(Ico, { name: 'search', size: 15 })),
         h('input', { className: 'inp', style: { paddingLeft: 34 }, placeholder: 'Buscar furni publicado…', value: q, onChange: function (e) { setQ(e.target.value); } })),
       h('span', { className: 'chip morado activo', style: { cursor: 'default' } },
-        h(Ico, { name: 'lock', size: 12, sw: 2.2 }), furnis + (furnis === 1 ? ' furni' : ' furnis'), h('span', { className: 'mono' }, unidades + ' und'))),
+        h(Ico, { name: 'lock', size: 12, sw: 2.2 }), furnis + (furnis === 1 ? ' furni' : ' furnis'), h('span', null, unidades + ' und'))),
 
     props.avisoFantasmas || null,
 

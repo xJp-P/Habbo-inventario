@@ -23,6 +23,10 @@ export function fmtRoi(n) {
   return (n > 0 ? '+' : '') + new Intl.NumberFormat('es-CO', { style: 'percent', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
 }
 
+// La clase de un precio de lista. Un rango («1.688–1.713») va sin icono con poco ancho; uno largo
+// («12.990–13.450»), ademas, con la letra mas chica.
+export function claseRango(texto) { return (texto.indexOf('–') === -1 ? '' : ' rango') + (texto.length > 11 ? ' largo' : ''); }
+
 // Una ganancia, con su signo («+1.061», «−42», «0»), y su color: verde si gana, rojo si pierde.
 export function fmtSigno(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + fmtCr(Math.abs(n)); }
 export function tonoDe(n) { return n > 0 ? 'pos' : n < 0 ? 'neg' : ''; }

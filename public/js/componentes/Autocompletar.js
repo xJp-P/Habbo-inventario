@@ -62,7 +62,7 @@ export function Autocompletar(props) {
           h(IconoFurni, { classname: it.classname, revision: it.revision, size: 32 }),
           h('div', { style: { flex: 1, minWidth: 0 } },
             h('div', { className: 'furni-nombre', style: { fontSize: 13 } }, it.nombre),
-            h('div', { className: 'tenue mono', style: { fontSize: 11 } }, it.classname)),
+            h('div', { className: 'tenue', style: { fontSize: 11 } }, it.classname)),
           p ? h('span', { className: 'tag tag-verde' }, 'Ya lo tienes') : null);
       })) : null);
 }

@@ -109,26 +109,26 @@ export function PublicarModal(props) {
     h('div', { className: 'par-precios' },
       h('div', { className: modoNeto ? 'calculado' : '' },
         h('div', { className: 'dato-l' }, 'Paga el comprador (precio de lista)', modoNeto ? h('span', { className: 'tag tag-gris', style: { marginLeft: 6 } }, 'calculado') : null),
-        h('div', { className: 'par-valor mono' }, pValido ? fmtCr(p) + ' c' : '-')),
+        h('div', { className: 'par-valor' }, pValido ? fmtCr(p) + ' c' : '-')),
       h('div', { className: modoNeto ? '' : 'calculado' },
         h('div', { className: 'dato-l' }, 'Entra a tu monedero (neto)', modoNeto ? null : h('span', { className: 'tag tag-gris', style: { marginLeft: 6 } }, 'calculado')),
-        h('div', { className: 'par-valor mono pos' }, pValido ? fmtCr(netoU) + ' c' : '-')),
+        h('div', { className: 'par-valor pos' }, pValido ? fmtCr(netoU) + ' c' : '-')),
       h('div', { className: 'par-nota suave' }, pValido ? 'Comisión de Habbo: ' + fmtCr(p - netoU) + ' c por unidad' : 'Por unidad, en créditos')),
     qValida ? h('div', { className: 'aviso' },
       unLote
         ? (q === total
-          ? h('div', null, 'Las ', h('b', { className: 'mono' }, total), ' und del lote Nº ' + unLote.id + ' pasan a ',
+          ? h('div', null, 'Las ', h('b', null, total), ' und del lote Nº ' + unLote.id + ' pasan a ',
               h('span', { className: 'tag tag-morado' }, h(Ico, { name: 'lock', size: 11, sw: 2.2 }), 'Publicado'), '. Los demás lotes del furni no se tocan.')
-          : h('div', null, 'Se publican ', h('b', { className: 'mono' }, q), ' und y el lote Nº ' + unLote.id + ' se divide: quedan ',
-              h('b', { className: 'mono' }, total - q), ' en Comprado' + donde + '. Los demás lotes del furni no se tocan.'))
+          : h('div', null, 'Se publican ', h('b', null, q), ' und y el lote Nº ' + unLote.id + ' se divide: quedan ',
+              h('b', null, total - q), ' en Comprado' + donde + '. Los demás lotes del furni no se tocan.'))
       : q === total
-        ? h('div', null, 'Las ', h('b', { className: 'mono' }, total), ' und pasan a ',
+        ? h('div', null, 'Las ', h('b', null, total), ' und pasan a ',
             h('span', { className: 'tag tag-morado' }, h(Ico, { name: 'lock', size: 11, sw: 2.2 }), 'Publicado'), ' y el furni sale de Comprado' + donde + '.')
-        : h('div', null, 'Se publican ', h('b', { className: 'mono' }, q), ' und de los lotes más antiguos y quedan ', h('b', { className: 'mono' }, total - q), ' en Comprado' + donde,
+        : h('div', null, 'Se publican ', h('b', null, q), ' und de los lotes más antiguos y quedan ', h('b', null, total - q), ' en Comprado' + donde,
             divide ? ' (el lote Nº ' + tomas[tomas.length - 1].lote.id + ' se divide).' : '.'),
       pValido ? h('div', { style: { marginTop: 6 } }, 'Si se venden las ', q, ', entran ',
-        h('b', { className: 'mono' }, fmtCr(netoU * q) + ' c'), ' · ganancia ',
-        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c')) : null,
+        h('b', null, fmtCr(netoU * q) + ' c'), ' · ganancia ',
+        h('b', { className: ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '' }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c')) : null,
       pValido && netoU * q < costoTomado ? h('div', { className: 'neg', style: { marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' } }, h(Ico, { name: 'alert', size: 14 }), 'Tras la comisión no cubre lo que costaron') : null) : null,
     !unLote && furni.unidades_pendientes > 0 ? h('div', { className: 'suave', style: { fontSize: 12 } },
       'Las ' + furni.unidades_pendientes + ' und «por revisar» del Sniper no se incluyen: esas las publica el Sniper.') : null,

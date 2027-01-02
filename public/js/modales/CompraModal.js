@@ -97,7 +97,7 @@ export function CompraModal(props) {
     h(Fld, { label: 'Moneda de compra' }, h(SelectorMoneda, { valor: moneda, onChange: setMoneda })),
     h(Fld, { label: 'Número LTD (opcional)', ayuda: 'Solo para rares LTD: su número de serie define su valor. Un LTD es una unidad, así que la cantidad queda en 1.' },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
-        h('span', { className: 'mono suave', style: { fontSize: 16 } }, '#'),
+        h('span', { className: 'suave', style: { fontSize: 16 } }, '#'),
         h('input', { className: 'inp inp-num', value: ltd, placeholder: '45', inputMode: 'numeric', style: { maxWidth: 160 },
           onChange: function (e) { setLtd(e.target.value); if (e.target.value.trim()) setCantidad('1'); setError(''); }, onKeyDown: alEnter }))),
     h('div', { className: 'fila-2' },

@@ -73,7 +73,7 @@ export function VenderFurniModal(props) {
     grupos.length > 1 ? h(Fld, { label: '¿A qué precio de lista estaba?' },
       h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, grupos.map(function (x, i) {
         return h('button', { key: i, className: 'chip' + (i === iGrupo ? ' activo morado' : ''), onClick: function () { elegirGrupo(i); } },
-          fmtLista(x), h('span', { className: 'mono' }, x.unidades + ' und'));
+          fmtLista(x), h('span', null, x.unidades + ' und'));
       }))) : null,
     h(Fld, { label: '¿Cuántas se vendieron?' },
       h('div', { style: { display: 'flex', gap: 6 } },
@@ -87,12 +87,12 @@ export function VenderFurniModal(props) {
           onChange: function (e) { setPrecio(e.target.value); setError(''); }, onKeyDown: function (e) { if (e.key === 'Enter') vender(); } })),
       h(Fld, { label: 'Fecha de venta' }, h('input', { className: 'inp', type: 'date', value: fecha, onChange: function (e) { setFecha(e.target.value); } }))),
     qValida && pValido ? h('div', { className: 'aviso' },
-      lingos ? h('div', null, 'En lingos no hay comisión: se guarda ', h('b', { className: 'mono' }, fmtLg(p) + ' L'), ' por unidad.')
-        : h('div', null, 'Entra a tu monedero: ', h('b', { className: 'mono' }, fmtCr(netoU) + ' c'), ' por unidad (comisión ' + fmtCr(comisionU) + ' c) · total ',
-            h('b', { className: 'mono' }, fmtCr(netoU * q) + ' c'), '. Se guarda ese neto.'),
+      lingos ? h('div', null, 'En lingos no hay comisión: se guarda ', h('b', null, fmtLg(p) + ' L'), ' por unidad.')
+        : h('div', null, 'Entra a tu monedero: ', h('b', null, fmtCr(netoU) + ' c'), ' por unidad (comisión ' + fmtCr(comisionU) + ' c) · total ',
+            h('b', null, fmtCr(netoU * q) + ' c'), '. Se guarda ese neto.'),
       h('div', { style: { marginTop: 6 } }, tomas.length === 1 ? 'Sale del lote ' + etiquetaLote(tomas[0].lote) : 'Salen de ' + tomas.length + ' lotes (' + tomas.map(function (t) { return etiquetaLote(t.lote); }).join(', ') + ')',
         ', lo publicado hace más tiempo · ganancia real ',
-        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
+        h('b', { className: ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '' }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
         ' · ROI ', fmtPct(costo ? ganancia / costo : 0))) : null,
     error ? h('div', { className: 'aviso aviso-rojo' }, error) : null,
     h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 } },

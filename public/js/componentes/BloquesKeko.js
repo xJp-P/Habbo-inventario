@@ -72,7 +72,7 @@ function Dona(props) {
   var c = props.composicion;
   return h('div', { className: 'dona', 'aria-hidden': true,
       style: { background: 'conic-gradient(' + cortesDona(c.partes, COLORES_COMPOSICION, 0.6, 'var(--bg2)') + ')' } },
-    h('span', { className: 'mono' }, fmtCr(c.furnis)));
+    h('span', null, fmtCr(c.furnis)));
 }
 
 // «15 lotes · 65 und · 1.558 c»: con la ventana angosta quedan los numeros (styles.css).
@@ -82,12 +82,12 @@ function Capsula(props) {
   var ganancia = d.tipo === 'ganancia';
   return h('div', { className: 'cap' },
     h('span', { title: fmtCr(r.n) + ' ' + r.nTexto }, h(Ico, { name: 'capas', size: 13 }),
-      h('b', { className: 'mono' }, fmtCr(r.n)), h('span', { className: 'cap-txt' }, r.nTexto)),
+      h('b', null, fmtCr(r.n)), h('span', { className: 'cap-txt' }, r.nTexto)),
     h('span', { title: fmtCr(r.und) + ' unidades' }, h(Ico, { name: 'cubos', size: 13 }),
-      h('b', { className: 'mono' }, fmtCr(r.und)), h('span', { className: 'cap-txt' }, 'und')),
+      h('b', null, fmtCr(r.und)), h('span', { className: 'cap-txt' }, 'und')),
     h('span', { className: 'dinero' + (ganancia ? (d.valor > 0 ? ' pos' : d.valor < 0 ? ' neg' : '') : ''), title: textoDinero(d) + ' de ' + d.texto },
       h(Ico, { name: ganancia ? (d.valor < 0 ? 'bajando' : 'trending') : 'moneda', size: 13 }),
-      h('b', { className: 'mono' }, textoDinero(d)), d.sufijo ? h('span', { className: 'cap-txt' }, d.sufijo) : null));
+      h('b', null, textoDinero(d)), d.sufijo ? h('span', { className: 'cap-txt' }, d.sufijo) : null));
 }
 
 // El globo: «donde esta tu dinero» en este keko, furni por furni.
@@ -95,7 +95,7 @@ function GloboComposicion(props) {
   var c = props.composicion;
   var t = props.textos || {};
   return h('div', { className: 'globo', role: 'tooltip', id: props.id },
-    h('div', { className: 'globo-t' }, t.titulo, h('span', { className: 'mono' }, fmtCr(c.total) + ' c')),
+    h('div', { className: 'globo-t' }, t.titulo, h('span', null, fmtCr(c.total) + ' c')),
     h('div', { className: 'globo-barra' }, c.partes.map(function (p, i) {
       return h('i', { key: i, style: { flexGrow: p.valor, background: COLORES_COMPOSICION[p.indice] } });
     })),
@@ -104,8 +104,8 @@ function GloboComposicion(props) {
         h('span', { className: 'globo-punto', style: { background: COLORES_COMPOSICION[p.indice] } }),
         p.otros ? h('span', { className: 'globo-otros' }, h(Ico, { name: 'box', size: 13 })) : h(IconoFurni, { classname: p.classname, revision: p.revision, size: 22 }),
         h('span', { className: 'globo-nom', title: nombreParte(p) }, nombreParte(p)),
-        h('span', { className: 'mono' }, fmtCr(p.valor)),
-        h('span', { className: 'mono globo-pc' }, porcentaje(p.porcentaje)));
+        h('span', null, fmtCr(p.valor)),
+        h('span', { className: 'globo-pc' }, porcentaje(p.porcentaje)));
     }),
     t.pie ? h('div', { className: 'globo-pie' }, t.pie) : null);
 }
@@ -181,7 +181,7 @@ export function IndiceKekos(props) {
       var k = b.keko;
       return h('button', { key: k.clave, className: 'ind-chip' + (activo === k.clave ? ' activo' : ''), title: 'Ir al bloque de ' + nombreBloque(k),
           onClick: function () { var el = document.getElementById('bk-' + k.clave); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
-        h(AvatarKeko, { keko: k, tam: 20 }), k.origen === 'sin' ? 'Sin keko' : k.nombre, h('span', { className: 'mono' }, props.cuenta(b)));
+        h(AvatarKeko, { keko: k, tam: 20 }), k.origen === 'sin' ? 'Sin keko' : k.nombre, h('span', null, props.cuenta(b)));
     }));
 }
 

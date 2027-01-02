@@ -71,12 +71,12 @@ export function VenderModal(props) {
     h(SelectorMoneda, { valor: moneda, onChange: setMoneda }),
     qValida ? h('div', { className: 'aviso' },
       q < l.cantidad
-        ? h('div', null, 'El lote Nº ', l.id, ' queda con ', h('b', { className: 'mono' }, l.cantidad - q), ' und en stock y nace una fila ', h('span', { className: 'tag tag-verde' }, 'Vendido'), ' de ', h('b', { className: 'mono' }, q), ' und.')
+        ? h('div', null, 'El lote Nº ', l.id, ' queda con ', h('b', null, l.cantidad - q), ' und en stock y nace una fila ', h('span', { className: 'tag tag-verde' }, 'Vendido'), ' de ', h('b', null, q), ' und.')
         : h('div', null, 'El lote completo pasa a ', h('span', { className: 'tag tag-verde' }, 'Vendido'), '.'),
       mercado && pValido ? h('div', { style: { marginTop: 6 } }, 'Entra a tu monedero: ',
-        h('b', { className: 'mono' }, fmtCr(pCr) + ' c'), ' por unidad (comisión del mercadillo ' + fmtCr(comisionU) + ' c). Se guarda ese neto.') : null,
+        h('b', null, fmtCr(pCr) + ' c'), ' por unidad (comisión del mercadillo ' + fmtCr(comisionU) + ' c). Se guarda ese neto.') : null,
       ganancia !== null ? h('div', { style: { marginTop: 6 } }, 'Ganancia real: ',
-        h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
+        h('b', { className: ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '' }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
         ' · ROI ', fmtPct(costoU ? (pCr - costoU) / costoU : 0)) : null,
       !publicado && moneda === 'creditos' && pValido && calcularComision(p) > 0 ? h('div', { className: 'suave', style: { marginTop: 6, fontSize: 12 } },
         'Si lo vendiste en el mercadillo de Habbo.es, a ' + fmtCr(p) + ' c te llegaron ' + fmtCr(p - calcularComision(p)) + ' c: anota esa cifra.') : null,

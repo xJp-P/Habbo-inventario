@@ -42,7 +42,7 @@ export function LtdModal(props) {
           varias ? h('div', { key: 'av', className: 'aviso' }, 'Este lote tiene ' + l.cantidad + ' unidades. Un LTD es una sola unidad: al guardar se separa 1 unidad en un lote propio con este número (quedan ' + (l.cantidad - 1) + ' en este lote).') : null,
           h(Fld, { key: 'num', label: 'Número de serie', ayuda: 'El número del rare (el que aparece como «#45» en Habbo).' },
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
-              h('span', { className: 'mono suave', style: { fontSize: 16 } }, '#'),
+              h('span', { className: 'suave', style: { fontSize: 16 } }, '#'),
               h('input', { className: 'inp inp-num', value: numero, placeholder: '45', inputMode: 'numeric', autoFocus: true, style: { maxWidth: 160 },
                 onChange: function (e) { setNumero(e.target.value); setError(''); }, onKeyDown: function (e) { if (e.key === 'Enter') guardar(); } }))),
         ],

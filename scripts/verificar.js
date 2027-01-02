@@ -978,12 +978,12 @@ async function main() {
   }
   // Las cifras a la derecha; lo c/u en gris y los totales en blanco, en todas las tablas.
   const todasU = [...new Set(TABLAS_U.flatMap((x) => clavesDe(x, 0)))];
-  assert.deepEqual(todasU.filter((k) => colJs.claseDe(k) === 'r mono cu').sort(), ['cu', 'lista', 'venta']);
-  assert.deepEqual(todasU.filter((k) => colJs.claseDe(k) === 'r mono total').sort(), ['costo', 'entraria', 'entro', 'gan']);
+  assert.deepEqual(todasU.filter((k) => colJs.claseDe(k) === 'r cu').sort(), ['cu', 'lista', 'venta']);
+  assert.deepEqual(todasU.filter((k) => colJs.claseDe(k) === 'r total').sort(), ['costo', 'entraria', 'entro', 'gan']);
   assert.deepEqual(todasU.filter((k) => colJs.aLaDerecha(k)).sort(), ['bot', 'cant', 'costo', 'cu', 'entraria', 'entro', 'gan', 'lista', 'roi', 'venta']);
   for (const x of TABLAS_U) for (const c of colJs.columnasDe(x, 0)) if (/ c\/u$| total$|^Ganancia|ROI$/.test(c.titulo)) assert.ok(c.ayuda, x + ': la ayuda de ' + c.titulo);
-  assert.deepEqual([colJs.conFecha(colJs.columnasDe('historial', 0))[0], colJs.conFecha(colJs.columnasDe('historial', 2), true)[0]].map((c) => [c.clave, c.titulo, c.ancho]),
-    [['hora', 'Fecha venta', 112], ['hora', 'Fecha venta', 124]], 'el Historial por dinero: la primera columna dice tambien el dia');
+  assert.deepEqual([colJs.conFecha(colJs.columnasDe('historial', 0))[0], colJs.conFecha(colJs.columnasDe('historial', 2))[0]].map((c) => [c.clave, c.titulo, c.ancho]),
+    [['hora', 'Fecha venta', 112], ['hora', 'Fecha venta', 112]], 'el Historial por dinero: la primera columna dice tambien el dia');
   // Cada vista toma de ahi sus columnas y tiene una celda por cada una.
   const fuenteV = (v) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vistas', v + '.js'), 'utf8').replace(/\r\n/g, '\n');
   const mercJs = fuenteV('Mercadillo');
@@ -1013,6 +1013,53 @@ async function main() {
   }
   for (const v of ['Resumen', 'Historial']) assert.ok(fuenteV(v).includes('con un ROI del'), v + ': la frase dice ROI');
   ok('tablas unificadas: los mismos nombres y el mismo orden en Mercadillo, Inventario e Historial, de una sola fuente; por escalones, primero salen las c/u (su total queda al lado) y el detalle dice lo que sale; en un keko manual, sin Caducidad y con los numeros alineados; lo c/u en gris y los totales en blanco; una celda por columna y ningun nombre viejo en la interfaz');
+
+  // ── La letra (enero de 2027): Inter, dentro de la app ──
+  // Igual en Windows y en Mac y sin internet. El archivo y su licencia, tal cual los publica su autor (v4.1).
+  const raizL = (...p) => path.join(__dirname, '..', ...p), leerL = (...p) => fs.readFileSync(raizL(...p), 'utf8').replace(/\r\n/g, '\n');
+  const huellaL = (f) => crypto.createHash('sha256').update(fs.readFileSync(raizL('public', 'fuentes', f))).digest('hex');
+  assert.deepEqual(fs.readdirSync(raizL('public', 'fuentes')).sort(), ['Inter-LICENSE.txt', 'InterVariable.woff2'], 'la fuente, con su licencia al lado');
+  assert.deepEqual([huellaL('InterVariable.woff2'), huellaL('Inter-LICENSE.txt')], ['693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3', '262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a'], 'Inter 4.1, sin tocar');
+  assert.match(leerL('public', 'fuentes', 'Inter-LICENSE.txt'), /Copyright \(c\) 2016 The Inter Project Authors[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.ok(/^public\/fuentes\/\* -text$/m.test(leerL('.gitattributes')) && leerL('README.md').includes('public/fuentes/Inter-LICENSE.txt'), 'git no la cambia, y el README dice su licencia');
+  assert.ok(paquete.build.files.includes('public/**/*') && !paquete.build.files.some((f) => /^!.*(fuentes|woff|LICENSE|\.txt)/.test(f)), 'va en el instalador, con su licencia');
+  // La app la carga de su propio servidor; la pantalla de inicio, que se abre antes, del archivo.
+  const cssL = leerL('public', 'css', 'styles.css'), inicioL = leerL('electron', 'inicio.html'), indexL = leerL('public', 'index.html');
+  const carasL = (t) => [...t.matchAll(/@font-face\{([^}]*)\}/g)].map((m) => m[1]);
+  const caraL = (url) => [`font-family:'Inter';src:url('${url}') format('woff2');font-weight:100 900;font-style:normal;font-display:block`];
+  assert.deepEqual([carasL(cssL), carasL(inicioL)], [caraL('/fuentes/InterVariable.woff2'), caraL('../public/fuentes/InterVariable.woff2')], 'la misma fuente, con todos sus pesos, en los dos sitios');
+  assert.ok(fs.existsSync(path.join(raizL('electron'), '../public/fuentes/InterVariable.woff2')) && /Content-Security-Policy" content="default-src 'none';[^"]*font-src file:"/.test(inicioL), 'la pantalla de inicio puede leerla');
+  assert.match(indexL, /<link rel="preload" href="\/fuentes\/InterVariable\.woff2" as="font" type="font\/woff2" crossorigin>/, 'se pide desde el principio');
+  // Ninguna otra letra en ningun sitio: todo hereda de body, y la monoespaciada es solo de .mono y .codigo.
+  assert.match(cssL, /:root\{--letra:'Inter',system-ui,sans-serif;--letra-codigo:'Cascadia Code',Consolas,Menlo,monospace\}/);
+  const sinCaras = (t) => t.replace(/@font-face\{[^}]*\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const reglasL = [...sinCaras(cssL).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]);
+  assert.deepEqual(reglasL.flatMap(([s, r]) => [...r.matchAll(/font-family:([^;]+)/g)].filter((m) => m[1] !== 'inherit').map((m) => [s, m[1]])), [['body', 'var(--letra)'], ['.mono', 'var(--letra-codigo)'], ['.codigo', 'var(--letra-codigo)']]);
+  assert.deepEqual([...sinCaras(inicioL).matchAll(/font-family:([^;}]+)/g)].map((m) => m[1]), ["'Inter',system-ui,sans-serif"]);
+  assert.ok(reglasL.some(([s, r]) => s === 'button,input,select,textarea' && /font-family:inherit/.test(r)), 'los botones y las casillas tambien');
+  const pesosL = [...cssL.matchAll(/font-weight:(\d+)[;}]/g)].map((m) => Number(m[1])); assert.ok(pesosL.length > 50 && pesosL.every((p) => p >= 100 && p <= 900));
+  // .mono, solo en claves, tokens, nombres de archivo y el informe de errores.
+  const monoL = {};
+  (function recorre(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const r = path.join(d, f.name); if (f.isDirectory()) { recorre(r); continue; } if (!f.name.endsWith('.js')) continue;
+    const t = fs.readFileSync(r, 'utf8').replace(/^\s*\/\/.*$/gm, ''); assert.doesNotMatch(t, /fontFamily|fonts\.googleapis|fonts\.gstatic/, f.name + ': ninguna letra suelta');
+    const n = (t.match(/'(?:[^'\n]* )?mono(?: [^'\n]*)?'/g) || []).length; if (n) monoL[f.name] = n; } })(raizL('public', 'js'));
+  assert.deepEqual(monoL, { 'Barrera.js': 4, 'ErroresModal.js': 2, 'TarjetaWidget.js': 1, 'WidgetModal.js': 1, 'Acceso.js': 2, 'Ajustes.js': 1 }, 'las cifras no llevan otra letra');
+  // Las cifras, del mismo ancho: se alinean en columna. Solo ellas (en Inter tambien se ensanchan los guiones de un nombre).
+  const tabularL = reglasL.filter(([, r]) => /font-variant-numeric/.test(r)); assert.equal(tabularL.length, 1, 'una sola regla');
+  for (const s of ['.tabla td.r', '.tabla td.num', '.cp-tabla td', '.inp-num', '.md dd', '.h-hora', '.caducidad', '.h-cuentas dd', '.rz-n', '.rz-fila>span:not(:first-child)', '.cap b', '.globo-fila>span', '.par-valor']) assert.ok(tabularL[0][0].split(',').map((x) => x.trim()).includes(s), 'tabulares: ' + s);
+  assert.deepEqual(todasU.filter((k) => /^(cant|cu|costo|lista|entraria|gan|roi|venta|entro)$/.test(k) && !/^r\b/.test(colJs.claseDe(k))), [], 'cada columna de cifras es .r');
+  // Los titulos, como en Resumen: «Costo total», nunca en mayusculas.
+  assert.doesNotMatch(cssL, /text-transform:uppercase/);
+  // El nombre del furni baja lo que Inter ensancha; en las tablas, si no cabe, sigue en otra linea.
+  const reglaL = (s) => reglasL.filter(([x]) => x === s).map(([, r]) => r).join(';');
+  assert.match(reglaL('.furni-nombre'), /font-size:\.964em/); assert.match(reglaL(':is(.tabla-merc,.iv-tabla,.pa-tabla,.h-tabla) .furni-nombre'), /white-space:normal/);
+  assert.match(reglaL(':is(.tabla-merc,.iv-tabla) .btn-chico'), /padding:3px 8px/); assert.match(reglaL(':is(.merc-ang,.iv-tabla.iv-ang) .btn-chico'), /padding:3px 6px/);
+  // Un rango de precios, con poco ancho, va sin icono aunque sea corto («1.688–1.713» se salia a 1000 px).
+  const fmtL = await import(pathToFileURL(raizL('public', 'js', 'core', 'format.js')).href);
+  assert.deepEqual(['159', '437–443', '1.688–1.713', '12.990–13.450', '128.500 L más'].map(fmtL.claseRango), ['', ' rango', ' rango', ' rango largo', ' largo']);
+  assert.match(reglaL(':is(.merc-ang,.iv-tabla.iv-ang) :is(.btn-chico,.rango) svg'), /display:none/);
+  for (const v of ['Mercadillo', 'Inventario']) assert.equal((fuenteV(v).match(/claseRango\(props\.texto\)/g) || []).length, 2, v + ': con lapiz y con candado');
+  ok('la letra: Inter 4.1 dentro de la app y en el instalador, con su licencia (las dos, byte a byte las de su autor), tambien en la pantalla de inicio; ninguna otra letra en la interfaz, y la monoespaciada solo para codigo, claves, tokens, archivos y el informe de errores; las cifras, tabulares; los titulos sin mayusculas; los nombres se leen enteros y un rango de precios cabe a 1000 px');
 
   // El % ROI: la ganancia esperada neta sobre lo que costo, la misma cuenta que el margen del Resumen.
   const fmtM = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core', 'format.js')).href);
@@ -5612,6 +5659,9 @@ async function main() {
     assert.equal(h.status, 403);
     h = await pedir(puerto, 'GET', '/api/resumen', { origin: `http://127.0.0.1:${puerto}` });
     assert.equal(h.status, 200);
+    // La letra sale del propio servidor: sin internet y con su tipo.
+    const letraH = await fetch(`http://127.0.0.1:${puerto}/fuentes/InterVariable.woff2`);
+    assert.deepEqual([letraH.status, letraH.headers.get('content-type'), (await letraH.arrayBuffer()).byteLength], [200, 'font/woff2', 352240], 'la letra de la app');
     ok('API local blindada: formularios 415, otro sitio 403, DNS rebinding 403; la app entra');
     h = await pedir(puerto, 'POST', '/api/sniper/tokens', { cuerpo: { nombre: 'VPS de prueba 2' } });
     assert.equal(h.status, 201);

@@ -50,7 +50,7 @@ export function CambiarPrecioModal(props) {
 
   var L = function (cr) { return NF_L.format(cr / tasa); };
   var dobleCr = function (cr, signo) {
-    return [h('span', { key: 'c', className: 'mono' }, (signo ? conSigno(cr) : fmtCr(cr)) + ' c'),
+    return [h('span', { key: 'c' }, (signo ? conSigno(cr) : fmtCr(cr)) + ' c'),
       h('span', { key: 'l', className: 'cp-l' }, (signo && cr ? (cr > 0 ? '+' : '−') : '') + NF_L.format(Math.abs(cr) / tasa) + ' L')];
   };
   var q = leerNumero(cant);
@@ -91,8 +91,8 @@ export function CambiarPrecioModal(props) {
 
   // Debajo del precio: su equivalente en L y lo que te entra (con «neto», el precio calculado).
   var eco = !plan.ahora ? 'Por unidad, en créditos'
-    : modoNeto ? h('span', null, 'Precio de lista calculado: ', h('b', { className: 'mono' }, fmtCr(plan.ahora.lista) + ' c'), ' ', h('span', { className: 'cp-lg' }, L(plan.ahora.lista) + ' L'), ' · comisión ' + fmtCr(plan.ahora.comision) + ' c')
-    : h('span', null, h('span', { className: 'cp-lg' }, L(plan.ahora.lista) + ' L'), ' · al venderse te entran ', h('b', { className: 'mono pos' }, fmtCr(plan.ahora.neto) + ' c'), ' (comisión ' + fmtCr(plan.ahora.comision) + ' c)');
+    : modoNeto ? h('span', null, 'Precio de lista calculado: ', h('b', null, fmtCr(plan.ahora.lista) + ' c'), ' ', h('span', { className: 'cp-lg' }, L(plan.ahora.lista) + ' L'), ' · comisión ' + fmtCr(plan.ahora.comision) + ' c')
+    : h('span', null, h('span', { className: 'cp-lg' }, L(plan.ahora.lista) + ' L'), ' · al venderse te entran ', h('b', { className: 'pos' }, fmtCr(plan.ahora.neto) + ' c'), ' (comisión ' + fmtCr(plan.ahora.comision) + ' c)');
 
   var detalle = null;
   if (sinPrecioParaNeto) {
@@ -112,16 +112,16 @@ export function CambiarPrecioModal(props) {
       h('table', { key: 't', className: 'cp-tabla' },
         h('thead', null, h('tr', null, h('th', null), h('th', null, 'Antes'), h('th', null), h('th', null, 'Ahora'))),
         h('tbody', null,
-          fila('Lista c/u', g.moneda_lista === 'lingos' ? [h('span', { key: 'c', className: 'mono' }, textoLista(g)), h('span', { key: 'l', className: 'cp-l' }, '= ' + fmtCr(plan.antes.lista) + ' c')] : dobleCr(plan.antes.lista), dobleCr(plan.ahora.lista)),
-          fila('Comisión c/u', [h('span', { key: 'c', className: 'mono' }, fmtCr(plan.antes.comision) + ' c'), g.moneda_lista === 'lingos' ? h('span', { key: 'l', className: 'cp-l' }, 'en lingos no hay') : null],
-            h('span', { className: 'mono' }, fmtCr(plan.ahora.comision) + ' c')),
+          fila('Lista c/u', g.moneda_lista === 'lingos' ? [h('span', { key: 'c' }, textoLista(g)), h('span', { key: 'l', className: 'cp-l' }, '= ' + fmtCr(plan.antes.lista) + ' c')] : dobleCr(plan.antes.lista), dobleCr(plan.ahora.lista)),
+          fila('Comisión c/u', [h('span', { key: 'c' }, fmtCr(plan.antes.comision) + ' c'), g.moneda_lista === 'lingos' ? h('span', { key: 'l', className: 'cp-l' }, 'en lingos no hay') : null],
+            h('span', null, fmtCr(plan.ahora.comision) + ' c')),
           fila('Entraría total (' + q + ' und)', dobleCr(plan.entraAntes), dobleCr(plan.entraAhora)),
           fila('Ganancia esperada (' + q + ' und)', dobleCr(plan.gananciaAntes, true), dobleCr(plan.gananciaAhora, true), plan.gananciaAhora > 0 ? 'pos' : plan.gananciaAhora < 0 ? 'neg' : '',
             dif && !plan.mismo ? h('span', { className: 'cp-delta ' + (dif > 0 ? 'sube' : 'baja') }, (dif > 0 ? '▲ ' : '▼ ') + conSigno(dif) + ' c') : null))),
       plan.mismo
         ? h('div', { key: 'm', className: 'aviso' }, plan.error)
         : h('div', { key: 'a', className: 'aviso' },
-            h('div', null, q === 1 ? 'Cambia ' : 'Cambian ', h('b', { className: 'mono' }, q), ' und a ', h('b', { className: 'mono' }, fmtCr(plan.ahora.lista) + ' c'), ': ',
+            h('div', null, q === 1 ? 'Cambia ' : 'Cambian ', h('b', null, q), ' und a ', h('b', null, fmtCr(plan.ahora.lista) + ' c'), ': ',
               partes.reduce(function (acc, x, i) { return acc.concat(i ? [' y '] : [], x); }, []),
               q < g.unidades ? (g.unidades - q === 1 ? '. Queda 1 und' : '. Quedan ' + (g.unidades - q) + ' und') + ' a ' + textoLista(g) : '', '.'),
             h('div', { className: 'suave', style: { marginTop: 6, fontSize: 12 } },
@@ -139,7 +139,7 @@ export function CambiarPrecioModal(props) {
     grupos.length > 1 ? h(Fld, { label: '¿Las de qué precio de lista?' },
       h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, grupos.map(function (x, i) {
         return h('button', { key: i, className: 'chip' + (i === iGrupo ? ' activo morado' : ''), onClick: function () { elegirGrupo(i); } },
-          textoLista(x), h('span', { className: 'mono' }, x.unidades + ' und'));
+          textoLista(x), h('span', null, x.unidades + ' und'));
       }))) : null,
     g.unidades > 1 ? h(Fld, { label: '¿Cuántas cambiaste de precio?' },
       h('div', { style: { display: 'flex', gap: 6 } },

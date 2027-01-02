@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <!-- electron/inicio.html — ventana chica que se ve mientras la app busca actualizaciones y
-     arranca su servidor. Colores del tema «Grafito» de public/css/styles.css. -->
+     arranca su servidor. Colores del tema «Grafito» y la letra (Inter) de public/css/styles.css. -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src file:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src file:; font-src file:">
 <title>Habbo Inventario</title>
 <style>
+  @font-face{font-family:'Inter';src:url('../public/fuentes/InterVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block}
   :root{--bg:#1f1f1f;--bg3:#343434;--border:#363636;--text:#ecebe8;--text2:#b8b7b2;--text3:#a09f9a;--green:#8ec99b;--green2:#42704d;--green3:#4b7856;--boton:#f4f7f3;--red:#de9a8e;--yellow:#d6b880}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums;
     border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;
     -webkit-app-region:drag;user-select:none}
   .vista{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;padding:0 28px}
@@ -22,7 +23,7 @@
   .progreso.visible{visibility:visible}
   .barra{width:240px;height:5px;background:var(--bg3);border-radius:99px;overflow:hidden}
   .relleno{height:100%;width:0;background:linear-gradient(90deg,var(--green2),var(--green));border-radius:99px;transition:width .25s ease}
-  .pct,.version{font-family:'Cascadia Code',Consolas,monospace;font-size:11px;color:var(--text3)}
+  .pct,.version{font-size:11px;color:var(--text3)}
   .pct{min-width:34px;text-align:right}
   .version{margin-top:14px}
   .aviso{font-size:30px;line-height:1;color:var(--yellow);margin-bottom:10px}

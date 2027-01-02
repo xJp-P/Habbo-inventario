@@ -41,10 +41,10 @@ var TABLAS = {
   comprado: [['num', 62], ['furni', null], ['cant', 50], ['cu', 104], ['costo', 92], ['mano', 104], ['bot', 206]],
   publicado: [['num', 62], ['furni', null], ['cant', 50], ['cu', 104], ['costo', 92], ['lista', 130], ['entraria', 108], ['gan', 102, 'esperada'], ['roi', 74],
     ['cad', 104], ['bot', 196]],
-  vendido: [['num', 62], ['furni', null], ['cant', 50], ['cu', 104], ['costo', 92], ['venta', 104], ['entro', 92], ['gan', 82], ['roi', 74],
+  vendido: [['num', 62], ['furni', null], ['cant', 50], ['cu', 104], ['costo', 92], ['venta', 104], ['entro', 92], ['gan', 84], ['roi', 80],
     ['fecha', 108], ['por', 96, 'vendedor'], ['bot', 58]],
   por_asignar: [['fecha', 112], ['furni', null], ['keko', 156], ['venta', 88], ['entro', 98], ['motivo', 232], ['bot', 256]],
-  historial: [['hora', 66], ['furni', null], ['keko', 156], ['cant', 50], ['cu', 84], ['costo', 92], ['venta', 84], ['entro', 92], ['gan', 82], ['roi', 74],
+  historial: [['hora', 66], ['furni', null], ['keko', 156], ['cant', 50], ['cu', 84], ['costo', 92], ['venta', 84], ['entro', 92], ['gan', 84], ['roi', 80],
     ['por', 104, 'vendedor']],
 };
 // Lo que sale en cada escalon antes del ultimo (cada uno, completo).
@@ -63,9 +63,9 @@ var ANGOSTAS = {
   mercadillo: { cant: 50, lista: 116, gan: 80, cad: 104, bot: 166 },
   comprado: { num: 60, cant: 50, costo: 90, mano: 100, bot: 166 },
   publicado: { num: 60, cant: 50, lista: 116, gan: 80, cad: 104, bot: 142 },
-  vendido: { num: 60, cant: 50, costo: 90, entro: 92, gan: 78, fecha: 120, bot: 44 },
+  vendido: { num: 60, cant: 50, costo: 90, entro: 92, gan: 82, fecha: 120, bot: 44 },
   por_asignar: { fecha: 112, keko: 156, venta: 84, entro: 96 },
-  historial: { hora: 72, cant: 50, costo: 90, entro: 92, gan: 78, roi: 70 },
+  historial: { hora: 72, cant: 50, costo: 90, entro: 92, gan: 84, roi: 80 },
 };
 
 function columna(clave, ancho, nombre) {
@@ -92,8 +92,8 @@ export function columnasDe(tabla, escalon, manual) {
 }
 
 // El Historial ordenado por dinero no va por dias: su primera columna dice el dia y la hora.
-export function conFecha(cols, poca) {
-  return cols.map(function (c) { return c.clave === 'hora' ? columna('hora', poca ? 124 : 112, 'fecha') : c; });
+export function conFecha(cols) {
+  return cols.map(function (c) { return c.clave === 'hora' ? columna('hora', 112, 'fecha') : c; });
 }
 
 export function anchosDe(cols) { return cols.map(function (c) { return c.ancho; }); }
@@ -112,7 +112,7 @@ export function ocultasDe(tabla, cols) {
 
 // La clase de una celda: los numeros a la derecha; lo que es por unidad, en gris (cu), y los
 // totales, en blanco (total). Se distinguen sin leer el titulo.
-var CLASES = { cant: 'r mono', roi: 'r mono', cu: 'r mono cu', lista: 'r mono cu', venta: 'r mono cu',
-  costo: 'r mono total', entraria: 'r mono total', entro: 'r mono total', gan: 'r mono total', bot: 'r' };
+var CLASES = { cant: 'r', roi: 'r', cu: 'r cu', lista: 'r cu', venta: 'r cu',
+  costo: 'r total', entraria: 'r total', entro: 'r total', gan: 'r total', bot: 'r' };
 export function claseDe(clave) { return CLASES[clave] || ''; }
 export function aLaDerecha(clave) { return !!CLASES[clave]; }

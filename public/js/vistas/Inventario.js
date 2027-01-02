@@ -75,7 +75,7 @@
 
 import { h, useState, useMemo, useEffect, createPortal } from '../core/react.js';
 import { API } from '../core/api.js';
-import { fmtCr, fmtLg, fmtRoi, fmtSigno, tonoDe, redondo1, fmtD, fmtHace } from '../core/format.js';
+import { fmtCr, fmtLg, fmtRoi, fmtSigno, tonoDe, redondo1, fmtD, fmtHace, claseRango } from '../core/format.js';
 import { normalizar, _submitGuard } from '../core/ui.js';
 import { Ico } from '../componentes/iconos.js';
 import { NombreFurni, IconoFurni, EtiquetaLtd, Confirmar, AYUDA_PUBLICADO, AYUDA_PUBLICADO_MANUAL, AYUDA_CADUCADA } from '../componentes/base.js';
@@ -158,12 +158,11 @@ function enOrden(cols, celdas) { return cols.map(function (c) { return celdas[c.
 // El precio de lista de lo publicado: en un keko manual se cambia con un clic (v2.1.0); si no,
 // con su candado.
 function PrecioLista(props) {
-  var largo = props.texto.length > 11 ? ' largo' : '';   // «12.990–13.450»
   if (props.onCambiar) {
-    return h('button', { type: 'button', className: 'precio-ed mono' + largo, title: props.titulo, onClick: function (e) { e.stopPropagation(); props.onCambiar(); } },
+    return h('button', { type: 'button', className: 'precio-ed' + claseRango(props.texto), title: props.titulo, onClick: function (e) { e.stopPropagation(); props.onCambiar(); } },
       h('span', { className: 'lapiz' }, h(Ico, { name: 'edit', size: 12, sw: 2.2 })), props.texto);
   }
-  return h('span', { className: 'precio-fijo' + largo }, h(Ico, { name: 'lock', size: 11, sw: 2.2 }), props.texto);
+  return h('span', { className: 'precio-fijo' + claseRango(props.texto) }, h(Ico, { name: 'lock', size: 11, sw: 2.2 }), props.texto);
 }
 function textoListas(listas) { return fmtLg(listas[0]) + (listas.length > 1 ? '–' + fmtLg(listas[listas.length - 1]) : ''); }
 
@@ -225,7 +224,7 @@ function celdasLote(l, x) {
     nombre = h(NombreFurni, { furni: l, sub: nota.length ? nota.join(' · ') : null });
   }
   return {
-    num: h('td', { key: 'num', className: 'mono' + (x.dentro ? ' rama' : ''), style: { color: l.pendiente ? 'var(--yellow)' : 'var(--text3)' } }, l.id),
+    num: h('td', { key: 'num', className: 'num' + (x.dentro ? ' rama' : ''), style: { color: l.pendiente ? 'var(--yellow)' : 'var(--text3)' } }, l.id),
     furni: h('td', { key: 'furni' }, x.fantasma ? h('div', { className: 'iv-con-tag' }, nombre, h(EtiquetaFantasma, {})) : nombre),
     cant: celda('cant', l.cantidad, null, l.cantidad === 1 ? 'tenue' : 'h-varias'),
     cu: celda('cu', fmtLg(l.precio_compra_cr), pago || enLingos(l.precio_compra_cr, x.tasa)),
@@ -272,7 +271,7 @@ function celdasGrupo(g, x) {
         h('div', { className: 'furni-linea' },
           h('div', { className: 'furni-nombre', title: g.nombre }, g.nombre),
           g.ltds.slice(0, 3).map(function (y) { return h(EtiquetaLtd, { key: y, numero: y }); }),
-          g.ltds.length > 3 ? h('span', { className: 'tenue mono', style: { fontSize: 11 } }, '+' + (g.ltds.length - 3)) : null,
+          g.ltds.length > 3 ? h('span', { className: 'tenue', style: { fontSize: 11 } }, '+' + (g.ltds.length - 3)) : null,
           x.fantasmas ? h(EtiquetaFantasma, { n: x.fantasmas }) : null),
         h('div', { className: 'furni-sub' }, sub)))),
     cant: celda('cant', fmtCr(g.unidades), null, 'h-varias'),
@@ -391,7 +390,7 @@ function FranjaPrecios(props) {
   g.lotes.forEach(function (l) { porId[l.id] = l; });
   return h('div', { className: 'franja' },
     h('span', null, 'Costo c/u'),
-    h('span', { className: 'mono' }, fmtLg(f.min)),
+    h('span', null, fmtLg(f.min)),
     h('div', { className: 'eje' },
       h('span', { className: 'media', style: { left: f.posPromedio + '%' }, title: 'Promedio: ' + fmtLg(redondo1(f.promedio)) + ' c/u' }),
       f.puntos.map(function (p) {
@@ -401,8 +400,8 @@ function FranjaPrecios(props) {
           title: 'Lote Nº ' + p.id + ' · ' + l.cantidad + ' und a ' + fmtLg(l.precio_compra_cr) + ' c/u' + (p.pendiente ? ' (por revisar)' : ''),
           onMouseEnter: function () { props.onResaltar(p.id); }, onMouseLeave: function () { props.onResaltar(null); } });
       })),
-    h('span', { className: 'mono' }, fmtLg(f.max)),
-    h('span', null, 'promedio ', h('b', { className: 'mono' }, fmtLg(redondo1(f.promedio))), ' · ' + fmtCr(g.unidades) + ' und · ' + fmtCr(g.costo) + ' c'));
+    h('span', null, fmtLg(f.max)),
+    h('span', null, 'promedio ', h('b', null, fmtLg(redondo1(f.promedio))), ' · ' + fmtCr(g.unidades) + ' und · ' + fmtCr(g.costo) + ' c'));
 }
 
 // Un furni con varios lotes: su fila con los totales y, debajo, el desplegable con sus
@@ -446,7 +445,7 @@ function GrupoFurni(props) {
       h('td', null, h('div', { className: 'g-cel' },
         h('button', { type: 'button', className: 'g-flecha', 'aria-expanded': abierto, onClick: alternar,
           'aria-label': (abierto ? 'Ocultar' : 'Ver') + ' los ' + n + ' lotes de ' + g.nombre }, h(Ico, { name: 'chevright', size: 13, sw: 2.6 })),
-        h('span', { className: 'g-n mono' }, '×' + n))),
+        h('span', { className: 'g-n' }, '×' + n))),
       enOrden(props.cols.slice(1), celdas)),
     h('tr', { key: 'l', className: 'fila-lotes' + (abierto ? ' abierto' : '') + (props.animar ? ' animar' : '') },
       h('td', { colSpan: props.cols.length },

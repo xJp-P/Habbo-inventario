@@ -71,7 +71,7 @@ function Actualizaciones() {
   }
   return h(Campo, { l: 'Versión' },
     h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' } },
-      h('span', { className: 'mono' }, 'v' + info.version),
+      h('span', null, 'v' + info.version),
       texto ? h('span', { className: clase, style: { fontSize: 12 } }, texto) : null,
       avance !== null ? h('div', { className: 'barra-avance' }, h('div', { style: { width: avance + '%' } })) : null,
       accion));
@@ -259,7 +259,7 @@ export function AjustesView(props) {
     return h('div', { key: k.nombre, className: 'fila-keko' },
       h('span', { style: { flex: 1, minWidth: 0 } }, k.nombre,
         k.origen === 'sniper' && k.snipers.length ? h('span', { className: 'tenue' }, ' · ' + k.snipers.join(', ')) : null),
-      h('span', { className: 'suave mono', style: { fontSize: 12 } }, cifras),
+      h('span', { className: 'suave', style: { fontSize: 12 } }, cifras),
       k.origen === 'sniper' ? null : h('button', { className: 'btn-icono', title: 'Renombrar', 'aria-label': 'Renombrar ' + k.nombre,
         onClick: function () { setEditando({ id: k.id, nombre: k.nombre }); } }, h(Ico, { name: 'edit', size: 14 })),
       k.origen === 'sniper' ? null : h('button', { className: 'btn-icono', title: 'Borrar', 'aria-label': 'Borrar ' + k.nombre,
@@ -433,7 +433,7 @@ export function AjustesView(props) {
       h('div', { className: 'card' },
         h('div', { className: 'card-titulo', style: { marginBottom: 4 } }, h(Ico, { name: 'settings', size: 16 }), 'Cuenta y apariencia'),
         h(Campo, { l: 'Sesión' }, h('span', null, cuenta.usuario ? cuenta.usuario.email : '-')),
-        h(Campo, { l: 'Supabase' }, h('span', { className: 'mono suave', style: { fontSize: 12, wordBreak: 'break-all' } }, cuenta.demo ? 'Modo demo (local)' : cuenta.url)),
+        h(Campo, { l: 'Supabase' }, h('span', { className: 'suave', style: { fontSize: 12, wordBreak: 'break-all' } }, cuenta.demo ? 'Modo demo (local)' : cuenta.url)),
         electron ? h(Actualizaciones) : null,
         h(Campo, { l: 'Tema' },
           h('div', { className: 'segmento', style: { maxWidth: 240 } },

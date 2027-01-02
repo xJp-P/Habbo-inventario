@@ -195,8 +195,8 @@ export function LineaLote(props) {
   var l = props.lote;
   var r = restante({ estado: 'publicado', publicado_en: l.publicado_en }, Date.now());
   return h('div', { className: 'aud-regreso-lote' },
-    h('span', { className: 'mono' }, 'Nº ' + l.lote_id), l.numero_ltd ? h(EtiquetaLtd, { numero: l.numero_ltd }) : null,
-    h('b', { className: 'mono' }, l.cantidad + ' und'),
+    h('span', null, 'Nº ' + l.lote_id), l.numero_ltd ? h(EtiquetaLtd, { numero: l.numero_ltd }) : null,
+    h('b', null, l.cantidad + ' und'),
     h('span', null, pl(l.cantidad, 'publicada ', 'publicadas ') + fmtHace(l.publicado_en) + ' ' + (l.publicado_por === 'manual' ? 'por ti' : 'por el Sniper') + ' a ' + lista(l)),
     l.caducada ? h(EtiquetaCaducada, {}) : h('span', { className: 'tag tag-morado' }, h(Ico, { name: 'lock', size: 11, sw: 2.2 }), pl(l.cantidad, 'Caducaba', 'Caducaban') + ' en ' + textoTiempo(r)));
 }
@@ -282,10 +282,10 @@ export function CajaMercadillo(props) {
     extra = cambios.map(function (y, i) {
       var hora = y.que === 'hora'; var conHora = y.que !== 'precio';
       return h('div', { key: i, className: 'am-cambio' }, h(Ico, { name: hora ? 'reloj' : 'tag', size: 13, color: 'var(--gold)' }),
-        x.app.venta > 1 ? h('span', { className: 'mono' }, y.cantidad + ' ×') : null,
+        x.app.venta > 1 ? h('span', null, y.cantidad + ' ×') : null,
         h('span', null, 'En la app: ', h('span', { className: 'de' }, (hora ? '' : lista({ precio_lista: y.precio_antes, moneda_lista: y.moneda_antes })) + (y.numero_ltd ? ', sin número' : '') + (hora ? cuandoVenta(y.publicado_antes) || 'sin hora' : ''))),
         h(Ico, { name: 'ir', size: 13, color: 'var(--text3)' }),
-        h('span', null, 'En Habbo: ', h('b', { className: 'mono' }, hora ? cuandoVenta(y.publicado_en) : cr(y.precio)), conHora && !hora && y.publicado_en ? h('span', { className: 'tenue' }, ' · publicada ' + cuandoVenta(y.publicado_en)) : null),
+        h('span', null, 'En Habbo: ', h('b', null, hora ? cuandoVenta(y.publicado_en) : cr(y.precio)), conHora && !hora && y.publicado_en ? h('span', { className: 'tenue' }, ' · publicada ' + cuandoVenta(y.publicado_en)) : null),
         y.numero_ltd ? h(EtiquetaLtd, { numero: y.numero_ltd }) : null);
     });
     if (!espera && cambios.length) {

@@ -303,7 +303,7 @@ export function HistorialView(props) {
 
   var columnas = columnasDe('historial', ancho.escalon);
   var ocultas = ocultasDe('historial', columnas);
-  if (!porFecha) columnas = conFecha(columnas, compacto);
+  if (!porFecha) columnas = conFecha(columnas);
   var nCol = columnas.length;
 
   function celda(clave, contenido, tip, clase) {
@@ -400,7 +400,7 @@ export function HistorialView(props) {
         h('span', { className: 'tenue' }, plu(d.ventas, 'venta', 'ventas')), d.porAsignar ? h('span', { className: 'txt-azul' }, d.porAsignar + ' por asignar') : null)),
       columnas.slice(desde).map(function (c) {
         var x = d.ventas ? sub[c.clave] : null;
-        return h('td', { key: c.clave, className: x ? 'r mono ' + x[2] : null, 'data-tip': x ? x[1] : null }, x ? x[0] : null);
+        return h('td', { key: c.clave, className: x ? 'r ' + x[2] : null, 'data-tip': x ? x[1] : null }, x ? x[0] : null);
       }));
   }
   var visibles = ordenadas.slice(0, mostrar);
@@ -439,7 +439,7 @@ export function HistorialView(props) {
             h('input', { type: 'checkbox', checked: elegidos.indexOf(k.clave) !== -1, onChange: function () { alternarKeko(k.clave); } }),
             h(AvatarKeko, { keko: kekoDe(k.nombre), tam: 22 }),
             h('span', { className: 'h-drop-nom' }, k.clave ? k.nombre : 'Sin keko'),
-            h('span', { className: 'h-drop-n mono' }, k.ventas));
+            h('span', { className: 'h-drop-n' }, k.ventas));
         }),
         h('div', { className: 'h-drop-pie' },
           h('button', { onClick: function () { cambiar({ kekos: [] }); } }, 'Todos'),

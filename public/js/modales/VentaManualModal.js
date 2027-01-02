@@ -168,7 +168,7 @@ export function VentaManualModal(props) {
             return h('button', { key: x.f.id, className: 'lista-furni', onClick: function () { elegirFurni(x.f); } },
               h(IconoFurni, { classname: x.f.classname, revision: x.f.revision, size: 28 }),
               h('span', { style: { flex: 1, textAlign: 'left' } }, x.f.nombre),
-              h('span', { className: 'mono suave', style: { fontSize: 12 } }, x.unidades + ' und'));
+              h('span', { className: 'suave', style: { fontSize: 12 } }, x.unidades + ' und'));
           }) : h('div', { className: 'suave', style: { fontSize: 12, padding: '6px 2px' } }, usaKekos && !keko ? 'Primero elige de qué keko salen las unidades.' : conStock.length ? 'Ningún furni en mano coincide.' : 'Lo publicado se registra con «Vendido» en el Mercadillo.'))),
 
     furni ? [
@@ -198,11 +198,11 @@ export function VentaManualModal(props) {
         h(Fld, { label: 'Fecha de venta' }, h('input', { className: 'inp', type: 'date', value: fecha, onChange: function (e) { setFecha(e.target.value); } }))),
       qValida && pValido ? h('div', { key: 'prev', className: 'aviso' },
         mercado
-          ? h('div', null, 'Entra a tu monedero: ', h('b', { className: 'mono' }, fmtCr(netoU) + ' c'), ' por unidad (comisión ' + fmtCr(comisionU) + ' c) · total ',
-              h('b', { className: 'mono' }, fmtCr(netoU * q) + ' c'), '. Se guarda ese neto.')
-          : h('div', null, 'Sin comisión: se guarda ', h('b', { className: 'mono' }, fmtM(p)), ' por unidad · total ', h('b', { className: 'mono' }, fmtM(p * q)), '.'),
+          ? h('div', null, 'Entra a tu monedero: ', h('b', null, fmtCr(netoU) + ' c'), ' por unidad (comisión ' + fmtCr(comisionU) + ' c) · total ',
+              h('b', null, fmtCr(netoU * q) + ' c'), '. Se guarda ese neto.')
+          : h('div', null, 'Sin comisión: se guarda ', h('b', null, fmtM(p)), ' por unidad · total ', h('b', null, fmtM(p * q)), '.'),
         h('div', { style: { marginTop: 6 } }, tomas.length === 1 ? 'Sale del lote ' + etiquetaLote(tomas[0].lote) : 'Salen de ' + tomas.length + ' lotes (' + tomas.map(function (t) { return etiquetaLote(t.lote); }).join(', ') + ')',
-          ' · ganancia real ', h('b', { className: 'mono ' + (ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '') }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
+          ' · ganancia real ', h('b', { className: ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '' }, (ganancia > 0 ? '+' : '') + fmtCr(ganancia) + ' c'),
           ' · ROI ', fmtPct(costo ? ganancia / costo : 0)),
         ganancia < 0 ? h('div', { className: 'neg', style: { marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' } }, h(Ico, { name: 'alert', size: 14 }), 'Por debajo de lo que costaron') : null) : null,
     ] : null,

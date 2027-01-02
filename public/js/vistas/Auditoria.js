@@ -107,7 +107,7 @@ function LineaTramo(props) {
   return h('div', null,
     h('div', { className: 'aud-tramo' + (t ? '' : ' sin-costo') },
       h('span', { className: 'aud-tramo-txt' }, h('b', null, unidades(props.unidades)),
-        t ? [' a ', h('b', { key: 'c', className: 'mono' }, fmtLg(t.costo) + ' c'), ' por unidad'] : ' sin costo conocido'),
+        t ? [' a ', h('b', { key: 'c' }, fmtLg(t.costo) + ' c'), ' por unidad'] : ' sin costo conocido'),
       t && t.medio ? h('span', { className: 'tag tag-ambar', title: 'Lotes comprados a precios distintos: el costo es su promedio, tomados en el orden en que se compraron' },
         h(Ico, { name: 'alert', size: 11 }), 'El precio es un promedio calculado (FIFO)') : null,
       h('button', { className: 'btn btn-chico' + (props.abierto ? ' activo' : ''), onClick: props.onAbrir },
@@ -407,8 +407,8 @@ export function AuditoriaView(props) {
   function lineaRegreso(l) {
     var r = restante({ estado: 'publicado', publicado_en: l.publicado_en }, Date.now());
     return h('div', { key: l.lote_id, className: 'aud-regreso-lote' },
-      h('span', { className: 'mono' }, 'Nº ' + l.lote_id), l.numero_ltd ? h(EtiquetaLtd, { numero: l.numero_ltd }) : null,
-      h('b', { className: 'mono' }, l.cantidad + ' und'),
+      h('span', null, 'Nº ' + l.lote_id), l.numero_ltd ? h(EtiquetaLtd, { numero: l.numero_ltd }) : null,
+      h('b', null, l.cantidad + ' und'),
       h('span', null, (l.keko ? 'en ' + l.keko : 'sin keko') + ' · publicada ' + fmtHace(l.publicado_en) + ' ' + (l.publicado_por === 'manual' ? 'por ti' : 'por el Sniper')
         + (l.precio_lista !== null && l.precio_lista !== undefined ? ' a ' + fmtLg(l.precio_lista) + (l.moneda_lista === 'lingos' ? ' L' : ' c') : '')),
       l.caducada ? h(EtiquetaCaducada, {})
