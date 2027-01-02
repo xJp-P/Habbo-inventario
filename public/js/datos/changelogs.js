@@ -13,6 +13,22 @@
 //   - Cada version del CHANGELOG.md tiene aqui su entrada, y al reves.
 
 export const CHANGELOGS = {
+  '2.4.1': [
+    ['Tablas',
+      'El Mercadillo, el Inventario y el Historial usan los mismos nombres y el mismo orden. «c/u» es por unidad, en gris; «total» es la fila entera, más marcado.',
+      'Cada fila cuadra a simple vista: lo que entra menos el costo total es tu ganancia. Donde a veces decía «margen» ahora dice «ROI».'],
+    ['Letra',
+      'Toda la app usa una sola letra, Inter, igual en Windows y en Mac. Las cifras siguen alineadas y los títulos de las tablas ya no van en mayúsculas.',
+      'El nombre de un furni se lee siempre completo: si no cabe, sigue en otra línea.'],
+    ['Mercadillo',
+      'La columna nueva «Entraría total» dice cuánto recibirías por todo lo publicado, ya sin la comisión. También está en Inventario, en Publicado.',
+      'Al abrir un furni ves tu «Ganancia realizada»: lo que ya ganaste con él en ese keko y con cuántas ventas.'],
+    ['Historial',
+      'El subtotal de cada día queda bajo su columna. El archivo que exportas para Excel trae las columnas de la tabla, con los mismos nombres; si lo usas en otra hoja, revisa los títulos.'],
+    ['Ventana angosta',
+      'Lo que no cabe en una tabla pasa al detalle de la fila, así que no hay que deslizar de lado. En «Por asignar», los botones ya no se cortan.',
+      'Las fechas del año pasado vuelven a caber en su columna.'],
+  ],
   '2.4.0': [
     ['Diseño y temas',
       'La app estrena un aspecto más sobrio, con dos temas que descansan la vista: Grafito (oscuro) y Plomo (claro).',

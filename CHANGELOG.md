@@ -8,6 +8,54 @@ Cada versión indica en **Migraciones de Supabase** si hace falta ejecutar un ar
 nuevo de `supabase/migrations/`. Las apps instaladas se actualizan solas, así que esa
 migración debe ejecutarse **antes** de publicar el Release en GitHub.
 
+## [2.4.1] - 2027-01-02
+
+### Añadido
+
+- **«Entraría total» en el Mercadillo y en Inventario → Publicado:** lo que recibirías por todo lo que
+  tienes publicado de ese furni, ya sin la comisión.
+- **«Ganancia realizada» en el detalle del Mercadillo:** lo que ya ganaste con ese furni en ese keko y
+  con cuántas ventas.
+
+### Cambiado
+
+- **Los mismos nombres y el mismo orden en todas las tablas** (Mercadillo, Inventario e Historial),
+  también en las ventanas y en la Auditoría. «c/u» es por unidad, en gris; «total», la fila entera, más
+  marcado. Cada fila cuadra: lo que entra menos el costo total es la ganancia.
+
+  | Nombre | Qué es |
+  |---|---|
+  | Costo c/u · Costo total | Lo que pagaste |
+  | Lista c/u · Venta c/u | Lo que paga el comprador |
+  | Entraría total · Entró total | Lo que recibes, ya sin la comisión |
+  | Ganancia esp. · Ganancia | Lo que entra menos el costo total |
+  | % ROI | Esa ganancia sobre el costo (antes, a veces, «margen») |
+
+- **Una sola letra en toda la app: Inter.** Viene dentro de la app, así que se ve igual en Windows y en
+  Mac y no necesita internet. Las cifras siguen alineadas. Solo el SQL, las claves, los tokens, los
+  nombres de archivo y el informe de errores usan una letra de ancho fijo.
+- **Los títulos de las tablas** van como en una frase («Costo total»), no en mayúsculas.
+- **Historial:** el subtotal de cada día queda bajo su columna.
+- **«Exportar CSV»** lleva las columnas de la tabla, con su nombre y su orden. Después van la comisión,
+  los lingos por unidad, quién la registró y el lote. Si tienes una hoja que lee ese archivo, revísala:
+  los títulos cambiaron.
+- **En ventanas angostas** salen algunas columnas y el detalle de la fila dice lo que falta. El nombre
+  de un furni que no cabe sigue en otra línea, ya no se corta con «…».
+
+### Corregido
+
+- **Las fechas de 2026 se salían de su columna** al empezar 2027. El año aparece solo si la fecha es de
+  hace más de 11 meses.
+- **«Por asignar» en la ventana angosta:** los botones ya no se cortan. El motivo y los botones bajan a
+  una segunda línea.
+- **Mercadillo en la ventana angosta:** ya no se desliza de lado, y un rango de precios no se sale de
+  su columna.
+- Un número de lote de cuatro cifras ya no toca el texto de al lado al desplegar un furni.
+
+### Migraciones de Supabase
+
+**Ninguna.** No hay que ejecutar nada.
+
 ## [2.4.0] - 2026-12-30
 
 ### Añadido
